@@ -15,7 +15,7 @@ import { gameCacheUtils } from '../utils/gameCache';
 import { GAME_ID, refreshGamesFromIndexedDb, STORAGE_IMPORTED_EVENT } from '../storage/platform';
 import { calendarMonthForSelection, openVariant, selectVariantDate } from '../../../../../app/daily/variantVisit.js';
 import { openHelp, isHelpOpen } from '@wordaholic/help';
-import { openMissingWordReport, openQuestionableWordReport } from '../../../../../app/shell/word-report.js';
+import { openMarkedWordReport, openMissingWordReport } from '../../../../../app/shell/word-report.js';
 import { mountHeaderChrome } from '../../../../../app/play/header-chrome.js';
 import helpTopic from '../../help/topic.js';
 import { reportPlayEnd, reportPlayStart, reportPlayVoid } from '@wordaholic/stats';
@@ -98,6 +98,13 @@ function syncEndgameMessagePlacement(pane: HTMLElement) {
 
 function guessWord(g: { word?: string } | string | null | undefined): string {
   return typeof g === 'string' ? g : g?.word || '';
+}
+
+/** On a loss, the answer is listed with the guesses so it can be reported. */
+function questionableWords(guesses: { word?: string }[], lost: boolean, answers: string[]): string[] {
+  const played = guesses.map((guess) => guessWord(guess)).filter(Boolean);
+  if (!lost) return played;
+  return [...answers.filter(Boolean), ...played];
 }
 
 function guessesWithEvaluations(
@@ -1147,10 +1154,10 @@ export const Game: React.FC<GameProps> = ({
                   type="button"
                   className="help-trigger help-trigger--game header-report-button"
                   aria-label="Report questionable words"
-                  onClick={() => openQuestionableWordReport({
+                  onClick={() => openMarkedWordReport({
                     game: 'polywordlot',
                     language,
-                    words: gameState.guesses.map((guess) => guess.word),
+                    questionable: questionableWords(gameState.guesses, !gameState.isWon, [targetWord]),
                   })}
                 >
                   <img src="/brand/word-report.png" alt="" />
@@ -1226,10 +1233,10 @@ export const Game: React.FC<GameProps> = ({
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={() => openQuestionableWordReport({
+                      onClick={() => openMarkedWordReport({
                         game: 'polywordlot',
                         language,
-                        words: gameState.guesses.map((guess) => guess.word),
+                        questionable: questionableWords(gameState.guesses, !gameState.isWon, [targetWord]),
                       })}
                     >
                       <img src="/brand/word-report.png" alt="" width={18} height={18} />

@@ -2,20 +2,23 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { calendarMonthForSelection } from '../../../../app/daily/variantVisit.js';
 import { mountHeaderChrome } from '../../../../app/play/header-chrome.js';
 import { openHelp } from '@wordaholic/help';
-import { openQuestionableWordReport } from '../../../../app/shell/word-report.js';
+import { openMarkedWordReport } from '../../../../app/shell/word-report.js';
 import helpTopic from '../help/topic.js';
 import { reportPlayEnd, reportPlayStart } from '@wordaholic/stats';
 import { setSessionActive } from '@wordaholic/updates';
 import type { Lexicon } from './lexicon.ts';
+import { contiguousColumnWord, contiguousRowWord, marksColumn, missingUnselect } from './marks.ts';
 import { fitCell, localCalendarDate, PARAMS } from './params.ts';
 import { Calendar } from './Calendar.tsx';
-import { drawField, pointerToCell } from './render.ts';
+import { drawField, drawReveal, pointerToCell, type RevealedLine } from './render.ts';
 import {
   confirmChoice,
   dropBlocked,
   hardDrop,
   moveToColumn,
   offerPoints,
+  clearMissingWord,
+  commitMissingWord,
   pieceAt,
   selectChoice,
   selectPiece,
@@ -33,6 +36,7 @@ import {
   freshSim,
   GAME_ID,
   listLanguageScores,
+  listVariantRuns,
   listVariantScores,
   loadRun,
   loadScores,
@@ -59,6 +63,10 @@ type Hud = {
 
 function notPlaying(sim: Pick<Sim, 'paused' | 'phase'>): boolean {
   return sim.paused || sim.phase === 'ready' || sim.phase === 'over';
+}
+
+function inProgress(phase: Sim['phase'] | undefined): boolean {
+  return phase === 'fall' || phase === 'decide' || phase === 'settle' || phase === 'flush';
 }
 
 function readHud(sim: Sim): Hud {
@@ -95,6 +103,7 @@ export const Game: React.FC<{
 }) => {
   const headerBarRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const revealCanvasRef = useRef<HTMLCanvasElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const simRef = useRef<Sim | null>(null);
   const scoresRef = useRef<ScoreRecord | null>(null);
@@ -118,16 +127,39 @@ export const Game: React.FC<{
     pieceY: number | null;
     fallenPx: number;
     dropped: boolean;
+    column: number;
+    columnUnits: number;
   } | null>(null);
   const [speedPref, setSpeedPref] = useState(0);
-  const [history, setHistory] = useState<ScoreRecord[]>([]);
+  const [history, setHistory] = useState<{ language: string; W: number; H: number; rows: ScoreRecord[] } | null>(null);
+  const [pausedRuns, setPausedRuns] = useState<{ language: string; W: number; H: number; runs: { date: string; score: number }[] } | null>(null);
   const [statsLanguage, setStatsLanguage] = useState(language);
   const [statsRows, setStatsRows] = useState<ScoreRecord[]>([]);
+  const [anchor, setAnchor] = useState<{ r: number; c: number } | null>(null);
+  const anchorRef = useRef<{ r: number; c: number } | null>(null);
+  const revealRef = useRef<RevealedLine | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const endDragRef = useRef<{ pointerId: number; x: number; y: number; ox: number; oy: number } | null>(null);
+  const [endShift, setEndShift] = useState({ x: 0, y: 0 });
+  const tapRef = useRef<{
+    row: number;
+    col: number;
+    x: number;
+    y: number;
+    columnUnits: number;
+    yFromFloor: number;
+    top: boolean;
+    moved: boolean;
+  } | null>(null);
 
   useEffect(() => {
     let cancel = false;
     simRef.current = null;
     setHud(null);
+    anchorRef.current = null;
+    revealRef.current = null;
+    tapRef.current = null;
+    setAnchor(null);
     void (async () => {
       const [saved, record] = await Promise.all([
         loadRun(language, W, H, date, lex),
@@ -185,10 +217,12 @@ export const Game: React.FC<{
     const loop = (now: number) => {
       const sim = simRef.current;
       const canvas = canvasRef.current;
-      if (sim && canvas) {
+        if (sim && canvas) {
         tick(sim, now - last);
         last = now;
         const ctx = canvas.getContext('2d');
+        const revealCanvas = revealCanvasRef.current;
+        const revealCtx = revealCanvas?.getContext('2d') ?? null;
         if (ctx) {
           const dpr = window.devicePixelRatio || 1;
           const slot = slotRef.current;
@@ -206,7 +240,17 @@ export const Game: React.FC<{
           canvas.style.width = `${width}px`;
           canvas.style.height = `${height}px`;
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          drawField(ctx, sim, now);
+          drawField(ctx, sim, now, anchorRef.current, revealRef.current);
+          if (revealCanvas && revealCtx) {
+            if (revealCanvas.width !== bw || revealCanvas.height !== bh) {
+              revealCanvas.width = bw;
+              revealCanvas.height = bh;
+            }
+            revealCanvas.style.width = `${width}px`;
+            revealCanvas.style.height = `${height}px`;
+            revealCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawReveal(revealCtx, sim, anchorRef.current, revealRef.current);
+          }
         }
         const next = readHud(sim);
         const sig = `${next.phase}|${next.paused}|${next.score}|${next.points}|${next.seconds}|${next.column}|${next.letter}|${next.dropBlocked}|${next.choice}|${next.speedPct}`;
@@ -300,6 +344,7 @@ export const Game: React.FC<{
       }
       if (event.key === 'p' || event.key === 'P') {
         event.preventDefault();
+        if (sim.paused) chooseReveal(null);
         setPaused(sim, !sim.paused);
       }
     };
@@ -313,19 +358,21 @@ export const Game: React.FC<{
       Boolean(simRef.current && notPlaying(simRef.current)) &&
       target instanceof HTMLInputElement &&
       target.getAttribute('aria-label') === speedLabel;
+    const inWordReport = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest('[data-word-report]'));
     const hideKeyboard = () => {
       const vk = (navigator as Navigator & { virtualKeyboard?: { hide: () => void } }).virtualKeyboard;
       vk?.hide();
     };
     const onFocusIn = (event: FocusEvent) => {
-      if (allowSpeedEdit(event.target)) return;
+      if (allowSpeedEdit(event.target) || inWordReport(event.target)) return;
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
       target.blur();
       hideKeyboard();
     };
     const onTouchStart = (event: TouchEvent) => {
-      if (allowSpeedEdit(event.target)) return;
+      if (allowSpeedEdit(event.target) || inWordReport(event.target)) return;
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
       event.preventDefault();
@@ -339,16 +386,27 @@ export const Game: React.FC<{
     };
   }, []);
 
-  const locked = hud?.phase === 'fall' || hud?.phase === 'decide' || hud?.phase === 'settle';
+  const paused = Boolean(hud?.paused);
+  const locked = !paused && inProgress(hud?.phase);
   const playing = Boolean(hud && !notPlaying(hud));
   const dayResults = useMemo(() => {
-    const map = new Map<string, { score: number }>();
-    for (const row of history) {
+    const map = new Map<string, { score: number; paused?: boolean }>();
+    const runs = pausedRuns && pausedRuns.language === language && pausedRuns.W === W && pausedRuns.H === H
+      ? pausedRuns.runs
+      : [];
+    for (const run of runs) map.set(run.date, { score: run.score, paused: true });
+    const sim = simRef.current;
+    if (sim && sim.language === language && sim.W === W && sim.H === H && inProgress(sim.phase)) {
+      const existing = map.get(sim.date);
+      if (!existing || existing.paused) map.set(sim.date, { score: sim.score, paused: true });
+    }
+    const rows = history && history.language === language && history.W === W && history.H === H ? history.rows : [];
+    for (const row of rows) {
       const score = storedScore(row);
       if (score != null) map.set(row.game_date, { score });
     }
     return map;
-  }, [history]);
+  }, [pausedRuns, history, hud, language, W, H]);
   const statTable = useMemo(() => buildStatTable(statsRows, localCalendarDate()), [statsRows]);
   const statWidths = useMemo(() => axisValues(PARAMS.Wmin, PARAMS.Wmax), []);
   const statHeights = useMemo(() => axisValues(PARAMS.Hmin, PARAMS.Hmax), []);
@@ -356,8 +414,10 @@ export const Game: React.FC<{
   useEffect(() => {
     if (!showCalendar) return;
     let cancel = false;
-    void listVariantScores(language, W, H).then((rows) => {
-      if (!cancel) setHistory(rows);
+    void Promise.all([listVariantScores(language, W, H), listVariantRuns(language, W, H)]).then(([rows, runs]) => {
+      if (cancel) return;
+      setHistory({ language, W, H, rows });
+      setPausedRuns({ language, W, H, runs });
     });
     return () => {
       cancel = true;
@@ -387,13 +447,29 @@ export const Game: React.FC<{
     else if (sim.phase !== 'ready') hardDrop(sim);
   }
 
+  async function persistInProgress() {
+    const sim = simRef.current;
+    if (!sim || !inProgress(sim.phase)) return;
+    await saveRun(sim);
+  }
+
   function pickDate(next: string) {
     if (locked) return;
     if (!next || next > localCalendarDate()) return;
-    const sim = simRef.current;
-    if (sim && sim.date !== next && sim.phase !== 'ready') void saveRun(sim);
-    setDate(next);
-    setShowCalendar(false);
+    void (async () => {
+      const sim = simRef.current;
+      if (sim && sim.date !== next) await persistInProgress();
+      setDate(next);
+      setShowCalendar(false);
+    })();
+  }
+
+  function switchLanguage(code: string) {
+    if (code === language || locked) return;
+    void (async () => {
+      await persistInProgress();
+      onLanguageChange(code);
+    })();
   }
 
   function begin(sim: Sim) {
@@ -402,26 +478,191 @@ export const Game: React.FC<{
     setHud(readHud(sim));
   }
 
-  function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
+  function chooseAnchor(cell: { r: number; c: number } | null) {
+    anchorRef.current = cell;
+    setAnchor(cell);
+  }
+
+  function chooseReveal(line: RevealedLine | null) {
+    const prev = revealRef.current;
+    const same = Boolean(prev && line && prev.axis === line.axis && prev.index === line.index);
+    revealRef.current = line;
+    if (!same) chooseAnchor(null);
+  }
+
+  function tapSettledLetter(row: number, col: number) {
     const sim = simRef.current;
-    const canvas = canvasRef.current;
-    if (!sim || !canvas || sim.paused) return;
-    const hit = pointerToCell(sim, canvas, event.clientX, event.clientY);
-    const piece = pieceAt(sim, hit.col, hit.yFromFloor);
-    const grabbed = piece ? (selectPiece(sim, piece.id), true) : selectTop(sim, hit.row, hit.col);
-    if (!grabbed) {
-      dragRef.current = null;
+    if (!sim || sim.phase === 'ready') return;
+    const line = revealRef.current;
+    if (sim.paused) {
+      if (!line) return;
+      if (line.axis === 'row' && row !== line.index) return;
+      if (line.axis === 'col' && col !== line.index) return;
+    }
+    const letter = sim.grid[row]?.[col];
+    if (!letter) return;
+    if (sim.bonus[row]?.[col]?.missing) {
+      const run = missingUnselect(sim.grid, (r, c) => Boolean(sim.bonus[r]?.[c]?.missing), row, col, sim.rtl, sim);
+      if (run) clearMissingWord(sim, run.word, run.cells);
+      chooseAnchor(null);
       return;
     }
-    canvas.setPointerCapture(event.pointerId);
+    const current = anchorRef.current;
+    if (current && current.r === row && current.c === col) {
+      chooseAnchor(null);
+      return;
+    }
+    if (current && sim.grid[current.r]?.[current.c]) {
+      const columns = marksColumn(Boolean(sim.paused && line?.axis === 'col'), sim.phase === 'over', current.c, col);
+      const run = columns
+        ? contiguousColumnWord(sim.grid, { row: current.r, col: current.c }, { row, col }, sim)
+        : contiguousRowWord(sim.grid, { row: current.r, col: current.c }, { row, col }, sim.rtl, sim);
+      if (run) {
+        commitMissingWord(sim, run.word, run.cells);
+        chooseAnchor(null);
+        return;
+      }
+    }
+    chooseAnchor({ r: row, c: col });
+  }
+
+  function beginDrag(sim: Sim, canvas: HTMLCanvasElement, event: React.PointerEvent<HTMLCanvasElement>, pending: NonNullable<typeof tapRef.current>) {
+    const hit = pointerToCell(sim, canvas, event.clientX, event.clientY);
+    const piece = pieceAt(sim, pending.col, pending.yFromFloor);
+    const grabbed = piece ? (selectPiece(sim, piece.id), true) : selectTop(sim, pending.row, pending.col);
+    if (!grabbed) return false;
+    chooseAnchor(null);
     canvas.dataset.drag = '1';
     dragRef.current = {
-      yFromFloor: hit.yFromFloor,
+      yFromFloor: pending.yFromFloor,
       pieceId: piece?.id ?? null,
       pieceY: piece?.yPx ?? null,
       fallenPx: 0,
       dropped: false,
+      column: piece?.col ?? pending.col,
+      columnUnits: pending.columnUnits,
     };
+    moveToColumn(sim, pending.col + dragSteps(hit.columnUnits - pending.columnUnits));
+    dropIfSwipedDown(sim, hit.yFromFloor);
+    return true;
+  }
+
+  function openReport() {
+    const sim = simRef.current;
+    const normalize = sim?.normalize ?? ((word: string) => word.toLowerCase());
+    const scored = mergeWords([...(sim?.words ?? []), ...storedWords(scores)], normalize);
+    const questionableMarked = (sim?.marks ?? []).filter((mark) => mark.kind === 'questionable').map((mark) => mark.word);
+    const missing = (sim?.marks ?? []).filter((mark) => mark.kind === 'missing').map((mark) => mark.word);
+    openMarkedWordReport({
+      game: 'letterix',
+      language,
+      questionable: mergeWords([...scored, ...questionableMarked], normalize),
+      questionableChecked: questionableMarked,
+      missing: mergeWords(missing, normalize),
+    });
+  }
+
+  useEffect(() => {
+    if (hud?.phase !== 'over') setEndShift({ x: 0, y: 0 });
+  }, [hud?.phase]);
+
+  function onEndPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    endDragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, ox: endShift.x, oy: endShift.y };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onEndPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = endDragRef.current;
+    const stage = slotRef.current;
+    const popup = endRef.current;
+    if (!drag || !stage || !popup || drag.pointerId !== event.pointerId) return;
+    const stageRect = stage.getBoundingClientRect();
+    const box = popup.getBoundingClientRect();
+    const limitX = Math.max(0, stageRect.width / 2 - Math.min(28, box.width / 2));
+    const limitY = Math.max(0, stageRect.height / 2 - Math.min(28, box.height / 2));
+    const x = Math.min(limitX, Math.max(-limitX, drag.ox + event.clientX - drag.x));
+    const y = Math.min(limitY, Math.max(-limitY, drag.oy + event.clientY - drag.y));
+    setEndShift({ x, y });
+  }
+
+  function onEndPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (endDragRef.current?.pointerId === event.pointerId) endDragRef.current = null;
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
+    const sim = simRef.current;
+    const canvas = canvasRef.current;
+    if (!sim || !canvas) return;
+    if (sim.paused) {
+      const hit = pointerToCell(sim, canvas, event.clientX, event.clientY);
+      const rows = sim.H + sim.E;
+      if (hit.columnUnits < 0 || hit.columnUnits >= sim.W) {
+        if (hit.row >= 0 && hit.row < rows) chooseReveal({ axis: 'row', index: hit.row });
+        return;
+      }
+      if (hit.row < 0) {
+        chooseReveal({ axis: 'col', index: hit.col });
+        return;
+      }
+      if (hit.row >= rows) return;
+      const shown = revealRef.current;
+      // Keep a shown column so a double-click can mark the word down that column.
+      if (shown?.axis === 'col' && shown.index === hit.col) return;
+      const letter = Boolean(sim.grid[hit.row]?.[hit.col]);
+      chooseReveal(letter ? { axis: 'row', index: hit.row } : { axis: 'col', index: hit.col });
+      return;
+    }
+    const hit = pointerToCell(sim, canvas, event.clientX, event.clientY);
+    const inside =
+      hit.columnUnits >= 0 &&
+      hit.columnUnits < sim.W &&
+      hit.row >= 0 &&
+      hit.row < sim.H + sim.E;
+    const piece = inside ? pieceAt(sim, hit.col, hit.yFromFloor) : null;
+    if (piece) {
+      tapRef.current = null;
+      selectPiece(sim, piece.id);
+      canvas.setPointerCapture(event.pointerId);
+      canvas.dataset.drag = '1';
+      dragRef.current = {
+        yFromFloor: hit.yFromFloor,
+        pieceId: piece.id,
+        pieceY: piece.yPx,
+        fallenPx: 0,
+        dropped: false,
+        column: piece.col,
+        columnUnits: hit.columnUnits,
+      };
+      return;
+    }
+    dragRef.current = null;
+    const settled = inside && Boolean(sim.grid[hit.row]?.[hit.col]);
+    if (!settled || sim.phase === 'ready' || sim.phase === 'over') return;
+    let top = true;
+    for (let r = sim.grid.length - 1; r >= 0; r--) {
+      if (sim.grid[r][hit.col]) {
+        top = r === hit.row;
+        break;
+      }
+    }
+    tapRef.current = {
+      row: hit.row,
+      col: hit.col,
+      x: event.clientX,
+      y: event.clientY,
+      columnUnits: hit.columnUnits,
+      yFromFloor: hit.yFromFloor,
+      top: top && sim.phase === 'fall',
+      moved: false,
+    };
+    canvas.setPointerCapture(event.pointerId);
+  }
+
+  /** Columns the letter should shift so a half-cell of finger travel snaps either way. */
+  function dragSteps(delta: number): number {
+    if (delta === 0) return 0;
+    return Math.trunc(delta + Math.sign(delta) * 0.5);
   }
 
   /**
@@ -444,31 +685,52 @@ export const Game: React.FC<{
   function onDoubleClick(event: React.MouseEvent<HTMLCanvasElement>) {
     const sim = simRef.current;
     const canvas = canvasRef.current;
-    if (!sim || !canvas || sim.paused || sim.phase !== 'fall') return;
+    if (!sim || !canvas || sim.phase === 'ready') return;
     const hit = pointerToCell(sim, canvas, event.clientX, event.clientY);
+    if (sim.paused || sim.phase === 'over') {
+      tapSettledLetter(hit.row, hit.col);
+      return;
+    }
     const piece = pieceAt(sim, hit.col, hit.yFromFloor);
-    if (piece) selectPiece(sim, piece.id);
-    else if (!(sim.held && sim.held.row === hit.row && sim.held.col === hit.col) && !selectTop(sim, hit.row, hit.col)) return;
-    hardDrop(sim);
+    if (piece) {
+      if (sim.phase !== 'fall') return;
+      selectPiece(sim, piece.id);
+      hardDrop(sim);
+      return;
+    }
+    tapSettledLetter(hit.row, hit.col);
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLCanvasElement>) {
     const sim = simRef.current;
     const canvas = canvasRef.current;
-    if (!sim || !canvas || canvas.dataset.drag !== '1') return;
+    if (!sim || !canvas) return;
+    const pending = tapRef.current;
+    if (pending && canvas.dataset.drag !== '1') {
+      const travel = Math.hypot(event.clientX - pending.x, event.clientY - pending.y);
+      if (travel < Math.max(8, sim.A * 0.35)) return;
+      pending.moved = true;
+      if (pending.top) beginDrag(sim, canvas, event, pending);
+      return;
+    }
+    if (canvas.dataset.drag !== '1') return;
     const hit = pointerToCell(sim, canvas, event.clientX, event.clientY);
-    if (dragRef.current?.dropped) return;
-    moveToColumn(sim, hit.col);
+    const drag = dragRef.current;
+    if (!drag || drag.dropped) return;
+    moveToColumn(sim, drag.column + dragSteps(hit.columnUnits - drag.columnUnits));
     dropIfSwipedDown(sim, hit.yFromFloor);
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLCanvasElement>) {
     const sim = simRef.current;
     const canvas = canvasRef.current;
-    if (!sim || !canvas || canvas.dataset.drag !== '1') return;
+    if (!sim || !canvas) return;
+    if (tapRef.current) tapRef.current = null;
+    if (canvas.dataset.drag !== '1') return;
     const hit = pointerToCell(sim, canvas, event.clientX, event.clientY);
-    if (!dragRef.current?.dropped) {
-      moveToColumn(sim, hit.col);
+    const drag = dragRef.current;
+    if (drag && !drag.dropped) {
+      moveToColumn(sim, drag.column + dragSteps(hit.columnUnits - drag.columnUnits));
       dropIfSwipedDown(sim, hit.yFromFloor);
     }
     canvas.dataset.drag = '';
@@ -501,16 +763,12 @@ export const Game: React.FC<{
             </Tip>
             <div className="header-icon-cluster" data-header-chrome="icons">
               {hud?.phase === 'over' ? (
-                <Tip label="Report questionable words">
+                <Tip label="Report words">
                   <button
                     type="button"
                     className="help-trigger help-trigger--game header-report-button"
-                    aria-label="Report questionable words"
-                    onClick={() => openQuestionableWordReport({
-                      game: 'letterix',
-                      language,
-                      words: storedWords(scores),
-                    })}
+                    aria-label="Report words"
+                    onClick={openReport}
                   >
                     <img src="/brand/word-report.png" alt="" />
                   </button>
@@ -549,11 +807,7 @@ export const Game: React.FC<{
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={() => openQuestionableWordReport({
-                        game: 'letterix',
-                        language,
-                        words: storedWords(scores),
-                      })}
+                      onClick={openReport}
                     >
                       <img src="/brand/word-report.png" alt="" width={18} height={18} />
                       <span>Report</span>
@@ -673,12 +927,7 @@ export const Game: React.FC<{
                             </>
                           ),
                         }))}
-                        onPick={(code) => {
-                          if (code === language) return;
-                          const sim = simRef.current;
-                          if (sim && sim.phase !== 'ready') void saveRun(sim);
-                          onLanguageChange(code);
-                        }}
+                        onPick={switchLanguage}
                       />
                     </div>
                     <div data-header-def="other">
@@ -724,12 +973,7 @@ export const Game: React.FC<{
                           </>
                         ),
                       }))}
-                      onPick={(code) => {
-                        if (code === language) return;
-                        const sim = simRef.current;
-                        if (sim && sim.phase !== 'ready') void saveRun(sim);
-                        onLanguageChange(code);
-                      }}
+                      onPick={switchLanguage}
                     />
                   </Tip>
                 </div>
@@ -762,9 +1006,10 @@ export const Game: React.FC<{
         </div>
       </header>
       <div className="stage" ref={slotRef}>
-        <div className={hud?.paused ? 'field is-paused' : 'field'}>
+        <div className={`field${hud?.paused ? ' is-paused' : ''}`}>
           <canvas
             ref={canvasRef}
+            className="field-base"
             data-falling={hud?.letter || ''}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -772,6 +1017,7 @@ export const Game: React.FC<{
             onPointerCancel={onPointerUp}
             onDoubleClick={onDoubleClick}
           />
+          <canvas ref={revealCanvasRef} className="field-reveal" aria-hidden="true" />
         </div>
         {(!hud || hud.phase === 'ready') && (
           <button type="button" className="letterix-start" onClick={() => { const sim = simRef.current; if (sim) begin(sim); }}>
@@ -779,9 +1025,23 @@ export const Game: React.FC<{
           </button>
         )}
         {hud?.phase === 'over' && (
-          <div className="letterix-end" role="status">
-            <span>Game over</span>
-            <strong>{hud.score}</strong>
+          <div
+            ref={endRef}
+            className="letterix-end"
+            role="status"
+            style={{ transform: `translate(calc(-50% + ${endShift.x}px), calc(-50% + ${endShift.y}px))` }}
+          >
+            <div
+              className="letterix-end-handle"
+              title="Drag to move"
+              onPointerDown={onEndPointerDown}
+              onPointerMove={onEndPointerMove}
+              onPointerUp={onEndPointerUp}
+              onPointerCancel={onEndPointerUp}
+            >
+              <span>Game over</span>
+              <strong>{hud.score}</strong>
+            </div>
             {storedWords(scores).length > 0 && (
               <ol className="letterix-end-words">
                 {storedWords(scores).map((word, index) => (
@@ -874,7 +1134,7 @@ export const Game: React.FC<{
             className="text-btn"
             data-action="pause"
             disabled={!hud || hud.phase === 'ready' || hud.phase === 'over'}
-            onClick={() => { const sim = simRef.current; if (sim) setPaused(sim, !sim.paused); }}
+            onClick={() => { const sim = simRef.current; if (!sim) return; if (sim.paused) chooseReveal(null); setPaused(sim, !sim.paused); }}
           >
             {hud?.paused ? 'Resume' : 'Pause'}
           </button>
@@ -963,12 +1223,16 @@ export const Game: React.FC<{
   );
 
   function setSize(axis: 'W' | 'H', value: number) {
-    if (!Number.isFinite(value)) return;
-    if (axis === 'W') {
-      setW(Math.max(PARAMS.Wmin, Math.min(PARAMS.Wmax, Math.round(value))));
-    } else {
-      setH(Math.max(PARAMS.Hmin, Math.min(PARAMS.Hmax, Math.round(value))));
-    }
+    if (!Number.isFinite(value) || locked) return;
+    const next = axis === 'W'
+      ? Math.max(PARAMS.Wmin, Math.min(PARAMS.Wmax, Math.round(value)))
+      : Math.max(PARAMS.Hmin, Math.min(PARAMS.Hmax, Math.round(value)));
+    if ((axis === 'W' ? W : H) === next) return;
+    void (async () => {
+      await persistInProgress();
+      if (axis === 'W') setW(next);
+      else setH(next);
+    })();
   }
 
   function chooseSpeed(pct: number) {
@@ -1115,6 +1379,19 @@ function formatDateDisplay(selectedDate: string): string {
   const day = selected.getDate();
   if (selected.getFullYear() === todayDate.getFullYear()) return `${month} ${day}`;
   return `${month} ${day}, ${selected.getFullYear()}`;
+}
+
+function mergeWords(words: string[], normalize: (word: string) => string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of words) {
+    const word = String(raw || '').trim();
+    const key = normalize(word);
+    if (!word || seen.has(key)) continue;
+    seen.add(key);
+    out.push(word);
+  }
+  return out;
 }
 
 function canvasFieldWidth(sim: Sim): number {

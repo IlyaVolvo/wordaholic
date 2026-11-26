@@ -3,6 +3,7 @@ import { pickLetter } from './lexicon.ts';
 import { lineGen, matchKey, offeredMatches, type Match, type Suppression } from './matches.ts';
 import { dailySeed, PARAMS, pixelInterval } from './params.ts';
 import { hashSeed, nextUnit } from './rng.ts';
+import { addMark, cellsKeepingMissingColor, markedMissingRun, type WordMark } from './marks.ts';
 import { dropFactor, earlyBonus, scoredWord, type LetterBonus } from './score.ts';
 
 export type PieceKind = 'play' | 'settle';
@@ -16,9 +17,11 @@ export type Piece = {
   kind: PieceKind;
   /** Drop coefficient kept with this letter while it is in the air. */
   drop?: number;
+  /** This letter belongs to a word marked missing. */
+  missing?: boolean;
 };
 
-export type Phase = 'ready' | 'fall' | 'decide' | 'settle' | 'over';
+export type Phase = 'ready' | 'fall' | 'decide' | 'settle' | 'flush' | 'over';
 export type DecideChoice = 'use' | 'skip';
 
 export type Sim = {
@@ -38,6 +41,11 @@ export type Sim = {
   colGen: number[];
   falling: Piece[];
   held: { row: number; col: number } | null;
+  /**
+   * A top letter just dragged over an empty cell. It stays on this row through one fall tick
+   * so a quick move can carry it further. Absent from saved games.
+   */
+  floatHold: { row: number; col: number } | null;
   phase: Phase;
   choice: DecideChoice;
   paused: boolean;
@@ -45,6 +53,8 @@ export type Sim = {
   offer: Match[];
   /** Words the player took, in order. Display spelling when the match has one. */
   words: string[];
+  /** Words marked during play for the end-of-game report. */
+  marks: WordMark[];
   suppressed: Suppression[];
   fallAccum: number;
   spawnWaitPx: number;
@@ -52,11 +62,18 @@ export type Sim = {
   missedLock: boolean;
   aborted: boolean;
   revision: number;
+  /** Words queued for sequential flushing. */
+  flushQueue: Match[];
+  /** All cells that participated in any flushed word. */
+  flushCells: Set<string>;
+  /** Milliseconds left in current flush animation. */
+  flushMsLeft: number;
   dict: Set<string>;
   values: Record<string, number>;
   table: Lexicon['table'];
   total: number;
   normalize: (word: string) => string;
+  written: (word: string) => string | null;
   spell: (word: string) => string;
   rtl: boolean;
 };
@@ -83,20 +100,24 @@ export type PersistedSim = {
   decideMsLeft: number;
   offer: Match[];
   words?: string[];
+  marks?: WordMark[];
   suppressed: Suppression[];
   fallAccum: number;
   spawnWaitPx?: number;
   speedPct?: number;
   missedLock: boolean;
   aborted: boolean;
+  flushQueue?: Match[];
+  flushMsLeft?: number;
 };
 
-const EMPTY_LEX: Pick<Lexicon, 'dict' | 'values' | 'table' | 'total' | 'normalize' | 'spell' | 'rtl'> = {
+const EMPTY_LEX: Pick<Lexicon, 'dict' | 'values' | 'table' | 'total' | 'normalize' | 'written' | 'spell' | 'rtl'> = {
   dict: new Set(),
   values: {},
   table: [],
   total: 0,
   normalize: (word) => word,
+  written: () => null,
   spell: (word) => word,
   rtl: false,
 };
@@ -128,9 +149,11 @@ function eraseCell(sim: Sim, row: number, col: number) {
   if (sim.bonus[row]) sim.bonus[row][col] = plainBonus();
 }
 
-function writeCell(sim: Sim, row: number, col: number, letter: string, drop = 1) {
+function writeCell(sim: Sim, row: number, col: number, letter: string, drop = 1, missing = false) {
   sim.grid[row][col] = letter;
-  sim.bonus[row][col] = { drop: drop > 0 ? drop : 1 };
+  const bonus: LetterBonus = { drop: drop > 0 ? drop : 1 };
+  if (missing) bonus.missing = true;
+  sim.bonus[row][col] = bonus;
 }
 
 function bump(sim: Sim, row: number, col: number) {
@@ -188,7 +211,7 @@ function lockPiece(sim: Sim, piece: Piece) {
     sim.missedLock = true;
     return;
   }
-  writeCell(sim, row, piece.col, piece.letter, piece.drop ?? 1);
+  writeCell(sim, row, piece.col, piece.letter, piece.drop ?? 1, Boolean(piece.missing));
   bump(sim, row, piece.col);
   if (piece.selected) {
     const next = sim.falling.find((f) => f.kind === 'play');
@@ -200,10 +223,10 @@ function beginSettle(sim: Sim): boolean {
   const pieces: Piece[] = [];
   const rows = rowsOf(sim);
   for (let c = 0; c < sim.W; c++) {
-    const stack: { r: number; letter: string; drop: number }[] = [];
+    const stack: { r: number; letter: string; drop: number; missing: boolean }[] = [];
     for (let r = 0; r < rows; r++) {
       const letter = sim.grid[r][c];
-      if (letter) stack.push({ r, letter, drop: cellDrop(sim, r, c) });
+      if (letter) stack.push({ r, letter, drop: cellDrop(sim, r, c), missing: Boolean(sim.bonus[r]?.[c]?.missing) });
     }
     let write = 0;
     for (const item of stack) {
@@ -218,6 +241,7 @@ function beginSettle(sim: Sim): boolean {
           selected: false,
           kind: 'settle',
           drop: item.drop,
+          missing: item.missing || undefined,
         });
       }
       write += 1;
@@ -293,6 +317,7 @@ function resolve(sim: Sim) {
     sim.phase = 'settle';
     return;
   }
+  retainMissingColor(sim);
   const offer = scanOffer(sim);
   if (offer.length) {
     beginDecide(sim, offer);
@@ -316,22 +341,55 @@ function takenWord(m: Match): string {
 }
 
 function commitClear(sim: Sim) {
-  const doomed = new Set<string>();
-  for (const m of sim.offer) {
-    sim.words.push(takenWord(m));
-    for (const cell of m.cells) doomed.add(`${cell.r},${cell.c}`);
+  if (sim.offer.length === 0) {
+    if (!beginSettle(sim)) resolve(sim);
+    touch(sim);
+    return;
   }
-  sim.score += offerPoints(sim);
-  for (const key of doomed) {
-    const [r, c] = key.split(',').map((n) => Number(n));
-    if (sim.grid[r]?.[c]) {
-      eraseCell(sim, r, c);
-      bump(sim, r, c);
+
+  // If there's only one word, clear it immediately (backward compatibility)
+  if (sim.offer.length === 1) {
+    const doomed = new Set<string>();
+    for (const m of sim.offer) {
+      sim.words.push(takenWord(m));
+      for (const cell of m.cells) doomed.add(`${cell.r},${cell.c}`);
     }
+    const fade = new Set<string>();
+    for (const key of doomed) {
+      const [r, c] = key.split(',').map((n) => Number(n));
+      if (!sim.bonus[r]?.[c]?.missing) continue;
+      const run = markedMissingRun(sim.grid, (row, col) => Boolean(sim.bonus[row]?.[col]?.missing), r, c, sim.rtl, sim);
+      if (!run) continue;
+      for (const cell of run.cells) fade.add(`${cell.r},${cell.c}`);
+    }
+    sim.score += offerPoints(sim);
+    for (const key of doomed) {
+      const [r, c] = key.split(',').map((n) => Number(n));
+      if (sim.grid[r]?.[c]) {
+        eraseCell(sim, r, c);
+        bump(sim, r, c);
+      }
+    }
+    for (const key of fade) {
+      if (doomed.has(key)) continue;
+      const [r, c] = key.split(',').map((n) => Number(n));
+      const bonus = sim.bonus[r]?.[c];
+      if (bonus) delete bonus.missing;
+    }
+    sim.offer = [];
+    if (sim.held && !sim.grid[sim.held.row]?.[sim.held.col]) sim.held = null;
+    if (!beginSettle(sim)) resolve(sim);
+    touch(sim);
+    return;
   }
+
+  // Multiple words: start sequential flush
+  sim.flushQueue = sim.offer.slice();
+  sim.flushCells = new Set();
+  sim.score += offerPoints(sim);
   sim.offer = [];
-  if (sim.held && !sim.grid[sim.held.row]?.[sim.held.col]) sim.held = null;
-  if (!beginSettle(sim)) resolve(sim);
+  sim.phase = 'flush';
+  sim.flushMsLeft = PARAMS.N * 300; // 300ms per word flush
   touch(sim);
 }
 
@@ -348,6 +406,7 @@ function stepDown(sim: Sim, piece: Piece): boolean {
 
 function stepPlay(sim: Sim) {
   releaseFloating(sim);
+  sim.floatHold = null;
   const pieces = sim.falling.filter((f) => f.kind === 'play');
   let locked = false;
   for (const piece of pieces) {
@@ -364,6 +423,70 @@ function stepSettle(sim: Sim) {
   const pieces = sim.falling.filter((f) => f.kind === 'settle');
   for (const piece of pieces) stepDown(sim, piece);
   if (!sim.falling.some((f) => f.kind === 'settle')) resolve(sim);
+}
+
+function stepFlush(sim: Sim, dtMs: number) {
+  sim.flushMsLeft -= dtMs;
+  
+  if (sim.flushMsLeft <= 0 && sim.flushQueue.length > 0) {
+    // Flush the next word in the queue
+    const match = sim.flushQueue.shift()!;
+    sim.words.push(takenWord(match));
+    
+    // Collect all cells from this word to the total flush set
+    for (const cell of match.cells) {
+      sim.flushCells.add(`${cell.r},${cell.c}`);
+    }
+    
+    // Reset timer for next word
+    if (sim.flushQueue.length > 0) {
+      sim.flushMsLeft = PARAMS.N * 300;
+    } else {
+      // All words flushed, now clear all participating letters
+      finishFlush(sim);
+    }
+    touch(sim);
+  }
+}
+
+function finishFlush(sim: Sim) {
+  const doomed = sim.flushCells;
+  const fade = new Set<string>();
+  
+  // Collect missing word cells that need to fade
+  for (const key of doomed) {
+    const [r, c] = key.split(',').map((n) => Number(n));
+    if (!sim.bonus[r]?.[c]?.missing) continue;
+    const run = markedMissingRun(sim.grid, (row, col) => Boolean(sim.bonus[row]?.[col]?.missing), r, c, sim.rtl, sim);
+    if (!run) continue;
+    for (const cell of run.cells) fade.add(`${cell.r},${cell.c}`);
+  }
+  
+  // Clear all participating letters
+  for (const key of doomed) {
+    const [r, c] = key.split(',').map((n) => Number(n));
+    if (sim.grid[r]?.[c]) {
+      eraseCell(sim, r, c);
+      bump(sim, r, c);
+    }
+  }
+  
+  // Fade missing word markers
+  for (const key of fade) {
+    if (doomed.has(key)) continue;
+    const [r, c] = key.split(',').map((n) => Number(n));
+    const bonus = sim.bonus[r]?.[c];
+    if (bonus) delete bonus.missing;
+  }
+  
+  // Clean up flush state
+  sim.flushQueue = [];
+  sim.flushCells = new Set();
+  sim.flushMsLeft = 0;
+  
+  if (sim.held && !sim.grid[sim.held.row]?.[sim.held.col]) sim.held = null;
+  if (!beginSettle(sim)) resolve(sim);
+  touch(sim);
 }
 
 export function createSim(opts: {
@@ -392,12 +515,14 @@ export function createSim(opts: {
     colGen: Array(opts.W).fill(0),
     falling: [],
     held: null,
+    floatHold: null,
     phase: 'ready',
     choice: 'use',
     paused: false,
     decideMsLeft: 0,
     offer: [],
     words: [],
+    marks: [],
     suppressed: [],
     fallAccum: 0,
     spawnWaitPx: 0,
@@ -405,11 +530,15 @@ export function createSim(opts: {
     missedLock: false,
     aborted: false,
     revision: 0,
+    flushQueue: [],
+    flushCells: new Set(),
+    flushMsLeft: 0,
     dict: opts.lex.dict,
     values: opts.lex.values,
     table: opts.lex.table,
     total: opts.lex.total,
     normalize: opts.lex.normalize,
+    written: opts.lex.written ?? (() => null),
     spell: opts.lex.spell ?? ((word) => word),
     rtl: Boolean(opts.lex.rtl),
   };
@@ -428,6 +557,10 @@ export function tick(sim: Sim, dtMs: number, opts?: { maxSteps?: number }) {
   if (sim.phase === 'decide') {
     sim.decideMsLeft -= dtMs;
     if (sim.decideMsLeft <= 0) confirmChoice(sim, false);
+    return;
+  }
+  if (sim.phase === 'flush') {
+    stepFlush(sim, dtMs);
     return;
   }
   sim.fallAccum += dtMs;
@@ -488,9 +621,11 @@ export function selectTop(sim: Sim, row: number, col: number): boolean {
 /** A letter with an empty cell under it becomes a falling letter, even when another letter sits further down. */
 function releaseUnsupported(sim: Sim, row: number, col: number, select: boolean): boolean {
   if (row <= 0 || sim.grid[row - 1]?.[col] || overlapsFalling(sim, row, col)) return false;
+  if (sim.floatHold && sim.floatHold.row === row && sim.floatHold.col === col) return false;
   const letter = sim.grid[row]?.[col];
   if (!letter) return false;
   const drop = cellDrop(sim, row, col);
+  const missing = Boolean(sim.bonus[row]?.[col]?.missing);
   eraseCell(sim, row, col);
   bump(sim, row, col);
   if (select) {
@@ -504,6 +639,7 @@ function releaseUnsupported(sim: Sim, row: number, col: number, select: boolean)
     selected: select,
     kind: 'play',
     drop,
+    missing: missing || undefined,
   });
   return true;
 }
@@ -550,7 +686,13 @@ function shiftHeld(sim: Sim, dir: -1 | 1): boolean {
     bump(sim, held.row, to);
   }
   sim.held = { row: held.row, col: held.col + dir };
+  const parked = sim.held;
+  sim.floatHold =
+    parked.row > 0 && !sim.grid[parked.row - 1]?.[parked.col]
+      ? { row: parked.row, col: parked.col }
+      : null;
   releaseFloating(sim);
+  retainMissingColor(sim);
   const offer = scanOffer(sim);
   if (offer.length) beginDecide(sim, offer);
   touch(sim);
@@ -566,13 +708,14 @@ function dropHeld(sim: Sim) {
     return;
   }
   if (held.row === 0 || sim.grid[held.row - 1]?.[held.col]) return;
+  const missing = Boolean(sim.bonus[held.row]?.[held.col]?.missing);
   eraseCell(sim, held.row, held.col);
   bump(sim, held.row, held.col);
   const landRow = Math.round(landY(sim, held.col) / sim.A);
   const drop = dropFactor(held.row - landRow, sim.H);
   if (landRow < 0 || landRow >= rowsOf(sim)) sim.missedLock = true;
   else {
-    writeCell(sim, landRow, held.col, letter, drop);
+    writeCell(sim, landRow, held.col, letter, drop, missing);
     bump(sim, landRow, held.col);
   }
   sim.held = null;
@@ -669,8 +812,25 @@ export function setPaused(sim: Sim, paused: boolean) {
     sim.paused = false;
     return;
   }
+  const wasPaused = sim.paused;
   sim.paused = paused;
+  if (wasPaused && !paused) retainMissingColor(sim);
   touch(sim);
+}
+
+/** Drop pink from letters that no longer spell a missing word. The word stays on the list. */
+export function retainMissingColor(sim: Sim) {
+  const words = sim.marks.filter((mark) => mark.kind === 'missing').map((mark) => mark.word);
+  const marked = (row: number, col: number) => Boolean(sim.bonus[row]?.[col]?.missing);
+  const keep = cellsKeepingMissingColor(sim.grid, marked, words, sim.rtl, sim);
+  const rows = rowsOf(sim);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < sim.W; col++) {
+      if (!marked(row, col) || keep.has(`${row},${col}`)) continue;
+      const bonus = sim.bonus[row]?.[col];
+      if (bonus) delete bonus.missing;
+    }
+  }
 }
 
 export function togglePause(sim: Sim) {
@@ -745,12 +905,55 @@ export function injectFalling(sim: Sim, letter: string, col: number, yPx: number
   touch(sim);
 }
 
+/** The letters stay pink, and the word is filed as missing. */
+export function commitMissingWord(sim: Sim, word: string, cells: { r: number; c: number }[]) {
+  for (const cell of cells) {
+    const bonus = sim.bonus[cell.r]?.[cell.c];
+    if (bonus) bonus.missing = true;
+  }
+  sim.marks = addMark(sim.marks, word, 'missing', sim.normalize);
+  touch(sim);
+}
+
+/** A double-click inside a missing word clears its pink letters and drops it from the list. */
+export function clearMissingWord(sim: Sim, word: string, cells: { r: number; c: number }[]) {
+  for (const cell of cells) {
+    const bonus = sim.bonus[cell.r]?.[cell.c];
+    if (bonus) delete bonus.missing;
+  }
+  const key = sim.normalize(word);
+  const marked = (row: number, col: number) => Boolean(sim.bonus[row]?.[col]?.missing);
+  const still = cellsKeepingMissingColor(sim.grid, marked, [word], sim.rtl, sim);
+  if (still.size === 0) {
+    sim.marks = sim.marks.filter((mark) => mark.kind !== 'missing' || sim.normalize(mark.word) !== key);
+  }
+  touch(sim);
+}
+
+export function replaceMarks(sim: Sim, marks: WordMark[]) {
+  sim.marks = marks.map((mark) => ({ word: mark.word, kind: mark.kind }));
+  touch(sim);
+}
+
+function importedMarks(data: PersistedSim): WordMark[] {
+  if (!Array.isArray(data.marks)) return [];
+  const kept: WordMark[] = [];
+  for (const mark of data.marks) {
+    const word = String(mark?.word || '').trim();
+    const kind = mark?.kind === 'missing' || mark?.kind === 'questionable' ? mark.kind : null;
+    if (!word || !kind) continue;
+    kept.push({ word, kind });
+  }
+  return kept;
+}
+
 export function attachLexicon(sim: Sim, lex: Lexicon) {
   sim.dict = lex.dict;
   sim.values = lex.values;
   sim.table = lex.table;
   sim.total = lex.total;
   sim.normalize = lex.normalize;
+  sim.written = lex.written ?? (() => null);
   sim.spell = lex.spell ?? ((word) => word);
   sim.rtl = Boolean(lex.rtl);
 }
@@ -778,12 +981,15 @@ export function exportState(sim: Sim): PersistedSim {
     decideMsLeft: sim.decideMsLeft,
     offer: sim.offer.map((m) => ({ ...m, cells: m.cells.map((c) => ({ ...c })) })),
     words: sim.words.slice(),
+    marks: sim.marks.map((mark) => ({ word: mark.word, kind: mark.kind })),
     suppressed: sim.suppressed.map((s) => ({ ...s })),
     fallAccum: sim.fallAccum,
     spawnWaitPx: sim.spawnWaitPx,
     speedPct: sim.speedPct,
     missedLock: sim.missedLock,
     aborted: sim.aborted,
+    flushQueue: sim.flushQueue.map((m) => ({ ...m, cells: m.cells.map((c) => ({ ...c })) })),
+    flushMsLeft: sim.flushMsLeft,
   };
 }
 
@@ -808,23 +1014,31 @@ export function importState(data: PersistedSim, lex: Lexicon = EMPTY_LEX as Lexi
   sim.nextId = data.nextId;
   sim.grid = data.grid.map((row) => row.slice());
   sim.bonus = data.bonus
-    ? data.bonus.map((row) => row.map((cell) => ({ drop: cell?.drop > 0 ? cell.drop : 1 })))
+    ? data.bonus.map((row) => row.map((cell) => {
+        const bonus: LetterBonus = { drop: cell?.drop > 0 ? cell.drop : 1 };
+        if (cell?.missing) bonus.missing = true;
+        return bonus;
+      }))
     : blankBonuses(sim.grid.length, sim.W);
   sim.rowGen = data.rowGen.slice();
   sim.colGen = data.colGen.slice();
   sim.falling = data.falling.map((f) => ({ ...f }));
-  sim.phase = data.phase;
+  sim.phase = data.phase === 'flush' ? 'flush' : data.phase;
   sim.choice = importedChoice(data);
   sim.paused = data.paused;
   sim.decideMsLeft = data.decideMsLeft;
   sim.offer = data.offer.map((m) => ({ ...m, cells: m.cells.map((c) => ({ ...c })) }));
   sim.words = Array.isArray(data.words) ? data.words.map((word) => String(word)) : [];
+  sim.marks = importedMarks(data);
   sim.suppressed = data.suppressed.map((s) => ({ ...s }));
   sim.fallAccum = data.fallAccum;
   sim.spawnWaitPx = typeof data.spawnWaitPx === 'number' && data.spawnWaitPx > 0 ? data.spawnWaitPx : 0;
   sim.speedPct = typeof data.speedPct === 'number' && data.speedPct > 0 ? Math.min(PARAMS.speedMax, data.speedPct) : 0;
   sim.missedLock = data.missedLock;
   sim.aborted = Boolean(data.aborted);
+  sim.flushQueue = Array.isArray(data.flushQueue) ? data.flushQueue.map((m) => ({ ...m, cells: m.cells.map((c) => ({ ...c })) })) : [];
+  sim.flushCells = new Set(sim.flushQueue.flatMap((m) => m.cells.map((c) => `${c.r},${c.c}`)));
+  sim.flushMsLeft = typeof data.flushMsLeft === 'number' && data.flushMsLeft > 0 ? data.flushMsLeft : 0;
   return sim;
 }
 
