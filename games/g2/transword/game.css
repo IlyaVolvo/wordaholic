@@ -1564,6 +1564,58 @@ body.investigate .win-stats {
   display: none !important;
 }
 
+/* Play header: white bar, borderless icons */
+#header {
+  background: #fff;
+  border-bottom: 1px solid rgba(26, 35, 48, 0.12);
+  color: #1a2330;
+}
+
+#header .header-game-name {
+  color: #1a2330;
+}
+
+#header .icon-btn,
+#header .help-trigger--game {
+  border: none;
+  background: transparent;
+  color: #1a2330;
+  border-radius: 999px;
+}
+
+#header .icon-btn:hover,
+#header .help-trigger--game:hover,
+#header .help-trigger--game:focus-visible {
+  background: rgba(26, 35, 48, 0.06);
+  border-color: transparent;
+  color: #1a2330;
+}
+
+#header .help-trigger--game .help-trigger-tip {
+  color: #1a2330;
+}
+
+#header .header-def-inline > [data-header-def-home] select,
+#header .header-def-inline > .language-dropdown .language-dropdown-trigger,
+#header .header-def-inline > [data-header-def-home] .date-picker-btn {
+  background: #f2f4f7;
+  color: #1a2330;
+  border: none;
+}
+
+#header .header-def-inline > [data-header-def-home] .date-picker-btn svg,
+#header .language-dropdown-chevron {
+  color: #1a2330;
+}
+
+#header .header-def-menu select,
+#header .header-def-menu .date-picker-btn,
+#header .header-def-menu .language-dropdown-trigger {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
 .investigate-error {
   margin: 1.5rem auto;
   max-width: 28rem;
