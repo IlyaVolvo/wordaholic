@@ -425,7 +425,7 @@ h1 {
   font-family: var(--font-mono);
   font-size: 1.4rem;
   font-weight: 500;
-  color: var(--green);
+  color: #1a2330;
   letter-spacing: 0.08em;
 }
 
@@ -1606,6 +1606,17 @@ body.investigate .win-stats {
 #header .header-def-inline > [data-header-def-home] .date-picker-btn svg,
 #header .language-dropdown-chevron {
   color: #1a2330;
+}
+
+#header .target-label,
+#header .header-optional .stat-label,
+#header .play-scoreboard .stat-label {
+  color: #1a2330;
+}
+
+#header .header-live-tip .stat-label,
+#header .header-live-tip .target-label {
+  color: var(--text);
 }
 
 #header .header-def-menu select,
