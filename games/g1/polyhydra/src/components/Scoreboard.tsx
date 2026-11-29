@@ -66,16 +66,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const phone = usePhoneLayout();
   const [split, setSplit] = useState(false);
-  const [open, setOpen] = useState<number | null>(null);
   const visible = new Set(inView);
-  const labeled = !phone && revealed && cells.some((cell) => cell.answer);
-  const openCell = phone && open != null ? cells[open] : undefined;
-  const openWord = revealed && openCell?.answer ? openCell.answer.toUpperCase() : '';
-  const selectedIndex = inView[0];
-
-  useEffect(() => {
-    setOpen(null);
-  }, [cells.length]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -101,7 +92,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
     <div className={`hydra-scoreboard-block${phone ? ' is-phone' : ''}`}>
       <div
         ref={rootRef}
-        className={`hydra-scoreboard${phone ? ' is-phone' : ''}${split ? ' is-split' : ''}${revealed ? ' revealed' : ''}${labeled ? ' is-labeled' : ''}`}
+        className={`hydra-scoreboard${phone ? ' is-phone' : ''}${split ? ' is-split' : ''}${revealed ? ' revealed' : ''}`}
         aria-label="Board progress"
       >
         {(() => {
@@ -111,13 +102,8 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
           return groups.map((row, rowIndex) => (
             <div className="hydra-scoreboard-row" key={rowIndex}>
               {row.map(({ cell, i }) => {
-                const detail = phone && open === i;
-                const showWord = !phone && revealed && Boolean(cell.answer);
-                const showCheck = cell.solved && !showWord;
-                const attempt =
-                  phone || showCheck || !cell.solved || cell.solvedAt == null ? null : cell.solvedAt;
-                const tracked = phone && selectedIndex === i;
-                const showNm = !phone && !showWord && !showCheck;
+                const showCheck = cell.solved;
+                const showNm = !phone && !showCheck;
                 const marker = (
                   cell.solved
                     ? { background: 'var(--correct)', color: '#fff' }
@@ -125,30 +111,18 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                       ? { background: '#c62828', color: '#fff' }
                       : mixKnowledgeStyle(cell.greens, cell.yellows)
                 ) as React.CSSProperties;
-                const style = (
-                  showWord ? { ['--hydra-word-len' as string]: cell.answer!.length } : undefined
-                ) as React.CSSProperties | undefined;
                 return (
                   <button
                     key={i}
                     type="button"
                     className={`hydra-scoreboard-cell${visible.has(i) ? ' in-view' : ''}${
                       cell.solved ? ' guessed' : ''
-                    }${revealed && !cell.solved ? ' missed' : ''}${showWord ? ' has-word' : ''}${
-                      detail ? ' is-open' : ''
-                    }${phone ? ' is-circle' : ''}`}
-                    style={style}
+                    }${revealed && !cell.solved ? ' missed' : ''}${phone ? ' is-circle' : ''}`}
                     aria-label={`Board ${i + 1}${
-                      showCheck ? ', solved' : ''
-                    }${showNm || tracked ? `, ${cell.greens} green, ${cell.yellows} yellow` : ''}${
-                      detail && revealed && cell.answer ? `, ${cell.answer}` : ''
-                    }${showWord ? `, ${cell.answer}${attempt != null ? `, guess ${attempt}` : ''}` : ''}`}
-                    aria-expanded={phone ? detail : undefined}
+                      showCheck ? ', solved' : revealed ? ', missed' : `, ${cell.greens} green, ${cell.yellows} yellow`
+                    }`}
                     onClick={() => onSelect(i)}
                   >
-                    {showWord ? (
-                      <span className="hydra-scoreboard-answer">{cell.answer!.toUpperCase()}</span>
-                    ) : null}
                     <span className="hydra-scoreboard-top">
                       <span className="hydra-scoreboard-mark" style={marker}>
                         {showCheck ? (
@@ -168,7 +142,6 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                           </span>
                         ) : null}
                       </span>
-                      {attempt != null ? <span className="hydra-scoreboard-attempt">{attempt}</span> : null}
                     </span>
                   </button>
                 );
@@ -177,7 +150,6 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
           ));
         })()}
       </div>
-      {!phone && openWord ? <div className="hydra-scoreboard-word">{openWord}</div> : null}
     </div>
   );
 };
