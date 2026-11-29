@@ -3199,11 +3199,58 @@ a.header-brand-home:focus-visible {
   z-index: 5;
   flex-shrink: 0;
   overflow: visible;
+  background: #fff;
+  border-bottom: 1px solid rgba(26, 35, 48, 0.12);
+  color: #1a2330;
+}
+
+.hydra-container .header-game-name {
+  color: #1a2330;
+}
+
+.hydra-container .header-icon-button,
+.hydra-container .help-trigger--game,
+.hydra-container .date-picker-btn {
+  border: none;
+  background: transparent;
+  color: #1a2330;
+  border-radius: 999px;
+}
+
+.hydra-container .header-icon-button:hover,
+.hydra-container .help-trigger--game:hover,
+.hydra-container .help-trigger--game:focus-visible,
+.hydra-container .date-picker-btn:hover:not(:disabled) {
+  background: rgba(26, 35, 48, 0.06);
+  border-color: transparent;
+  color: #1a2330;
+}
+
+.hydra-container .date-picker-btn svg,
+.hydra-container .game-header-bar .language-dropdown-chevron,
+.hydra-container .game-header-bar .header-def-inline .setting-caption {
+  color: #1a2330;
+}
+
+.hydra-container .game-header-bar .language-dropdown-trigger,
+.hydra-container .game-header-bar .settings select {
+  background: #f2f4f7;
+  color: #1a2330;
+  border: none;
+  border-radius: 10px;
 }
 
 .hydra-container .game-header-bar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 1.05rem;
+}
+
+.hydra-container .header-def-inline > [data-header-def="language"],
+.hydra-container .header-def-inline > [data-header-def="date"] {
+  align-self: flex-end;
 }
 
 .hydra-container .game-header-right {
@@ -3298,14 +3345,6 @@ a.header-brand-home:focus-visible {
     display: none;
   }
 
-  .hydra-container .hydra-attempts {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: center;
-    width: max-content;
-    max-width: 100%;
-  }
-
   .hydra-container .header-icon-with-tooltip {
     grid-column: 4;
     grid-row: 1;
@@ -3344,24 +3383,39 @@ a.header-brand-home:focus-visible {
   }
 
   .hydra-container .date-picker-btn svg {
-    color: var(--text-dim);
+    color: #1a2330;
   }
 
   .hydra-container .date-picker-btn.is-today svg {
     color: var(--accent);
   }
 
+  .hydra-container .game-header-bar {
+    align-items: start;
+    padding-bottom: 0.35rem;
+  }
+
   .hydra-container .hydra-attempts {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: center;
+    align-self: start;
     font-size: 0.78rem;
     letter-spacing: 0.02em;
-    border-radius: 6px;
   }
 
   .hydra-container .hydra-attempts-stat {
-    padding: 0.06rem 0.38rem 0.08rem;
+    height: auto;
+    padding: 0 0.28rem;
+  }
+
+  .hydra-container .hydra-attempts-num {
+    height: 32px;
   }
 
   .hydra-container .hydra-attempts-label {
+    position: static;
+    transform: none;
     font-size: 0.5rem;
     letter-spacing: 0.06em;
   }
@@ -3566,6 +3620,121 @@ a.header-brand-home:focus-visible {
   padding-top: 14px;
 }
 
+.hydra-container .hydra-scoreboard,
+.hydra-container .hydra-scoreboard.is-split {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+}
+
+.hydra-container .hydra-scoreboard-row {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  width: 100%;
+}
+
+.hydra-container .hydra-scoreboard-cell {
+  container-type: normal;
+  flex: 0 0 auto;
+  width: max-content;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.hydra-container .hydra-scoreboard-cell.in-view {
+  outline: none;
+}
+
+.hydra-container .hydra-scoreboard-top {
+  width: max-content;
+  min-width: max-content;
+  justify-content: center;
+  gap: 3px;
+}
+
+.hydra-container .hydra-scoreboard-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 30px;
+  min-width: 46px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #fff;
+  color: #111;
+  box-shadow: inset 0 0 0 1px rgba(26, 35, 48, 0.16);
+  line-height: 1;
+}
+
+.hydra-container .hydra-scoreboard-cell.is-circle .hydra-scoreboard-mark {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  gap: 0;
+  border-radius: 50%;
+}
+
+.hydra-container .hydra-scoreboard-cell.in-view .hydra-scoreboard-mark,
+.hydra-container .hydra-scoreboard-cell.is-open .hydra-scoreboard-mark {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.hydra-container .hydra-scoreboard-id {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+}
+
+.hydra-container .hydra-scoreboard-cell.is-circle .hydra-scoreboard-id {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  border: none;
+  font-size: inherit;
+}
+
+.hydra-container .hydra-scoreboard-nm {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hydra-container .hydra-scoreboard-nm-slash {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.hydra-container .hydra-scoreboard-attempt {
+  display: none;
+}
+
 .hydra-scoreboard-cell {
   position: relative;
   flex: 1 1 0;
@@ -3575,7 +3744,7 @@ a.header-brand-home:focus-visible {
   min-height: 24px;
   max-height: 24px;
   border: none;
-  border-radius: 3px;
+  border-radius: 8px;
   padding: 2px 3px;
   cursor: pointer;
   display: flex;
@@ -3593,7 +3762,7 @@ a.header-brand-home:focus-visible {
 
 .hydra-scoreboard-cell.in-view {
   z-index: 1;
-  outline: 2px solid #fff;
+  outline: 2px solid #1a2330;
   outline-offset: 1px;
 }
 
@@ -3659,6 +3828,11 @@ a.header-brand-home:focus-visible {
   font-size: min(11px, calc(100cqi / var(--hydra-word-len, 5) * 1.45));
 }
 
+.hydra-container .hydra-scoreboard-answer {
+  font-size: 11px;
+  color: #fff;
+}
+
 .hydra-scoreboard-cell.guessed .hydra-scoreboard-answer {
   color: #fff;
 }
@@ -3672,6 +3846,10 @@ a.header-brand-home:focus-visible {
 
 .hydra-scoreboard-cell.missed .hydra-scoreboard-answer {
   color: #c62828;
+}
+
+.hydra-container .hydra-scoreboard-block {
+  background: #000;
 }
 
 .hydra-scoreboard-block {
@@ -3694,28 +3872,14 @@ a.header-brand-home:focus-visible {
 @media (max-width: 720px) {
   .hydra-container .hydra-scoreboard-block.is-phone {
     display: flex;
-    flex-direction: row;
-    align-items: center;
+    justify-content: center;
     width: 100%;
-    gap: 0;
-  }
-
-  .hydra-container .hydra-phone-summary {
-    flex: 0 0 2.4rem;
-    width: 2.4rem;
-    height: 2.4rem;
-    margin: 0;
-    color: var(--text);
-    font-size: 1.4rem;
   }
 
   .hydra-container .hydra-scoreboard.is-phone {
-    display: grid;
-    grid-template-columns: repeat(var(--hydra-phone-cols, 8), minmax(0, 1fr));
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 4px 8px 4px 2px;
-    gap: 3px;
+    width: 100%;
+    padding: 8px 10px;
+    gap: 8px;
   }
 
   .hydra-container .help-trigger-tip,
@@ -3724,11 +3888,27 @@ a.header-brand-home:focus-visible {
   }
 
   .hydra-container .hydra-scoreboard-cell {
+    width: 30px;
     height: 30px;
-    min-height: 30px;
-    max-height: 30px;
-    font-size: 15px;
-    padding: 0 2px;
+    min-height: 0;
+    max-height: none;
+    flex: none;
+    padding: 0;
+    font-size: 14px;
+  }
+
+  .hydra-container .hydra-scoreboard-mark {
+    flex: none;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0;
+    gap: 0;
+    border-radius: 50%;
+  }
+
+  .hydra-container .hydra-scoreboard-nm {
+    display: none;
   }
 
   .hydra-container .hydra-scoreboard-top {
@@ -3742,9 +3922,9 @@ a.header-brand-home:focus-visible {
     padding: 0;
   }
 
-  .hydra-container .hydra-scoreboard-cell.is-open {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
+  .hydra-container .hydra-scoreboard-cell.is-open,
+  .hydra-container .hydra-scoreboard-cell.in-view {
+    outline: none;
     z-index: 3;
   }
 
@@ -3768,33 +3948,8 @@ a.header-brand-home:focus-visible {
   --hydra-board-gap: calc(4 * var(--hydra-col-gap) - var(--hydra-board-rule));
 }
 
-.hydra-nav-arrow {
-  flex: 0 0 40px;
-  width: 40px;
-  border: none;
-  background: transparent;
-  color: #1a2330;
-  font-size: 2rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0;
-  align-self: stretch;
-}
-
-.hydra-nav-arrow:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-
-@media (max-width: 480px) {
-  .hydra-nav-arrow {
-    flex: 0 0 28px;
-    width: 28px;
-    font-size: 1.6rem;
-  }
-}
-
 .hydra-boards-viewport {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -3961,15 +4116,17 @@ a.header-brand-home:focus-visible {
   top: 0;
   z-index: 2;
   flex-shrink: 0;
+  box-sizing: border-box;
   width: 100%;
-  display: grid;
-  grid-template-columns: 2.2rem 1fr 2.2rem;
+  height: 32px;
+  display: flex;
   align-items: center;
+  justify-content: center;
   font-size: min(0.95rem, calc(var(--hydra-board-w, 332px) / 9));
   font-weight: 700;
   line-height: 1;
   color: #fff;
-  padding: 7px 4px 6px;
+  padding: 0 4px;
   background: #1a3d66;
   overflow: hidden;
   white-space: nowrap;
@@ -3982,32 +4139,80 @@ a.header-brand-home:focus-visible {
   text-overflow: ellipsis;
 }
 
-.hydra-board-mode {
+.hydra-page-arrow {
+  position: absolute;
+  z-index: 6;
+  top: calc(
+    8px
+    + var(--hydra-known-rows, 5) * 60px * var(--hydra-board-scale, 1)
+    + (var(--hydra-known-rows, 5) - 1) * 8px * var(--hydra-board-scale, 1)
+    + 9px
+  );
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 2rem;
-  height: 1.4rem;
+  height: 2rem;
   padding: 0;
   border: none;
+  border-radius: 999px;
   background: transparent;
-  color: inherit;
-  font-size: 1.15rem;
+  color: #1a2330;
+  font-size: 1.8rem;
   line-height: 1;
   cursor: pointer;
 }
 
-.hydra-board-mode--spacer {
-  visibility: hidden;
-  pointer-events: none;
+.hydra-page-arrow--left {
+  left: max(2px, calc(50% - var(--hydra-board-w, 332px) / 2 - 2rem - 4px));
 }
 
-.hydra-board-mode--down {
+.hydra-page-arrow--right {
+  right: max(2px, calc(50% - var(--hydra-board-w, 332px) / 2 - 2rem - 4px));
+}
+
+.hydra-mode-switch {
+  position: absolute;
+  z-index: 6;
+  left: min(
+    calc(50% + var(--hydra-board-w, 332px) / 2 + 6px),
+    calc(100% - 2rem - 4px)
+  );
+  top: calc(8px + (60px * var(--hydra-board-scale, 1) - 2rem) / 2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
   color: #1a2330;
-  margin: 4px 0 10px;
-  width: 2.4rem;
-  height: 2.4rem;
   font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hydra-boards-viewport:has(.hydra-board-label) .hydra-page-arrow {
+  top: calc(
+    8px + 32px
+    + var(--hydra-known-rows, 5) * 60px * var(--hydra-board-scale, 1)
+    + (var(--hydra-known-rows, 5) - 1) * 8px * var(--hydra-board-scale, 1)
+    + 9px
+  );
+}
+
+.hydra-boards-viewport:has(.hydra-board-label) .hydra-mode-switch {
+  top: calc(8px + 32px + (60px * var(--hydra-board-scale, 1) - 2rem) / 2);
+}
+
+.hydra-summary-rule {
+  width: 100%;
+  height: 2px;
+  margin: 8px 0 10px;
+  background: repeating-linear-gradient(to right, #1a2330 0 2px, transparent 2px 6px);
 }
 
 .hydra-summary {
@@ -4320,6 +4525,95 @@ a.header-brand-home:focus-visible {
 .extra-6 {
   background: #c62828;
   color: #fff;
+}
+
+.hydra-container .hydra-attempts,
+.hydra-container .hydra-attempts.extra-3,
+.hydra-container .hydra-attempts.extra-4,
+.hydra-container .hydra-attempts.extra-5,
+.hydra-container .hydra-attempts.extra-6,
+.hydra-container .hydra-attempts.is-won,
+.hydra-container .hydra-attempts.is-lost {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #1a2330;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.hydra-container .hydra-attempts-stat {
+  position: relative;
+  height: 32px;
+  min-width: 4.4rem;
+  padding: 0 0.35rem;
+  justify-content: center;
+}
+
+.hydra-container .hydra-attempts-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 28px;
+  padding: 0 0.45rem;
+  border-radius: 8px;
+  background: #1b5e20;
+  color: #fff;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.hydra-container .hydra-attempts.extra-3 .hydra-attempts-num {
+  background: #1b5e20;
+  color: #fff;
+}
+
+.hydra-container .hydra-attempts.extra-4 .hydra-attempts-num {
+  background: #66bb6a;
+  color: #123318;
+}
+
+.hydra-container .hydra-attempts.extra-5 .hydra-attempts-num {
+  background: #fdd835;
+  color: #4a3c00;
+}
+
+.hydra-container .hydra-attempts.extra-6 .hydra-attempts-num {
+  background: #c62828;
+  color: #fff;
+}
+
+.hydra-container .hydra-attempts-label {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #1a2330;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+.hydra-container .hydra-attempts {
+  flex: 1 1 auto;
+  gap: 0.85rem;
+}
+
+.hydra-container .hydra-attempts-sep {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .hydra-container .hydra-attempts-label {
+    position: static;
+    transform: none;
+  }
 }
 
 .hydra-stats-tip-cell {

@@ -14,7 +14,6 @@ interface SummaryBoardProps {
   frozen?: boolean;
   /** Solved board is still on screen: keep the winning word in the entry row. */
   holdGuess?: boolean;
-  onExpand: () => void;
   onReportMissing?: () => void;
 }
 
@@ -58,7 +57,6 @@ export const SummaryBoard: React.FC<SummaryBoardProps> = ({
   rtl = false,
   frozen = false,
   holdGuess = false,
-  onExpand,
   onReportMissing,
 }) => {
   const knownRowCount = summaryKnownRows(wordLength);
@@ -120,15 +118,7 @@ export const SummaryBoard: React.FC<SummaryBoardProps> = ({
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        className="hydra-board-mode hydra-board-mode--down"
-        aria-label="Show full board"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={onExpand}
-      >
-        ↓
-      </button>
+      <div className="hydra-summary-rule" aria-hidden="true" />
       <div
         className="game-board hydra-summary-previous"
         aria-label="Previous guess"

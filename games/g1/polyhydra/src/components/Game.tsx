@@ -176,10 +176,8 @@ function windowStartForBoards(
 
 const CELL_NATURAL = 60;
 const CELL_GAP = 8;
-/** Sticky board label + slack so "fits" means no scroll. */
-const BOARD_LABEL_HEIGHT = 40;
-/** Summary ↓ control with margins (not scaled with cells). */
-const SUMMARY_MODE_CONTROL_HEIGHT = 56;
+/** Dotted rule between the summary areas (not scaled with cells). */
+const SUMMARY_RULE_HEIGHT = 20;
 /**
  * Screens at least this tall must always be playable (scale as needed).
  * Shorter screens may still play if they fit at MIN_BOARD_SCALE.
@@ -198,16 +196,15 @@ function gridPixelHeight(scale: number, rows: number): number {
 }
 
 function fullBoardPixelHeight(scale: number, rows: number): number {
-  return BOARD_LABEL_HEIGHT + gridPixelHeight(scale, rows);
+  return gridPixelHeight(scale, rows);
 }
 
 function summaryBoardPixelHeight(scale: number, wordLength: number, showEntry: boolean): number {
   const known = summaryKnownRows(wordLength);
   const entryExtra = showEntry ? CELL_GAP * scale + gridPixelHeight(scale, 1) : 0;
   return (
-    BOARD_LABEL_HEIGHT +
     gridPixelHeight(scale, known) +
-    SUMMARY_MODE_CONTROL_HEIGHT +
+    SUMMARY_RULE_HEIGHT +
     gridPixelHeight(scale, 1) +
     entryExtra
   );
@@ -1351,7 +1348,6 @@ export const Game: React.FC<GameProps> = ({
             </div>
           </div>
           <div
-            data-header-fit
             className={`hydra-attempts extra-${attemptsTone(progress.burned, doomed, isComplete, isWon)}${
               isComplete ? (isWon ? ' is-won' : ' is-lost') : doomed ? ' is-lost' : ''
             }${isComplete ? ' is-message' : ''}`}
@@ -1388,13 +1384,13 @@ export const Game: React.FC<GameProps> = ({
             ) : (
               <>
                 <span className="hydra-attempts-stat">
-                  <span className="hydra-attempts-label">Words</span>
                   <span className="hydra-attempts-num">{wordsLeft}</span>
+                  <span className="hydra-attempts-label">Words</span>
                 </span>
                 <span className="hydra-attempts-sep" aria-hidden="true" />
                 <span className="hydra-attempts-stat">
-                  <span className="hydra-attempts-label">Attempts</span>
                   <span className="hydra-attempts-num">{attemptsLeft}</span>
+                  <span className="hydra-attempts-label">Attempts</span>
                 </span>
               </>
             )}
@@ -1421,35 +1417,16 @@ export const Game: React.FC<GameProps> = ({
           onSelect={scrollToBoard}
           inView={visibleIndices}
           revealed={isComplete}
-          showSummarySwitch={
-            phone &&
-            boardMode === 'full' &&
-            !isComplete &&
-            visibleIndices[0] != null &&
-            (!boardViews[visibleIndices[0]]?.solved || reviewIndex === visibleIndices[0])
-          }
-          onShowSummary={() => {
-            setReviewIndex(null);
-            selectBoardMode('summary', true);
-          }}
         />
       </div>
       <div className={`game-play-area hydra-boards${isComplete ? ' game-play-area--complete' : ''}`}>
-        <button
-          type="button"
-          className="hydra-nav-arrow hydra-nav-arrow--left"
-          aria-label="Previous board"
-          disabled={viewStart <= 0}
-          onClick={() => shiftWindow(-1)}
-        >
-          ‹
-        </button>
         <div
           className="hydra-boards-viewport"
           ref={boardsViewportRef}
           style={{
             ['--hydra-board-w' as string]: `${boardNaturalWidth * boardScale}px`,
             ['--hydra-board-scale' as string]: String(boardScale),
+            ['--hydra-known-rows' as string]: String(summaryKnownRows(wordLength)),
           }}
           onPointerDown={(e) => {
             const target = e.target as HTMLElement | null;
@@ -1482,6 +1459,44 @@ export const Game: React.FC<GameProps> = ({
             swipeRef.current = null;
           }}
         >
+          {viewStart > 0 ? (
+            <button
+              type="button"
+              className="hydra-page-arrow hydra-page-arrow--left"
+              aria-label="Previous board"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => shiftWindow(-1)}
+            >
+              ‹
+            </button>
+          ) : null}
+          {viewStart < maxWindowStart ? (
+            <button
+              type="button"
+              className="hydra-page-arrow hydra-page-arrow--right"
+              aria-label="Next board"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => shiftWindow(1)}
+            >
+              ›
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="hydra-mode-switch"
+            aria-label={boardMode === 'summary' ? 'Show full board' : 'Show summary'}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              if (boardMode === 'summary') {
+                selectBoardMode('full', true);
+                return;
+              }
+              setReviewIndex(null);
+              selectBoardMode('summary', true);
+            }}
+          >
+            {boardMode === 'summary' ? '↓' : '↑'}
+          </button>
           <div
             className={`hydra-board-entries${boardMode === 'full' ? ' is-full-mode' : ''}${
               departing ? ' is-departing' : ''
@@ -1506,32 +1521,6 @@ export const Game: React.FC<GameProps> = ({
                     setExiting((ids) => ids.filter((id) => id !== i));
                   }}
                 >
-                  {phone ? null : (
-                    <div
-                      className={`hydra-board-label${
-                        board.solved ? ' guessed' : isComplete ? ' missed' : ''
-                      }`}
-                    >
-                      {boardMode === 'full' ? (
-                        <button
-                          type="button"
-                          className="hydra-board-mode hydra-board-mode--up"
-                          aria-label="Show summary"
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={() => selectBoardMode('summary', true)}
-                        >
-                          ↑
-                        </button>
-                      ) : (
-                        <span className="hydra-board-mode hydra-board-mode--spacer" aria-hidden="true" />
-                      )}
-                      <span className="hydra-board-label-text">
-                        {isComplete ? board.target.toUpperCase() : i + 1}
-                        {board.solved ? ` ${board.words.length}` : ''}
-                      </span>
-                      <span className="hydra-board-mode hydra-board-mode--spacer" aria-hidden="true" />
-                    </div>
-                  )}
                   {boardMode === 'summary' ? (
                     <SummaryBoard
                       guesses={board.guesses}
@@ -1543,7 +1532,6 @@ export const Game: React.FC<GameProps> = ({
                       rtl={keyboardRtl}
                       frozen={(board.solved || isComplete) && !leaving}
                       holdGuess={leaving && board.solved}
-                      onExpand={() => selectBoardMode('full', true)}
                       onReportMissing={
                         invalidRow && !board.solved && visibleIndices.find((index) => !boardViews[index]?.solved) === i
                           ? () => openMissingWordReport({
@@ -1583,15 +1571,6 @@ export const Game: React.FC<GameProps> = ({
             })}
           </div>
         </div>
-        <button
-          type="button"
-          className="hydra-nav-arrow hydra-nav-arrow--right"
-          aria-label="Next board"
-          disabled={viewStart >= maxWindowStart}
-          onClick={() => shiftWindow(1)}
-        >
-          ›
-        </button>
       </div>
       <div className="hydra-dock">
         <Keyboard
