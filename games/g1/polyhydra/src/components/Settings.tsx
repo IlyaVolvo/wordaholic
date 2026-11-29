@@ -69,7 +69,6 @@ export const Settings: React.FC<SettingsProps> = ({
 
   const letterControl = (id?: string, caption = true) => (
     <div className="setting-field">
-      {caption ? <span className="setting-caption">Letters</span> : null}
       <select
         id={id}
         value={wordLength}
@@ -83,12 +82,12 @@ export const Settings: React.FC<SettingsProps> = ({
           </option>
         ))}
       </select>
+      {caption ? <span className="setting-caption">Letters</span> : null}
     </div>
   );
 
   const boardControl = (id?: string, caption = true) => (
     <div className="setting-field">
-      {caption ? <span className="setting-caption">Boards</span> : null}
       <select
         id={id}
         value={boardCount}
@@ -102,6 +101,7 @@ export const Settings: React.FC<SettingsProps> = ({
           </option>
         ))}
       </select>
+      {caption ? <span className="setting-caption">Boards</span> : null}
     </div>
   );
 
