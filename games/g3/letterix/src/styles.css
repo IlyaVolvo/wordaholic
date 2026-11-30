@@ -95,6 +95,7 @@ a.header-brand-home {
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 0.4rem;
 }
 .letterix-score-tip { flex: 0 0 auto; }
 .letterix-score {
@@ -228,9 +229,8 @@ a.header-brand-home {
   background: rgba(26, 35, 48, 0.06);
 }
 .letterix-playstop {
-  position: absolute;
-  right: calc(100% + 0.4rem);
-  top: 50%;
+  position: relative;
+  flex: 0 0 auto;
   width: var(--stop-size);
   height: var(--stop-size);
   padding: 0;
@@ -242,7 +242,6 @@ a.header-brand-home {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transform: translateY(-50%);
 }
 .letterix-playstop:hover { background: #2a2a2a; }
 .header-icon-button svg { display: block; }
@@ -252,16 +251,23 @@ a.header-brand-home {
   cursor: default;
 }
 .letterix-speed-adjust {
-  position: absolute;
-  right: calc(100% + 0.4rem);
-  top: 50%;
-  transform: translateY(-50%);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex: 0 0 auto;
 }
-.letterix-score-anchor:has(.letterix-playstop) .letterix-speed-adjust {
-  right: calc(100% + 0.4rem + var(--stop-size) + 0.45rem);
+.letterix-speed-bump {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 1px);
+  transform: translateX(-50%);
+  color: #1a2330;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .letterix-speed-readout {
   position: static;

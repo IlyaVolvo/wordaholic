@@ -864,10 +864,11 @@ export const Game: React.FC<{
             </div>
           ) : (
             <>
-          {((stopped || speedShown > 0)) && (
+          {(stopped || speedShown > 0) && (
             <div className="letterix-speed-adjust">
+              {speedShown > 0 && <span className="letterix-speed-bump" aria-hidden="true">bump</span>}
               <span className="letterix-speed-readout" aria-label={speedShown > 0 ? `Speed bump ${speedShown}%` : 'Speed bump 0%'}>
-                {speedShown > 0 ? `${speedShown}% bump` : '0%'}
+                {speedShown}%
               </span>
               {stopped && <SpeedBar value={speedShown} onChange={changeSpeed} />}
             </div>
