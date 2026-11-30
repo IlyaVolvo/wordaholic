@@ -643,6 +643,11 @@ export const Game: React.FC<{
         break;
       }
     }
+    const movableTop = top && sim.phase === 'fall';
+    if (movableTop) {
+      selectTop(sim, hit.row, hit.col);
+      chooseAnchor(null);
+    }
     tapRef.current = {
       row: hit.row,
       col: hit.col,
@@ -650,7 +655,7 @@ export const Game: React.FC<{
       y: event.clientY,
       columnUnits: hit.columnUnits,
       yFromFloor: hit.yFromFloor,
-      top: top && sim.phase === 'fall',
+      top: movableTop,
       moved: false,
     };
     canvas.setPointerCapture(event.pointerId);

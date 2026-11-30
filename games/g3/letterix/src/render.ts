@@ -55,7 +55,7 @@ function paintField(
   ctx.lineTo(width - wall, bucketTop);
   ctx.stroke();
 
-  const wordOn = (sim.phase === 'decide' || sim.phase === 'flush') && Math.floor(now / 280) % 2 === 0;
+  const wordOn = sim.phase === 'flush' || (sim.phase === 'decide' && Math.floor(now / 280) % 2 === 0);
   const words = new Map<string, string | null>();
   if (sim.phase === 'decide') {
     for (const match of sim.offer) {

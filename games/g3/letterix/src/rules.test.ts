@@ -178,6 +178,8 @@ test('a folded letter falls as its canonical letter and the removed word shows t
 
   confirmChoice(sim, false);
   assert.deepEqual(sim.words, ['ёлка']);
+  assert.equal(sim.phase, 'flush');
+  tick(sim, PARAMS.N * 300);
   assert.equal(sim.grid[0][0], null);
 });
 
@@ -607,13 +609,38 @@ test('gravity closes a gap', () => {
   assert.equal(sim.grid[3][0], null);
 });
 
-test('a formed word is taken immediately and play continues', () => {
+test('a formed word turns yellow, then clears, and play continues', () => {
   const saved = makeTestDrop();
-  assert.notEqual(saved.phase, 'decide');
-  assert.notEqual(saved.phase, 'over');
-  assert.equal(saved.grid[10][0], null);
+  assert.equal(saved.phase, 'flush');
+  assert.equal(saved.grid[10][0], 't');
   assert.ok(saved.score > 0);
   assert.ok(saved.words.includes('test'));
+  const tileFills: string[] = [];
+  const ctx = {
+    _fill: '',
+    set fillStyle(value: string) { this._fill = value; },
+    get fillStyle() { return this._fill; },
+    lineWidth: 1,
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    clearRect() {},
+    fillRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    arcTo() {},
+    closePath() {},
+    fillText() {},
+    fill() { tileFills.push(this._fill); },
+  } as unknown as CanvasRenderingContext2D;
+  drawField(ctx, saved, 280);
+  assert.ok(tileFills.includes('#f0c400'));
+  tick(saved, PARAMS.N * 300);
+  assert.equal(saved.grid[10][0], null);
+  assert.notEqual(saved.phase, 'flush');
+  assert.notEqual(saved.phase, 'over');
 });
 
 test('a kept match is not offered again until its line changes', () => {
@@ -887,6 +914,8 @@ test('a taken word that uses a pink letter hides that missing word and keeps it 
   sim.phase = 'decide';
   sim.choice = 'use';
   confirmChoice(sim, false);
+  assert.equal(sim.phase, 'flush');
+  tick(sim, PARAMS.N * 300);
   assert.equal(sim.grid[0][1], null);
   assert.equal(sim.grid[0][0], 'a');
   assert.equal(sim.bonus[0][0]?.missing, undefined);
@@ -968,7 +997,9 @@ test('pause holds a saved word until play resumes, then the word is taken', () =
   assert.equal(sim.grid[0][0], 't');
   setPaused(sim, false);
   tick(sim, 16);
-  assert.notEqual(sim.phase, 'decide');
+  assert.equal(sim.phase, 'flush');
+  assert.equal(sim.grid[0][0], 't');
+  tick(sim, PARAMS.N * 300);
   assert.equal(sim.grid[0][0], null);
 });
 

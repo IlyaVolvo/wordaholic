@@ -340,49 +340,14 @@ function commitClear(sim: Sim) {
     return;
   }
 
-  // If there's only one word, clear it immediately (backward compatibility)
-  if (sim.offer.length === 1) {
-    const doomed = new Set<string>();
-    for (const m of sim.offer) {
-      sim.words.push(takenWord(m));
-      for (const cell of m.cells) doomed.add(`${cell.r},${cell.c}`);
-    }
-    const fade = new Set<string>();
-    for (const key of doomed) {
-      const [r, c] = key.split(',').map((n) => Number(n));
-      if (!sim.bonus[r]?.[c]?.missing) continue;
-      const run = markedMissingRun(sim.grid, (row, col) => Boolean(sim.bonus[row]?.[col]?.missing), r, c, sim.rtl, sim);
-      if (!run) continue;
-      for (const cell of run.cells) fade.add(`${cell.r},${cell.c}`);
-    }
-    sim.score += offerPoints(sim);
-    for (const key of doomed) {
-      const [r, c] = key.split(',').map((n) => Number(n));
-      if (sim.grid[r]?.[c]) {
-        eraseCell(sim, r, c);
-        bump(sim, r, c);
-      }
-    }
-    for (const key of fade) {
-      if (doomed.has(key)) continue;
-      const [r, c] = key.split(',').map((n) => Number(n));
-      const bonus = sim.bonus[r]?.[c];
-      if (bonus) delete bonus.missing;
-    }
-    sim.offer = [];
-    if (sim.held && !sim.grid[sim.held.row]?.[sim.held.col]) sim.held = null;
-    if (!beginSettle(sim)) resolve(sim);
-    touch(sim);
-    return;
-  }
-
-  // Multiple words: start sequential flush
+  // Every formed word, one or many, stays on the board and turns yellow, then clears.
   sim.flushQueue = sim.offer.slice();
   sim.flushCells = new Set();
+  for (const match of sim.flushQueue) sim.words.push(takenWord(match));
   sim.score += offerPoints(sim);
   sim.offer = [];
   sim.phase = 'flush';
-  sim.flushMsLeft = PARAMS.N * 300; // 300ms per word flush
+  sim.flushMsLeft = PARAMS.N * 300;
   touch(sim);
 }
 
@@ -422,10 +387,8 @@ function stepFlush(sim: Sim, dtMs: number) {
   sim.flushMsLeft -= dtMs;
   
   if (sim.flushMsLeft <= 0 && sim.flushQueue.length > 0) {
-    // Flush the next word in the queue
     const match = sim.flushQueue.shift()!;
-    sim.words.push(takenWord(match));
-    
+
     // Collect all cells from this word to the total flush set
     for (const cell of match.cells) {
       sim.flushCells.add(`${cell.r},${cell.c}`);
