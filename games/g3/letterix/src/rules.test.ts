@@ -6,7 +6,7 @@ import { cellsKeepingMissingColor, contiguousColumnWord, contiguousRowWord, mark
 import { offeredMatches } from './matches.ts';
 import { drawField } from './render.ts';
 import { PARAMS, pixelInterval } from './params.ts';
-import { dropFactor, earlyBonus, scoredWord, wordValue } from './score.ts';
+import { dropFactor, scoredWord, wordValue } from './score.ts';
 import {
   clearMissingWord,
   commitMissingWord,
@@ -22,7 +22,6 @@ import {
   offerPoints,
   placeFrozen,
   retainMissingColor,
-  selectChoice,
   selectTop,
   runUntil,
   setPaused,
@@ -608,24 +607,13 @@ test('gravity closes a gap', () => {
   assert.equal(sim.grid[3][0], null);
 });
 
-test('clearing the overflow letter continues; keeping it ends the game', () => {
+test('a formed word is taken immediately and play continues', () => {
   const saved = makeTestDrop();
-  assert.equal(saved.phase, 'decide');
-  assert.ok(saved.offer.some((m) => m.text === 'test'));
-  assert.equal(saved.score, 0);
-  assert.equal(saved.bonus[10][0].drop, dropFactor(3, saved.H));
-  const points = offerPoints(saved);
-  assert.equal(saved.choice, 'use');
-  runUntil(saved, PARAMS.N * 1000 + 50);
+  assert.notEqual(saved.phase, 'decide');
   assert.notEqual(saved.phase, 'over');
   assert.equal(saved.grid[10][0], null);
-  assert.equal(saved.score, points);
-
-  const kept = makeTestDrop();
-  selectChoice(kept, 'skip');
-  leaveWords(kept);
-  assert.equal(kept.phase, 'over');
-  assert.equal(kept.grid[10][0], 't');
+  assert.ok(saved.score > 0);
+  assert.ok(saved.words.includes('test'));
 });
 
 test('a kept match is not offered again until its line changes', () => {
@@ -644,11 +632,15 @@ test('a kept match is not offered again until its line changes', () => {
   );
 });
 
-test('a discovered word flashes while the choice is held', () => {
-  const sim = makeTestDrop();
+test('a word still waiting from an older game flashes until it is taken', () => {
+  const sim = board();
+  sim.dict = new Set(['test']);
+  for (const [row, ch] of [[3, 't'], [2, 'e'], [1, 's'], [0, 't']] as const) placeFrozen(sim, row, 0, ch);
+  sim.offer = matches(sim);
+  sim.phase = 'decide';
+  sim.choice = 'use';
+  sim.decideMsLeft = PARAMS.N * 1000;
   assert.equal(sim.phase, 'decide');
-  assert.equal(sim.choice, 'use');
-  assert.equal(sim.decideMsLeft, PARAMS.N * 1000);
   const tileFills: string[] = [];
   const ctx = {
     _fill: '',
@@ -709,48 +701,38 @@ test('a flashing Hebrew word shows its final form on the last tile', () => {
   assert.equal(sim.grid[0][2], 'מ');
 });
 
-test('timeout uses the word by default; space confirms early and adds a small bonus', () => {
-  const waited = makeTestDrop();
-  const waitedScore = waited.score;
-  const points = offerPoints(waited);
-  runUntil(waited, PARAMS.N * 1000 + 50);
-  assert.notEqual(waited.phase, 'over');
-  assert.equal(waited.grid[10][0], null);
-  assert.equal(waited.score, waitedScore + points);
-
-  const early = makeTestDrop();
-  const base = offerPoints(early);
-  const before = early.score;
-  confirmChoice(early, true);
-  assert.equal(early.score, before + base + earlyBonus(base));
-  assert.equal(early.grid[10][0], null);
-});
-
 test('100% speed is twice as fast and doubles the word score, and mid-game only changes while paused', () => {
   assert.equal(pixelInterval(28), 53);
   assert.equal(pixelInterval(28, 100), 1493 / 2 / 28);
-  const sim = makeTestDrop();
-  assert.equal(sim.score, 0);
+  const sim = board();
+  sim.dict = new Set(['test']);
+  for (const [row, ch] of [[3, 't'], [2, 'e'], [1, 's'], [0, 't']] as const) placeFrozen(sim, row, 0, ch);
+  sim.phase = 'fall';
+  sim.offer = matches(sim);
+  assert.ok(sim.offer.length > 0);
   setSpeedPercent(sim, 100);
   assert.equal(sim.speedPct, 0);
   setPaused(sim, true);
   const atBase = offerPoints(sim);
   setSpeedPercent(sim, 1000);
-  assert.equal(sim.speedPct, 400);
-  setSpeedPercent(sim, 100);
   assert.equal(sim.speedPct, 100);
   const atFast = offerPoints(sim);
   assert.ok(atFast > atBase);
   setPaused(sim, false);
-  assert.equal(sim.choice, 'use');
+  sim.phase = 'decide';
+  sim.choice = 'use';
   confirmChoice(sim, false);
   assert.equal(sim.score, atFast);
+  setSpeedPercent(sim, 40);
+  assert.equal(sim.speedPct, 100);
 });
 
-test('speed can be set before the game starts', () => {
+test('speed can be set before the game starts and stops at double', () => {
   const sim = board();
+  setSpeedPercent(sim, 40);
+  assert.equal(sim.speedPct, 40);
   setSpeedPercent(sim, 250);
-  assert.equal(sim.speedPct, 250);
+  assert.equal(sim.speedPct, 100);
 });
 
 function blankGrid(rows = 8, cols = 6): (string | null)[][] {
@@ -973,13 +955,21 @@ test('marked words survive a saved run', () => {
   assert.deepEqual(importState(older, lex()).marks, []);
 });
 
-test('pause freezes the clear countdown', () => {
-  const sim = makeTestDrop();
-  const left = sim.decideMsLeft;
+test('pause holds a saved word until play resumes, then the word is taken', () => {
+  const sim = board();
+  sim.dict = new Set(['test']);
+  for (const [row, ch] of [[3, 't'], [2, 'e'], [1, 's'], [0, 't']] as const) placeFrozen(sim, row, 0, ch);
+  sim.offer = matches(sim);
+  sim.phase = 'decide';
+  sim.decideMsLeft = 1000;
   setPaused(sim, true);
   tick(sim, 500);
-  assert.equal(sim.decideMsLeft, left);
   assert.equal(sim.phase, 'decide');
+  assert.equal(sim.grid[0][0], 't');
+  setPaused(sim, false);
+  tick(sim, 16);
+  assert.notEqual(sim.phase, 'decide');
+  assert.equal(sim.grid[0][0], null);
 });
 
 test('multiple words flush sequentially and all participating letters disappear', () => {

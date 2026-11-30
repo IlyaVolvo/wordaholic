@@ -32,14 +32,16 @@ export function recordId(language: string, W: number, H: number, date: string): 
   return `${GAME_ID}:game:${variantKey(language, W, H, date)}`;
 }
 
-export async function loadPrefs(): Promise<{ W: number; H: number } | null> {
-  const prefs = (await storage.getGameState(GAME_ID, 'prefs')) as { W?: number; H?: number } | null;
+export async function loadPrefs(): Promise<{ W: number; H: number; speed: number } | null> {
+  const prefs = (await storage.getGameState(GAME_ID, 'prefs')) as { W?: number; H?: number; speed?: number } | null;
   if (!prefs || !prefs.W || !prefs.H) return null;
-  return { W: prefs.W, H: prefs.H };
+  const speed = typeof prefs.speed === 'number' && prefs.speed > 0 ? Math.min(1, prefs.speed) : 0;
+  return { W: prefs.W, H: prefs.H, speed };
 }
 
-export async function savePrefs(W: number, H: number) {
-  await storage.setGameState(GAME_ID, 'prefs', { W, H });
+export async function savePrefs(W: number, H: number, speed = 0) {
+  const unit = Number.isFinite(speed) && speed > 0 ? Math.min(1, speed) : 0;
+  await storage.setGameState(GAME_ID, 'prefs', { W, H, speed: unit });
 }
 
 export async function loadRun(

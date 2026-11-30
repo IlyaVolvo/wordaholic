@@ -304,14 +304,6 @@ function trySpawn(sim: Sim) {
   touch(sim);
 }
 
-function beginDecide(sim: Sim, offer: Match[]) {
-  sim.offer = offer;
-  sim.phase = 'decide';
-  sim.choice = 'use';
-  sim.decideMsLeft = PARAMS.N * 1000;
-  sim.fallAccum = 0;
-}
-
 function resolve(sim: Sim) {
   if (sim.falling.some((f) => f.kind === 'settle')) {
     sim.phase = 'settle';
@@ -320,8 +312,9 @@ function resolve(sim: Sim) {
   retainMissingColor(sim);
   const offer = scanOffer(sim);
   if (offer.length) {
-    beginDecide(sim, offer);
-    touch(sim);
+    sim.offer = offer;
+    sim.choice = 'use';
+    commitClear(sim);
     return;
   }
   sim.offer = [];
@@ -555,8 +548,8 @@ export function start(sim: Sim) {
 export function tick(sim: Sim, dtMs: number, opts?: { maxSteps?: number }) {
   if (sim.paused || sim.phase === 'over' || sim.phase === 'ready') return;
   if (sim.phase === 'decide') {
-    sim.decideMsLeft -= dtMs;
-    if (sim.decideMsLeft <= 0) confirmChoice(sim, false);
+    sim.choice = 'use';
+    confirmChoice(sim, false);
     return;
   }
   if (sim.phase === 'flush') {
@@ -694,7 +687,12 @@ function shiftHeld(sim: Sim, dir: -1 | 1): boolean {
   releaseFloating(sim);
   retainMissingColor(sim);
   const offer = scanOffer(sim);
-  if (offer.length) beginDecide(sim, offer);
+  if (offer.length) {
+    sim.offer = offer;
+    sim.choice = 'use';
+    commitClear(sim);
+    return true;
+  }
   touch(sim);
   return true;
 }

@@ -144,7 +144,7 @@ export default {
         {
           x: 55.9,
           y: 92.5,
-          text: 'While a word flashes, the fall stops. Use takes the points and clears it; Skip leaves it. ← → choose, Space confirms early for a small bonus; waiting means Use.',
+          text: 'A word is taken as soon as it forms. The points are added and the letters clear.',
           place: 'top',
         },
       ],

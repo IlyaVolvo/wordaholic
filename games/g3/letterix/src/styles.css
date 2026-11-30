@@ -41,8 +41,7 @@ body {
   color: var(--text);
 }
 .game-header-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
   column-gap: 10px;
   padding: 0.55rem 1rem 0.4rem;
@@ -54,7 +53,7 @@ body {
   gap: 0.55rem;
   min-width: 0;
 }
-.header-cluster { justify-content: flex-start; }
+.header-cluster { flex: 0 1 auto; justify-content: flex-start; }
 .header-cluster-fit, .header-right-fit {
   display: flex;
   align-items: center;
@@ -68,7 +67,7 @@ body {
   align-items: center;
   gap: 0.15rem;
 }
-.header-right { justify-content: flex-end; overflow: visible; z-index: 6; }
+.header-right { flex: 0 0 auto; justify-content: flex-end; overflow: visible; z-index: 6; }
 a.header-brand-home {
   display: grid;
   place-items: center;
@@ -86,29 +85,23 @@ a.header-brand-home {
   white-space: nowrap;
 }
 .letterix-score-group {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.letterix-score-anchor {
+  --stop-size: 34px;
   position: relative;
   display: inline-flex;
-  justify-content: center;
+  align-items: center;
 }
 .letterix-score-tip { flex: 0 0 auto; }
-.letterix-score-group .letterix-playstop {
-  position: absolute;
-  right: calc(100% + 0.45rem);
-  top: 50%;
-  transform: translateY(-50%);
-}
 .letterix-score {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
   font-variant-numeric: tabular-nums;
   min-width: 0;
-}
-.letterix-score-word {
-  color: #6b7280;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1;
 }
 .letterix-score strong {
   color: #111;
@@ -120,18 +113,9 @@ a.header-brand-home {
 .letterix .letterix-config-sheet { display: none; }
 @media (max-width: 720px) {
   .letterix .game-header-bar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 6px;
     padding-left: 0.4rem;
     padding-right: 0.4rem;
-  }
-  .letterix .letterix-score-group {
-    justify-self: center;
-    gap: 0.35rem;
-  }
-  .letterix .letterix-score-group .letterix-playstop {
-    position: static;
-    transform: none;
   }
   .letterix .header-icon-button,
   .letterix .help-trigger--game,
@@ -141,6 +125,8 @@ a.header-brand-home {
     width: 30px;
     height: 30px;
   }
+  .letterix .letterix-score-anchor { --stop-size: 30px; }
+  .letterix .letterix-speed-circle { width: 30px; height: 30px; }
   .letterix .header-cluster-fit,
   .letterix .header-right-fit,
   .letterix .toolbar-picks,
@@ -161,12 +147,6 @@ a.header-brand-home {
   .letterix .date-picker-btn svg {
     width: 14px;
     height: 14px;
-  }
-  .letterix .letterix-score {
-    gap: 0.3rem;
-  }
-  .letterix .letterix-score-word {
-    font-size: 0.9rem;
   }
   .letterix .letterix-score strong {
     font-size: 1.15rem;
@@ -248,8 +228,11 @@ a.header-brand-home {
   background: rgba(26, 35, 48, 0.06);
 }
 .letterix-playstop {
-  width: 34px;
-  height: 34px;
+  position: absolute;
+  right: calc(100% + 0.4rem);
+  top: 50%;
+  width: var(--stop-size);
+  height: var(--stop-size);
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -259,7 +242,7 @@ a.header-brand-home {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  flex: 0 0 auto;
+  transform: translateY(-50%);
 }
 .letterix-playstop:hover { background: #2a2a2a; }
 .header-icon-button svg { display: block; }
@@ -268,30 +251,91 @@ a.header-brand-home {
   opacity: 0.45;
   cursor: default;
 }
-.letterix-speedbar {
+.letterix-speed-adjust {
+  position: absolute;
+  right: calc(100% + 0.4rem);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.letterix-score-anchor:has(.letterix-playstop) .letterix-speed-adjust {
+  right: calc(100% + 0.4rem + var(--stop-size) + 0.45rem);
+}
+.letterix-speed-readout {
+  position: static;
+  color: #1a2330;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.letterix-speed-adjust .letterix-speedbar {
+  top: calc(100% + 6px);
+}
+.letterix-speed-start {
   position: relative;
-  height: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.letterix-speed-start-label {
+  color: #1a2330;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.letterix-speed-circle {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #111;
+  cursor: pointer;
+}
+.letterix-speed-circle:hover { background: #2a2a2a; }
+.letterix-speed-start .letterix-speedbar {
+  top: calc(100% + 6px);
+}
+.letterix-speedbar {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 6;
+  width: 18px;
+  height: 140px;
   background: #d5d8de;
+  border-radius: 999px;
+  touch-action: none;
+  cursor: pointer;
+  transform: translateX(-50%);
 }
 .letterix-speedbar-fill {
   position: absolute;
   left: 0;
+  right: 0;
   top: 0;
-  bottom: 0;
-  width: var(--speed, 0%);
+  height: var(--speed, 0%);
   background: #f5c518;
+  border-radius: inherit;
   pointer-events: none;
 }
-.letterix-speedbar input {
+.letterix-speedbar-thumb {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
+  left: 50%;
+  top: var(--speed, 0%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #111;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
-.letterix-speedbar input:disabled { cursor: default; }
 .letterix .settings.letterix-config {
   position: absolute;
   left: 0;
@@ -573,6 +617,9 @@ a.header-brand-home {
   border-top: 1px solid var(--border);
 }
 .letterix-keys--idle { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .letterix-keys { display: none; }
+}
 .letterix-run {
   display: flex;
   align-items: center;

@@ -8,11 +8,10 @@ import { reportStats } from '@wordaholic/stats';
 import { setSessionActive } from '@wordaholic/updates';
 import type { Lexicon } from './lexicon.ts';
 import { contiguousColumnWord, contiguousRowWord, marksColumn, missingUnselect } from './marks.ts';
-import { fitCell, localCalendarDate, PARAMS } from './params.ts';
+import { fitCell, localCalendarDate, PARAMS, percentFromUnit, speedUnit } from './params.ts';
 import { Calendar } from './Calendar.tsx';
 import { drawField, drawReveal, pointerToCell, type RevealedLine } from './render.ts';
 import {
-  confirmChoice,
   dropBlocked,
   hardDrop,
   moveToColumn,
@@ -20,7 +19,6 @@ import {
   clearMissingWord,
   commitMissingWord,
   pieceAt,
-  selectChoice,
   selectPiece,
   selectTop,
   selectedPiece,
@@ -42,6 +40,7 @@ import {
   loadScores,
   storedScore,
   storedWords,
+  loadPrefs,
   savePrefs,
   saveRun,
   saveScores,
@@ -119,7 +118,7 @@ export const Game: React.FC<{
   const [showStats, setShowStats] = useState(false);
   const [openMenu, setOpenMenu] = useState<'language' | 'width' | 'height' | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
-  const speedPrefRef = useRef(0);
+  const stickySpeedRef = useRef(0);
   const dragRef = useRef<{
     yFromFloor: number;
     pieceId: number | null;
@@ -130,6 +129,8 @@ export const Game: React.FC<{
     columnUnits: number;
   } | null>(null);
   const [speedPref, setSpeedPref] = useState(0);
+  const [speedExpanded, setSpeedExpanded] = useState(false);
+  const speedStartRef = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<{ language: string; W: number; H: number; rows: ScoreRecord[] } | null>(null);
   const [pausedRuns, setPausedRuns] = useState<{ language: string; W: number; H: number; runs: { date: string; score: number }[] } | null>(null);
   const [statsLanguage, setStatsLanguage] = useState(language);
@@ -160,11 +161,14 @@ export const Game: React.FC<{
     tapRef.current = null;
     setAnchor(null);
     void (async () => {
-      const [saved, record] = await Promise.all([
+      const [saved, record, prefs] = await Promise.all([
         loadRun(language, W, H, date, lex),
         loadScores(language, W, H, date),
+        loadPrefs(),
       ]);
       if (cancel) return;
+      const remembered = percentFromUnit(prefs?.speed ?? 0);
+      stickySpeedRef.current = remembered;
       const sim =
         saved ||
         freshSim({
@@ -175,8 +179,11 @@ export const Game: React.FC<{
           lex,
           A: PARAMS.Amin,
         });
-      if (!saved) setSpeedPercent(sim, speedPrefRef.current);
-      else if (sim.phase !== 'over') chooseSpeed(sim.speedPct);
+      if (!saved) {
+        setSpeedPercent(sim, remembered);
+        setSpeedPref(remembered);
+      } else if (sim.phase !== 'over') setSpeedPref(sim.speedPct);
+      else setSpeedPref(remembered);
       const slot = slotRef.current;
       if (slot && slot.clientWidth > 8 && slot.clientHeight > 8) {
         setCellSize(sim, fitCell(slot.clientWidth, slot.clientHeight, sim.W, sim.H));
@@ -187,7 +194,7 @@ export const Game: React.FC<{
       scoresRef.current = record;
       setScores(record);
       setHud(readHud(sim));
-      void savePrefs(W, H);
+      void savePrefs(W, H, speedUnit(stickySpeedRef.current));
     })();
     return () => {
       cancel = true;
@@ -294,25 +301,10 @@ export const Game: React.FC<{
       const target = event.target as HTMLElement | null;
       if (target instanceof HTMLInputElement && target.type === 'range') {
         if (notPlaying(sim) && event.key !== 'p' && event.key !== 'P') return;
+      } else if (target?.closest('.letterix-speedbar')) {
+        if (event.key !== 'p' && event.key !== 'P') return;
       } else if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (!notPlaying(sim)) {
-        if (sim.phase === 'decide') {
-          if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            selectChoice(sim, 'use');
-            return;
-          }
-          if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            selectChoice(sim, 'skip');
-            return;
-          }
-          if (event.key === ' ') {
-            event.preventDefault();
-            confirmChoice(sim, true);
-          }
-          return;
-        }
         if (event.key === 'ArrowLeft') {
           event.preventDefault();
           tryMove(sim, -1);
@@ -374,9 +366,27 @@ export const Game: React.FC<{
   const configShown = configOpen && !locked;
   const playing = Boolean(hud && !notPlaying(hud));
   const showTransport = Boolean(hud && inProgress(hud.phase));
+  const beforeStart = !hud || hud.phase === 'ready';
+  const stopped = paused || hud?.phase === 'over';
+  const speedOpen = stopped || (beforeStart && speedExpanded);
   useEffect(() => {
     if (locked) setConfigOpen(false);
   }, [locked]);
+
+  useEffect(() => {
+    if (!beforeStart) setSpeedExpanded(false);
+  }, [beforeStart]);
+
+  useEffect(() => {
+    if (!speedExpanded) return;
+    const onPointer = (event: PointerEvent) => {
+      const root = speedStartRef.current;
+      if (root && event.target instanceof Node && root.contains(event.target)) return;
+      setSpeedExpanded(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [speedExpanded]);
 
   const dayResults = useMemo(() => {
     const map = new Map<string, { score: number; paused?: boolean }>();
@@ -432,8 +442,7 @@ export const Game: React.FC<{
   function dropOrStart() {
     const sim = simRef.current;
     if (!sim || sim.paused) return;
-    if (sim.phase === 'decide') confirmChoice(sim, true);
-    else if (sim.phase !== 'ready') hardDrop(sim);
+    if (sim.phase !== 'ready' && sim.phase !== 'decide') hardDrop(sim);
   }
 
   async function persistInProgress() {
@@ -729,8 +738,10 @@ export const Game: React.FC<{
   function changeSpeed(next: number) {
     const sim = simRef.current;
     if (!sim || !Number.isFinite(next)) return;
-    const clamped = Math.min(PARAMS.speedMax, Math.max(0, next));
-    chooseSpeed(clamped);
+    const clamped = Math.min(PARAMS.speedMax, Math.max(0, Math.round(next)));
+    stickySpeedRef.current = clamped;
+    setSpeedPref(clamped);
+    void savePrefs(W, H, speedUnit(clamped));
     if (sim.phase === 'over') return;
     setSpeedPercent(sim, clamped);
     setHud(readHud(sim));
@@ -739,9 +750,10 @@ export const Game: React.FC<{
   const widths = sizeOptions(PARAMS.Wmin, PARAMS.Wmax, W);
   const heights = sizeOptions(PARAMS.Hmin, PARAMS.Hmax, H);
   const canMove = hud?.phase === 'fall' && !hud.paused;
-  const canDrop = !hud?.paused && (hud?.phase === 'decide' || (hud?.phase === 'fall' && Boolean(hud.letter) && !hud.dropBlocked));
+  const canDrop = !hud?.paused && hud?.phase === 'fall' && Boolean(hud.letter) && !hud.dropBlocked;
   const setup = !hud || notPlaying(hud);
-  const speedShown = hud?.phase === 'over' ? speedPref : hud?.speedPct ?? speedPref;
+  const speedShown = Math.round(hud?.phase === 'over' ? speedPref : hud?.speedPct ?? speedPref);
+  const speedLabel = speedShown > 0 ? `Speed +${speedShown}%` : 'Speed Normal';
   const isToday = !date || date === localCalendarDate();
 
   return (
@@ -837,11 +849,34 @@ export const Game: React.FC<{
             </div>
           </div>
           <div className="letterix-score-group">
+          <div className="letterix-score-anchor">
+          {beforeStart ? (
+            <div className="letterix-speed-start" ref={speedStartRef}>
+              <span className="letterix-speed-start-label">{speedLabel}</span>
+              <button
+                type="button"
+                className={`letterix-speed-circle${speedExpanded ? ' is-open' : ''}`}
+                aria-expanded={speedExpanded}
+                aria-label={speedLabel}
+                onClick={() => setSpeedExpanded((open) => !open)}
+              />
+              {speedExpanded && <SpeedBar value={speedShown} onChange={changeSpeed} />}
+            </div>
+          ) : (
+            <>
+          {((stopped || speedShown > 0)) && (
+            <div className="letterix-speed-adjust">
+              <span className="letterix-speed-readout" aria-label={speedShown > 0 ? `Speed bump ${speedShown}%` : 'Speed bump 0%'}>
+                {speedShown > 0 ? `${speedShown}% bump` : '0%'}
+              </span>
+              {stopped && <SpeedBar value={speedShown} onChange={changeSpeed} />}
+            </div>
+          )}
           {showTransport && (
             <button
               type="button"
               className="letterix-playstop"
-              aria-label={paused ? 'Play' : 'Pause'}
+              aria-label={paused ? 'Resume' : 'Stop'}
               onClick={() => {
                 const sim = simRef.current;
                 if (!sim) return;
@@ -863,10 +898,12 @@ export const Game: React.FC<{
           )}
           <Tip label="Current score" className="letterix-score-tip">
             <div className="letterix-score" data-header-fit>
-              <span className="letterix-score-word">score</span>
               <strong data-score={hud?.score ?? 0}>{(hud?.score ?? 0).toLocaleString('en-US')}</strong>
             </div>
           </Tip>
+            </>
+          )}
+          </div>
           </div>
           <div className="header-right">
             <div className="header-right-fit" data-header-fit>
@@ -1124,20 +1161,6 @@ export const Game: React.FC<{
             </div>
           </div>
         )}
-        <div className="letterix-speedbar" style={{ ['--speed' as string]: `${Math.min(100, (speedShown / PARAMS.speedMax) * 100)}%` }}>
-          <span className="letterix-speedbar-fill" />
-          <input
-            type="range"
-            min={0}
-            max={PARAMS.speedMax}
-            step={PARAMS.speedStep}
-            aria-label="Falling speed increase"
-            aria-valuetext={`${speedShown}%`}
-            value={speedShown}
-            disabled={!setup || !hud}
-            onChange={(event) => changeSpeed(Number(event.target.value))}
-          />
-        </div>
       </header>
       <div className="stage" ref={slotRef}>
         <div className={`field${hud?.paused ? ' is-paused' : ''}`}>
@@ -1191,7 +1214,7 @@ export const Game: React.FC<{
         <Tip label="Move left">
           <button type="button" aria-label="Move left" disabled={!canMove} onClick={() => nudge(-1)}>←</button>
         </Tip>
-        <Tip label={hud?.phase === 'decide' ? 'Confirm the flashing choice' : 'Drop'}>
+        <Tip label="Drop">
           <button type="button" className="space" data-action="drop" aria-label="Drop" disabled={!canDrop} onClick={dropOrStart}>
             Space
           </button>
@@ -1199,32 +1222,6 @@ export const Game: React.FC<{
         <Tip label="Move right">
           <button type="button" aria-label="Move right" disabled={!canMove} onClick={() => nudge(1)}>→</button>
         </Tip>
-        {hud?.phase === 'decide' && (
-          <>
-            <Tip label="Remove the word and take the points">
-              <button
-                type="button"
-                data-action="use"
-                className={hud.choice === 'use' ? 'is-selected' : ''}
-                disabled={hud.paused}
-                onClick={() => { const sim = simRef.current; if (sim) selectChoice(sim, 'use'); }}
-              >
-                Use
-              </button>
-            </Tip>
-            <Tip label="Leave the word and keep playing">
-              <button
-                type="button"
-                data-action="skip"
-                className={hud.choice === 'skip' ? 'is-selected' : ''}
-                disabled={hud.paused}
-                onClick={() => { const sim = simRef.current; if (sim) selectChoice(sim, 'skip'); }}
-              >
-                Skip
-              </button>
-            </Tip>
-          </>
-        )}
         </div>
       </div>
       {showCalendar && (
@@ -1322,12 +1319,74 @@ export const Game: React.FC<{
     })();
   }
 
-  function chooseSpeed(pct: number) {
-    speedPrefRef.current = pct;
-    setSpeedPref(pct);
-  }
-
 };
+
+function SpeedBar({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (percent: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  function percentAt(clientY: number) {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box || box.height <= 0) return null;
+    const ratio = (clientY - box.top) / box.height;
+    return Math.min(PARAMS.speedMax, Math.max(0, Math.round(ratio * PARAMS.speedMax)));
+  }
+  function apply(clientY: number) {
+    const next = percentAt(clientY);
+    if (next != null) onChange(next);
+  }
+  return (
+    <div
+      ref={ref}
+      className="letterix-speedbar"
+      style={{ ['--speed' as string]: `${Math.min(100, (value / PARAMS.speedMax) * 100)}%` }}
+      role="slider"
+      tabIndex={0}
+      aria-label="Falling speed increase"
+      aria-orientation="vertical"
+      aria-valuemin={0}
+      aria-valuemax={PARAMS.speedMax}
+      aria-valuenow={value}
+      aria-valuetext={value > 0 ? `${value}% bump` : 'Normal speed'}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        apply(event.clientY);
+      }}
+      onPointerMove={(event) => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        apply(event.clientY);
+      }}
+      onKeyDown={(event) => {
+        const step = event.shiftKey ? 10 : 1;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(Math.min(PARAMS.speedMax, value + step));
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(Math.max(0, value - step));
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(0);
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(PARAMS.speedMax);
+        }
+      }}
+    >
+      <span className="letterix-speedbar-fill" />
+      <span className="letterix-speedbar-thumb" />
+    </div>
+  );
+}
 
 function PickMenu({
   label,
