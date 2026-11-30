@@ -1,15 +1,21 @@
 /**
  * Collapse header chrome when the top row cannot hold every control.
  *
- * 1. `header-chrome-compact` — Manual + stats icons → ⋯ menu
+ * 1. `header-chrome-compact` — stats icons → ⋯ menu (manual stays)
  * 2. `header-chrome-short-name` — game title uses its short label
  * 3. `header-chrome-tight` — live-stat titles clip; date is icon-only (today brighter)
  * 4. `header-chrome-stats-tip` — live play stats move into a target tooltip
  * 5. `data-def-overflow` — definition controls fold into a dropdown,
  *    least important first: other settings → language → date
  *
+ * Paired bars (`data-header-pair`) skip that cascade. When the gap between
+ * `[data-header-pair-left]` (statistics) and `[data-header-pair-right]`
+ * (letter count, language, date) is small, both groups collapse together.
+ * The Wordaholic mark, game name, and manual stay on the bar.
+ *
  * Markup:
- *   [data-header-chrome="icons"]  — Manual and stats icon buttons
+ *   [data-header-chrome="icons"]  — manual and stats icon buttons
+ *   [data-header-chrome="stat"]   — stats icons hidden while compact
  *   [data-header-chrome="more"]   — ⋯ trigger + .header-more-menu
  *   [data-header-fit]             — row pieces that must not overlap
  *   [data-header-live]            — play stats that can become a target tooltip
@@ -26,6 +32,8 @@ import { showUpgradeAnnouncements } from '../shell/announcements.js';
 
 const DEF_STEPS = ['other', 'language', 'date'];
 const DEF_RANK = { other: 1, language: 2, date: 3 };
+/** Collapse paired statistics and configuration before the two groups sit flush. */
+const PAIR_GAP = 32;
 
 function box(el) {
   if (!el || el.getClientRects().length === 0) return null;
@@ -129,6 +137,27 @@ function setStatsTip(bar, on) {
   syncLiveTip(bar);
 }
 
+function pairGap(bar) {
+  const left = box(bar.querySelector('[data-header-pair-left]'));
+  const right = box(bar.querySelector('[data-header-pair-right]'));
+  if (!left || !right) return null;
+  return right.left - left.right;
+}
+
+/** Statistics menu and configuration menu, together, while the gap is small. */
+function applyPaired(bar) {
+  const gap = pairGap(bar);
+  const crowded = gap == null ? rowCollides(bar, 'all') : gap < PAIR_GAP;
+  if (!crowded) return;
+  if (bar.querySelector('[data-header-chrome="stat"]')) {
+    bar.classList.add('header-chrome-compact');
+  }
+  setDefOverflow(bar, 'date');
+  if (rowCollides(bar, 'all') && bar.querySelector('[data-header-name="short"]')) {
+    bar.classList.add('header-chrome-short-name');
+  }
+}
+
 function setDefOverflow(bar, level) {
   if (level) bar.setAttribute('data-def-overflow', level);
   else bar.removeAttribute('data-def-overflow');
@@ -153,6 +182,10 @@ export function mountHeaderChrome(bar) {
     setDefOpen(bar, false);
     setDefOverflow(bar, '');
     syncLiveTip(bar);
+    if (bar.hasAttribute('data-header-pair')) {
+      applyPaired(bar);
+      return;
+    }
     const min = bar.getAttribute('data-def-min') || '';
     if (!rowCollides(bar, 'all')) {
       if (min) setDefOverflow(bar, min);

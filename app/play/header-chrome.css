@@ -38,7 +38,7 @@
   display: block;
 }
 
-.header-chrome-compact [data-header-chrome="icons"] {
+.header-chrome-compact [data-header-chrome="stat"] {
   display: none !important;
 }
 
@@ -197,27 +197,27 @@
   padding: inherit;
 }
 
-.header-chrome-compact .date-display,
-.header-chrome-compact #date-display,
-.header-chrome-tight .date-display,
-.header-chrome-tight #date-display {
+.header-chrome-compact .header-def-inline .date-display,
+.header-chrome-compact .header-def-inline #date-display,
+.header-chrome-tight .header-def-inline .date-display,
+.header-chrome-tight .header-def-inline #date-display {
   display: none;
 }
 
-.header-chrome-compact .date-picker-btn,
-.header-chrome-tight .date-picker-btn {
+.header-chrome-compact .header-def-inline .date-picker-btn,
+.header-chrome-tight .header-def-inline .date-picker-btn {
   gap: 0;
   padding-left: 0.4rem;
   padding-right: 0.4rem;
 }
 
-.header-chrome-compact .date-picker-btn svg,
-.header-chrome-tight .date-picker-btn svg {
+.header-chrome-compact .header-def-inline .date-picker-btn svg,
+.header-chrome-tight .header-def-inline .date-picker-btn svg {
   color: var(--text-dim, #7a7e94);
 }
 
-.header-chrome-compact .date-picker-btn.is-today svg,
-.header-chrome-tight .date-picker-btn.is-today svg {
+.header-chrome-compact .header-def-inline .date-picker-btn.is-today svg,
+.header-chrome-tight .header-def-inline .date-picker-btn.is-today svg {
   color: var(--accent, #6c8cff);
 }
 

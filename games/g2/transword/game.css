@@ -1374,12 +1374,12 @@ body {
     z-index: 3;
   }
 
-  .header-game-name {
-    display: none;
-  }
-
   #header.header-chrome-compact [data-header-chrome="icons"] {
     display: flex !important;
+  }
+
+  #header.header-chrome-compact [data-header-chrome="stat"] {
+    display: inline-flex !important;
   }
 
   #header [data-header-chrome="more"],

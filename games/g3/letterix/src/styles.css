@@ -119,13 +119,19 @@ a.header-brand-home {
 .letterix .letterix-config-toggle { display: none; }
 .letterix .letterix-config-sheet { display: none; }
 @media (max-width: 720px) {
-  .letterix .header-game-name {
-    display: none;
-  }
   .letterix .game-header-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 6px;
     padding-left: 0.4rem;
     padding-right: 0.4rem;
+  }
+  .letterix .letterix-score-group {
+    justify-self: center;
+    gap: 0.35rem;
+  }
+  .letterix .letterix-score-group .letterix-playstop {
+    position: static;
+    transform: none;
   }
   .letterix .header-icon-button,
   .letterix .help-trigger--game,

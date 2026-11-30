@@ -1292,7 +1292,7 @@ export const Game: React.FC<GameProps> = ({
                 </button>
               )}
               {onViewChange && (
-                <span className="header-icon-with-tooltip">
+                <span className="header-icon-with-tooltip" data-header-chrome="stat">
                   <span className="header-icon-tooltip">Statistics</span>
                   <button
                     type="button"
@@ -1310,42 +1310,14 @@ export const Game: React.FC<GameProps> = ({
               )}
             </div>
             <div className="header-more" data-header-chrome="more">
-              <button type="button" className="header-icon-button" title="Game menu" aria-label="Game menu" aria-haspopup="menu" aria-expanded="false">
+              <button type="button" className="header-icon-button" title="Statistics" aria-label="Statistics" aria-haspopup="menu" aria-expanded="false">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <circle cx="12" cy="5" r="2"></circle>
                   <circle cx="12" cy="12" r="2"></circle>
                   <circle cx="12" cy="19" r="2"></circle>
                 </svg>
               </button>
-              <ul className="header-more-menu hidden" role="menu" aria-label="Game menu">
-                <li role="none">
-                  {isComplete ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => openMarkedWordReport({
-                        game: 'polyhydra',
-                        language,
-                        questionable: questionableWords(
-                          boardGuesses.flat(),
-                          !isWon,
-                          remainingTargets(targets, boardGuesses, language),
-                        ),
-                      })}
-                    >
-                      <img src="/brand/word-report.png" alt="" width={18} height={18} />
-                      <span>Report</span>
-                    </button>
-                  ) : (
-                    <button type="button" role="menuitem" onClick={() => openHelp(helpTopic)}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                      </svg>
-                      <span>How to play</span>
-                    </button>
-                  )}
-                </li>
+              <ul className="header-more-menu hidden" role="menu" aria-label="Statistics">
                 {onViewChange ? (
                   <li role="none">
                     <button type="button" role="menuitem" onClick={() => onViewChange('statistics')}>

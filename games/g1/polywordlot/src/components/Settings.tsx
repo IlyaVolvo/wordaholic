@@ -224,7 +224,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
   return (
     <div className="settings header-def" ref={defRef}>
-      <div className="header-def-inline">
+      <div className="header-def-inline" data-header-pair-right="">
         <div data-header-def="other" className="toolbar-picks">
           {lengthControl('length-select')}
         </div>
