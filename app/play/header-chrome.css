@@ -99,7 +99,21 @@
   min-width: 0;
 }
 
+.header-def-inline > [data-header-def="other"] { order: 1; }
+.header-def-inline > [data-header-def="more"] { order: 2; }
+.header-def-inline > [data-header-def="language"] { order: 3; }
+.header-def-inline > [data-header-def="date"] { order: 4; }
+
 [data-header-def-home] {
+  display: contents;
+}
+
+[data-header-def][data-header-def-home] {
+  display: flex;
+  align-items: center;
+}
+
+[data-config-home] {
   display: contents;
 }
 
@@ -227,4 +241,209 @@
 
 .header-def-menu .language-dropdown-list {
   z-index: 90;
+}
+
+.game-config {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.header-def-menu.game-config {
+  display: none;
+  gap: 0;
+  padding: 0;
+  min-width: 16rem;
+}
+
+.header-def-menu.game-config.is-open {
+  display: flex;
+}
+
+.game-config-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 0.95rem;
+  box-sizing: border-box;
+  border-bottom: 1px solid rgba(26, 35, 48, 0.1);
+}
+
+.game-config-name {
+  flex: 1 1 auto;
+  text-align: left;
+  color: #5c6570;
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.game-config-value {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+  text-align: right;
+  min-width: 0;
+}
+
+.game-config-value select,
+.game-config-value .date-picker-btn,
+.game-config-value .language-dropdown-trigger,
+.game-config-value .pick-menu-trigger {
+  width: auto;
+  max-width: 100%;
+  text-align: right;
+  text-align-last: right;
+}
+
+.game-config .toolbar-tip-label,
+.game-config .setting-caption,
+.game-config .header-def-heading {
+  display: none;
+}
+
+.header-def-menu.game-config .game-config-name {
+  color: var(--text-dim, #9aa0b4);
+}
+
+.header-def-menu.game-config .game-config-row {
+  border-bottom-color: var(--border, rgba(255, 255, 255, 0.12));
+}
+
+.header-def-menu .game-config-value .language-dropdown-list {
+  left: auto;
+  right: 0;
+}
+
+@media (max-width: 720px) {
+  .header-section,
+  #header {
+    z-index: 20;
+  }
+
+  .header-def-menu.is-open {
+    position: fixed;
+    left: 0;
+    right: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: #e8ebef;
+    color: #1a2330;
+    box-shadow: 0 18px 32px rgba(16, 20, 24, 0.22);
+    z-index: 40;
+  }
+
+  .header-def-menu.is-open [data-header-def] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    padding: 0;
+    border: none;
+  }
+
+  .header-def-menu.is-open .toolbar-picks,
+  .header-def-menu.is-open .toolbar-mode {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .header-def-menu.is-open .header-def-field,
+  .header-def-menu.is-open [data-header-def]:not(:has(.header-def-field)):not(:has(.toolbar-picks)) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 46px;
+    margin: 0;
+    padding: 0 0.95rem;
+    border-bottom: 1px solid rgba(26, 35, 48, 0.1);
+    box-sizing: border-box;
+  }
+
+  .header-def-menu.is-open .header-def-heading {
+    display: block;
+    margin: 0;
+    color: #5c6570;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.2;
+    text-transform: none;
+    opacity: 1;
+  }
+
+  .header-def-menu.is-open .setting-field,
+  .header-def-menu.is-open .language-select-wrapper,
+  .header-def-menu.is-open .language-dropdown,
+  .header-def-menu.is-open .toolbar-tip {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .header-def-menu.is-open .toolbar-tip-label {
+    display: none;
+  }
+
+  .header-def-menu.is-open.game-config .game-config-name {
+    color: #5c6570;
+  }
+
+  .header-def-menu.is-open.game-config .game-config-row {
+    border-bottom-color: rgba(26, 35, 48, 0.1);
+  }
+
+  .header-def-menu.is-open .game-config-value select,
+  .header-def-menu.is-open .game-config-value .language-dropdown-trigger,
+  .header-def-menu.is-open .game-config-value .date-picker-btn,
+  .header-def-menu.is-open .game-config-value .pick-menu-trigger {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    background: transparent;
+    color: #1a2330;
+    border: none;
+    border-radius: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    gap: 0.45rem;
+  }
+
+  .header-def-menu.is-open .game-config-value .date-display,
+  .header-def-menu.is-open .game-config-value .language-dropdown-chevron,
+  .header-def-menu.is-open .game-config-value .date-picker-btn svg {
+    color: #1a2330;
+  }
 }

@@ -185,10 +185,12 @@ a.header-brand-home {
   border-bottom: 1px solid rgba(26, 35, 48, 0.1);
 }
 .letterix-config-sheet .date-picker-btn,
-.letterix-config-sheet .language-dropdown-trigger {
+.letterix-config-sheet .language-dropdown-trigger,
+.letterix-config-sheet .pick-menu-trigger {
   height: auto;
   padding: 0;
   background: transparent;
+  border: none;
   border-radius: 0;
   color: #1a2330;
   font-size: 1rem;

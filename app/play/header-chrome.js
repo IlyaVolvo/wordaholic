@@ -30,7 +30,10 @@
 
 import { showUpgradeAnnouncements } from '../shell/announcements.js';
 
+import { applyRegisteredGameConfig } from './game-config.js';
+
 const DEF_STEPS = ['other', 'language', 'date'];
+const CONFIG_ORDER = ['date', 'language', 'other'];
 const DEF_RANK = { other: 1, language: 2, date: 3 };
 /** Collapse paired statistics and configuration before the two groups sit flush. */
 const PAIR_GAP = 32;
@@ -81,12 +84,47 @@ function setMoreOpen(bar, open) {
   trigger?.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
+function clearDefMenuPlace(menu) {
+  menu.style.top = '';
+  menu.style.minHeight = '';
+  menu.style.left = '';
+  menu.style.right = '';
+  menu.style.width = '';
+}
+
+function placeDefMenu(bar, menu) {
+  const scoreboard = bar.closest('.hydra-container')?.querySelector('.hydra-scoreboard-block');
+  const header = bar.closest('.header-section') || bar;
+  if (scoreboard) {
+    const top = bar.getBoundingClientRect().bottom;
+    const bottom = scoreboard.getBoundingClientRect().bottom;
+    menu.style.left = '0';
+    menu.style.right = '0';
+    menu.style.width = '100%';
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.minHeight = `${Math.max(0, Math.round(bottom - top))}px`;
+    return;
+  }
+  menu.style.minHeight = '';
+  menu.style.left = '';
+  menu.style.right = '';
+  menu.style.width = '';
+  const narrow = window.matchMedia('(max-width: 720px)').matches;
+  if (!narrow) {
+    menu.style.top = '';
+    return;
+  }
+  menu.style.top = `${Math.round(header.getBoundingClientRect().bottom)}px`;
+}
+
 function setDefOpen(bar, open) {
   const menu = bar.querySelector('[data-header-def-menu]');
   const trigger = bar.querySelector('[data-header-def-trigger]');
   if (!menu || !trigger) return;
   menu.classList.toggle('is-open', open);
   trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) placeDefMenu(bar, menu);
+  else clearDefMenuPlace(menu);
 }
 
 function isDefOpen(bar) {
@@ -103,9 +141,14 @@ function defHidden(key, level) {
 function syncDefinitionHomes(bar) {
   if (bar.hasAttribute('data-header-react')) return;
   const level = bar.getAttribute('data-def-overflow') || '';
+  if (applyRegisteredGameConfig(bar, {
+    date: defHidden('date', level),
+    language: defHidden('language', level),
+    parameters: defHidden('other', level),
+  })) return;
   const menu = bar.querySelector('[data-header-def-menu]');
   if (!menu) return;
-  for (const key of DEF_STEPS) {
+  for (const key of CONFIG_ORDER) {
     const el = bar.querySelector(`[data-header-def="${key}"]`);
     const home = bar.querySelector(`[data-header-def-home="${key}"]`);
     if (!el || !home) continue;
@@ -187,6 +230,7 @@ export function mountHeaderChrome(bar) {
       return;
     }
     const min = bar.getAttribute('data-def-min') || '';
+    const collapseAll = bar.getAttribute('data-def-collapse') === 'all';
     if (!rowCollides(bar, 'all')) {
       if (min) setDefOverflow(bar, min);
       return;
@@ -199,14 +243,16 @@ export function mountHeaderChrome(bar) {
     const toolbar = bar.ownerDocument.getElementById('toolbar');
     if (toolbar) toolbar.classList.toggle('header-chrome-tight', rowCollides(toolbar, 'all'));
     if (
-      bar.querySelector('[data-header-live]')
+      !collapseAll
+      && bar.querySelector('[data-header-live]')
       && (rowCollides(bar, 'live') || rowCollides(bar, 'def'))
     ) {
       setStatsTip(bar, true);
     }
     for (const step of DEF_STEPS) {
       if (!rowCollides(bar, 'def')) break;
-      setDefOverflow(bar, step);
+      setDefOverflow(bar, collapseAll ? 'date' : step);
+      if (collapseAll) break;
     }
     const current = bar.getAttribute('data-def-overflow') || '';
     if ((DEF_RANK[min] || 0) > (DEF_RANK[current] || 0)) setDefOverflow(bar, min);

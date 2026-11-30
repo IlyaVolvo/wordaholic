@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { calendarMonthForSelection } from '../../../../app/daily/variantVisit.js';
 import { mountHeaderChrome } from '../../../../app/play/header-chrome.js';
+import { GameConfig } from '../../../../app/play/GameConfig.jsx';
 import { openHelp } from '@wordaholic/help';
 import { openMarkedWordReport } from '../../../../app/shell/word-report.js';
 import helpTopic from '../help/topic.js';
@@ -367,8 +368,6 @@ export const Game: React.FC<{
   const playing = Boolean(hud && !notPlaying(hud));
   const showTransport = Boolean(hud && inProgress(hud.phase));
   const beforeStart = !hud || hud.phase === 'ready';
-  const stopped = paused || hud?.phase === 'over';
-  const speedOpen = stopped || (beforeStart && speedExpanded);
   useEffect(() => {
     if (locked) setConfigOpen(false);
   }, [locked]);
@@ -864,13 +863,13 @@ export const Game: React.FC<{
             </div>
           ) : (
             <>
-          {(stopped || speedShown > 0) && (
+          {hud?.phase !== 'over' && (paused || speedShown > 0) && (
             <div className="letterix-speed-adjust">
               {speedShown > 0 && <span className="letterix-speed-bump" aria-hidden="true">bump</span>}
               <span className="letterix-speed-readout" aria-label={speedShown > 0 ? `Speed bump ${speedShown}%` : 'Speed bump 0%'}>
                 {speedShown}%
               </span>
-              {stopped && <SpeedBar value={speedShown} onChange={changeSpeed} />}
+              {paused && <SpeedBar value={speedShown} onChange={changeSpeed} />}
             </div>
           )}
           {showTransport && (
@@ -930,6 +929,51 @@ export const Game: React.FC<{
             </button>
             <div className="settings header-def">
               <div className="header-def-inline">
+                <div data-header-def="date" className="toolbar-mode">
+                  <Tip label="Calendar">
+                    <button
+                      type="button"
+                      className={`date-picker-btn${isToday ? ' is-today' : ''}`}
+                      aria-label="Choose daily date"
+                      disabled={locked}
+                      onClick={() => {
+                        if (locked) return;
+                        setCalendarMonth(calendarMonthForSelection(date));
+                        setShowCalendar(true);
+                      }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                        <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                        <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                        <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                      </svg>
+                      <span className="date-display">{formatDateDisplay(date)}</span>
+                    </button>
+                  </Tip>
+                </div>
+                <div data-header-def="language" className="toolbar-picks">
+                  <Tip label="Language">
+                    <PickMenu
+                      label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
+                      open={openMenu === 'language'}
+                      disabled={locked}
+                      onToggle={() => setOpenMenu((menu) => (menu === 'language' ? null : 'language'))}
+                      trigger={<span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>}
+                      options={languages.map((lang) => ({
+                        value: lang.code,
+                        selected: lang.code === language,
+                        label: (
+                          <>
+                            <span className="language-dropdown-flag" aria-hidden="true">{lang.flag}</span>
+                            <span>{lang.name}</span>
+                          </>
+                        ),
+                      }))}
+                      onPick={switchLanguage}
+                    />
+                  </Tip>
+                </div>
                 <div data-header-def="other" className="toolbar-picks">
                   <Tip label="Width">
                     <PickMenu
@@ -972,9 +1016,9 @@ export const Game: React.FC<{
                       <circle cx="16" cy="16" r="2.2" fill="currentColor" />
                     </svg>
                   </button>
-                  <div className="header-def-menu" data-header-def-menu="">
-                    <div data-header-def="date">
-                      <span className="header-def-heading">Date</span>
+                  <GameConfig
+                    menu
+                    date={(
                       <button
                         type="button"
                         className={`date-picker-btn${isToday ? ' is-today' : ''}`}
@@ -994,15 +1038,19 @@ export const Game: React.FC<{
                         </svg>
                         <span className="date-display">{formatDateDisplay(date)}</span>
                       </button>
-                    </div>
-                    <div data-header-def="language">
-                      <span className="header-def-heading">Language</span>
+                    )}
+                    language={(
                       <PickMenu
                         label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
-                        open={openMenu === 'language'}
+                        open={openMenu === 'language-menu'}
                         disabled={locked}
-                        onToggle={() => setOpenMenu((menu) => (menu === 'language' ? null : 'language'))}
-                        trigger={<span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>}
+                        onToggle={() => setOpenMenu((menu) => (menu === 'language-menu' ? null : 'language-menu'))}
+                        trigger={(
+                          <>
+                            <span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>
+                            <span>{languages.find((lang) => lang.code === language)?.name || language}</span>
+                          </>
+                        )}
                         options={languages.map((lang) => ({
                           value: lang.code,
                           selected: lang.code === language,
@@ -1015,76 +1063,38 @@ export const Game: React.FC<{
                         }))}
                         onPick={switchLanguage}
                       />
-                    </div>
-                    <div data-header-def="other">
-                      <span className="header-def-heading">Size</span>
-                      <div className="toolbar-picks">
-                        <PickMenu
-                          label="Width"
-                          open={openMenu === 'width'}
-                          disabled={locked}
-                          onToggle={() => setOpenMenu((menu) => (menu === 'width' ? null : 'width'))}
-                          trigger={<span>{W}</span>}
-                          options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
-                          onPick={(value) => setSize('W', Number(value))}
-                        />
-                        <PickMenu
-                          label="Height"
-                          open={openMenu === 'height'}
-                          disabled={locked}
-                          onToggle={() => setOpenMenu((menu) => (menu === 'height' ? null : 'height'))}
-                          trigger={<span>{H}</span>}
-                          options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
-                          onPick={(value) => setSize('H', Number(value))}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div data-header-def="language" className="toolbar-picks">
-                  <Tip label="Language">
-                    <PickMenu
-                      label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
-                      open={openMenu === 'language'}
-                      disabled={locked}
-                      onToggle={() => setOpenMenu((menu) => (menu === 'language' ? null : 'language'))}
-                      trigger={<span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>}
-                      options={languages.map((lang) => ({
-                        value: lang.code,
-                        selected: lang.code === language,
-                        label: (
-                          <>
-                            <span className="language-dropdown-flag" aria-hidden="true">{lang.flag}</span>
-                            <span>{lang.name}</span>
-                          </>
+                    )}
+                    parameters={[
+                      {
+                        name: 'Width',
+                        value: (
+                          <PickMenu
+                            label="Width"
+                            open={openMenu === 'width-menu'}
+                            disabled={locked}
+                            onToggle={() => setOpenMenu((menu) => (menu === 'width-menu' ? null : 'width-menu'))}
+                            trigger={<span>{W}</span>}
+                            options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
+                            onPick={(value) => setSize('W', Number(value))}
+                          />
                         ),
-                      }))}
-                      onPick={switchLanguage}
-                    />
-                  </Tip>
-                </div>
-                <div data-header-def="date" className="toolbar-mode">
-                  <Tip label="Calendar">
-                    <button
-                      type="button"
-                      className={`date-picker-btn${isToday ? ' is-today' : ''}`}
-                      aria-label="Choose daily date"
-                      disabled={locked}
-                      onClick={() => {
-                        if (locked) return;
-                        setCalendarMonth(calendarMonthForSelection(date));
-                        setShowCalendar(true);
-                      }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                        <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                        <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.5" />
-                        <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" strokeWidth="1.5" />
-                        <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" strokeWidth="1.5" />
-                      </svg>
-                      <span className="date-display">{formatDateDisplay(date)}</span>
-                    </button>
-                  </Tip>
+                      },
+                      {
+                        name: 'Height',
+                        value: (
+                          <PickMenu
+                            label="Height"
+                            open={openMenu === 'height-menu'}
+                            disabled={locked}
+                            onToggle={() => setOpenMenu((menu) => (menu === 'height-menu' ? null : 'height-menu'))}
+                            trigger={<span>{H}</span>}
+                            options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
+                            onPick={(value) => setSize('H', Number(value))}
+                          />
+                        ),
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
@@ -1092,9 +1102,9 @@ export const Game: React.FC<{
           </div>
         </div>
         {configShown && (
-          <div className="letterix-config-sheet" role="menu" aria-label="Configuration">
-            <div className="letterix-config-row">
-              <span className="letterix-config-label">Date</span>
+          <GameConfig
+            className="letterix-config-sheet"
+            date={(
               <button
                 type="button"
                 className={`date-picker-btn${isToday ? ' is-today' : ''}`}
@@ -1112,13 +1122,12 @@ export const Game: React.FC<{
                 </svg>
                 <span className="date-display">{formatDateDisplay(date)}</span>
               </button>
-            </div>
-            <div className="letterix-config-row">
-              <span className="letterix-config-label">Language</span>
+            )}
+            language={(
               <PickMenu
                 label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
-                open={openMenu === 'language'}
-                onToggle={() => setOpenMenu((menu) => (menu === 'language' ? null : 'language'))}
+                open={openMenu === 'language-sheet'}
+                onToggle={() => setOpenMenu((menu) => (menu === 'language-sheet' ? null : 'language-sheet'))}
                 trigger={(
                   <>
                     <span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>
@@ -1137,30 +1146,36 @@ export const Game: React.FC<{
                 }))}
                 onPick={switchLanguage}
               />
-            </div>
-            <div className="letterix-config-row">
-              <span className="letterix-config-label">Width</span>
-              <PickMenu
-                label="Width"
-                open={openMenu === 'width'}
-                onToggle={() => setOpenMenu((menu) => (menu === 'width' ? null : 'width'))}
-                trigger={<span className="letterix-config-value">{W}</span>}
-                options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
-                onPick={(value) => setSize('W', Number(value))}
-              />
-            </div>
-            <div className="letterix-config-row">
-              <span className="letterix-config-label">Height</span>
-              <PickMenu
-                label="Height"
-                open={openMenu === 'height'}
-                onToggle={() => setOpenMenu((menu) => (menu === 'height' ? null : 'height'))}
-                trigger={<span className="letterix-config-value">{H}</span>}
-                options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
-                onPick={(value) => setSize('H', Number(value))}
-              />
-            </div>
-          </div>
+            )}
+            parameters={[
+              {
+                name: 'Width',
+                value: (
+                  <PickMenu
+                    label="Width"
+                    open={openMenu === 'width-sheet'}
+                    onToggle={() => setOpenMenu((menu) => (menu === 'width-sheet' ? null : 'width-sheet'))}
+                    trigger={<span className="letterix-config-value">{W}</span>}
+                    options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
+                    onPick={(value) => setSize('W', Number(value))}
+                  />
+                ),
+              },
+              {
+                name: 'Height',
+                value: (
+                  <PickMenu
+                    label="Height"
+                    open={openMenu === 'height-sheet'}
+                    onToggle={() => setOpenMenu((menu) => (menu === 'height-sheet' ? null : 'height-sheet'))}
+                    trigger={<span className="letterix-config-value">{H}</span>}
+                    options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
+                    onPick={(value) => setSize('H', Number(value))}
+                  />
+                ),
+              },
+            ]}
+          />
         )}
       </header>
       <div className="stage" ref={slotRef}>

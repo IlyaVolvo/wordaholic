@@ -3994,6 +3994,27 @@ a.header-brand-home:focus-visible {
   color: #c62828;
 }
 
+.hydra-container .header-section:has(.header-def-menu.is-open) {
+  z-index: 30;
+}
+
+.hydra-container .header-def-menu.is-open {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #e8ebef;
+  color: #1a2330;
+  box-shadow: 0 18px 32px rgba(16, 20, 24, 0.22);
+}
+
+.hydra-container .header-def-menu.is-open .game-config-name {
+  color: #5c6570;
+}
+
 .hydra-container .hydra-scoreboard-block {
   background: #000;
 }
@@ -4768,6 +4789,36 @@ a.header-brand-home:focus-visible {
   .hydra-container .hydra-attempts-label {
     position: static;
     transform: none;
+  }
+
+  .hydra-container .header-def-menu.is-open select,
+  .hydra-container .header-def-menu.is-open .language-dropdown-trigger,
+  .hydra-container .header-def-menu.is-open .date-picker-btn {
+    width: auto;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    color: #1a2330;
+    border: none;
+    border-radius: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    gap: 0.45rem;
+  }
+
+  .hydra-container .header-def-menu.is-open .language-dropdown-trigger-name,
+  .hydra-container .header-def-menu.is-open .language-dropdown-chevron,
+  .hydra-container .header-def-menu.is-open .date-display,
+  .hydra-container .header-def-menu.is-open .date-picker-btn svg {
+    color: #1a2330;
+  }
+
+  .hydra-container .header-def-menu.is-open .language-dropdown-list {
+    left: auto;
+    right: 0;
+    background: #fff;
+    color: #1a2330;
+    border: 1px solid rgba(26, 35, 48, 0.12);
   }
 }
 

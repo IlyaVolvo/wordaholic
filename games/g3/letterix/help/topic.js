@@ -155,7 +155,7 @@ export default {
         {
           x: 12,
           y: 93.5,
-          text: 'Bonuses scale a letter’s value and count only when that letter is in a word you take.\nA drop from the loss line doubles that letter; a shorter drop is closer to its base value. Speed raises every letter the same way (100% doubles them). Set speed while paused (P), before Start, or after the game.\nWhile paused, click a letter to show its row, or an empty cell to show its column. The floor under a column still shows that column. Double-click two letters on the shown line to mark the word. After you resume, those letters stay colored only while they still spell it.',
+          text: 'Bonuses scale a letter’s value and count only when that letter is in a word you take.\nA drop from the loss line doubles that letter; a shorter drop is closer to its base value. Speed raises every letter the same way (100% doubles them). Set speed before Start, or while paused (P).\nWhile paused, click a letter to show its row, or an empty cell to show its column. The floor under a column still shows that column. Double-click two letters on the shown line to mark the word. After you resume, those letters stay colored only while they still spell it.',
           place: 'top',
         },
       ],

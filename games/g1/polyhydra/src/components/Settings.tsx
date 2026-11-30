@@ -3,6 +3,7 @@ import type { LanguageConfig } from '../types';
 import { formatDate } from '@wordaholic/wordle-core';
 import { LanguageDropdown } from './LanguageDropdown';
 import { BOARD_COUNT_MIN, BOARD_COUNT_MAX } from '@wordaholic/wordle-core';
+import { GameConfig } from '../../../../../app/play/GameConfig.jsx';
 
 interface SettingsProps {
   language: string;
@@ -55,7 +56,7 @@ export const Settings: React.FC<SettingsProps> = ({
     { length: BOARD_COUNT_MAX - BOARD_COUNT_MIN + 1 },
     (_, i) => i + BOARD_COUNT_MIN
   );
-  const languageControl = (id: string, caption = true) => (
+  const languageControl = (id: string, caption = true, showName = false) => (
     <div className="language-select-wrapper toolbar-tip">
       {caption ? <span className="toolbar-tip-label">Language</span> : null}
       <LanguageDropdown
@@ -63,6 +64,7 @@ export const Settings: React.FC<SettingsProps> = ({
         availableLanguages={availableLanguages}
         value={language}
         onChange={onLanguageChange}
+        showNameInTrigger={showName}
       />
     </div>
   );
@@ -128,6 +130,12 @@ export const Settings: React.FC<SettingsProps> = ({
   return (
     <div className="settings header-def">
       <div className="header-def-inline">
+        <div data-header-def="date" className="toolbar-mode">
+          {dateControl}
+        </div>
+        <div data-header-def="language" className="toolbar-picks">
+          {languageControl('language-select')}
+        </div>
         <div data-header-def="other" className="toolbar-picks">
           {letterControl('length-select')}
           {boardControl('board-count-select')}
@@ -149,30 +157,15 @@ export const Settings: React.FC<SettingsProps> = ({
               <circle cx="16" cy="16" r="2.2" fill="currentColor" />
             </svg>
           </button>
-          <div className="header-def-menu" data-header-def-menu="">
-            <div data-header-def="date">
-              <span className="header-def-heading">Date</span>
-              <div className="toolbar-mode">{dateControl}</div>
-            </div>
-            <div data-header-def="language">
-              <span className="header-def-heading">Language</span>
-              {languageControl('language-select-overflow', false)}
-            </div>
-            <div data-header-def="other">
-              <span className="header-def-heading">Letters</span>
-              {letterControl(undefined, false)}
-            </div>
-            <div data-header-def="other">
-              <span className="header-def-heading">Boards</span>
-              {boardControl(undefined, false)}
-            </div>
-          </div>
-        </div>
-        <div data-header-def="language" className="toolbar-picks">
-          {languageControl('language-select')}
-        </div>
-        <div data-header-def="date" className="toolbar-mode">
-          {dateControl}
+          <GameConfig
+            menu
+            date={dateControl}
+            language={languageControl('language-select-overflow', false, true)}
+            parameters={[
+              { name: 'Letters', value: letterControl(undefined, false) },
+              { name: 'Boards', value: boardControl(undefined, false) },
+            ]}
+          />
         </div>
       </div>
     </div>

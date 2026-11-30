@@ -94,12 +94,17 @@ body {
 /* ================================================================== */
 
 #header {
+  --stat-gap: 0.7rem;
+  --header-pad-x: 1.5rem;
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "left right"
+    "state state";
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.8rem 1.5rem;
+  gap: 0.35rem 0.6rem;
+  padding: 0.55rem var(--header-pad-x) 0.4rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -120,7 +125,7 @@ body {
   align-items: center;
   gap: 0.55rem;
   min-width: 0;
-  grid-column: 1;
+  grid-area: left;
 }
 .header-brand-home {
   display: grid;
@@ -379,12 +384,15 @@ h1 {
 }
 
 .header-center {
-  position: absolute;
-  inset: 0;
-  grid-column: 1 / -1;
-  display: flex;
+  grid-area: state;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--guess-col) minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
+  min-width: 0;
+  margin: 0.15rem calc(-1 * var(--header-pad-x)) 0;
+  padding: 0.4rem var(--header-pad-x) 0.15rem;
+  border-top: 1px solid rgba(26, 35, 48, 0.12);
   pointer-events: none;
   z-index: 1;
 }
@@ -435,7 +443,7 @@ h1 {
   justify-content: flex-end;
   gap: 0.7rem;
   flex-wrap: nowrap;
-  grid-column: 3;
+  grid-area: right;
   pointer-events: none;
 }
 
@@ -465,12 +473,12 @@ h1 {
 }
 
 .header-optional-cluster {
-  position: absolute;
-  right: 50%;
-  margin-right: calc(var(--guess-col) / 2 + 0.7rem);
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  min-width: max-content;
+  margin-right: var(--stat-gap);
   pointer-events: auto;
 }
 
@@ -482,10 +490,15 @@ h1 {
 }
 
 .play-scoreboard {
-  position: absolute;
-  left: 50%;
-  margin-left: calc(var(--guess-col) / 2 + 0.7rem);
+  justify-self: start;
+  min-width: max-content;
+  margin-left: var(--stat-gap);
   pointer-events: auto;
+}
+
+.header-optional .stat,
+.play-scoreboard .stat {
+  flex: 0 0 auto;
 }
 
 .stat { text-align: center; }
@@ -1349,28 +1362,20 @@ body {
 
 @media (max-width: 720px) {
   #header {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-areas:
-      "left right"
-      "center center";
-    align-items: center;
+    --stat-gap: 0.45rem;
+    --header-pad-x: 0.55rem;
     gap: 0.2rem 0.35rem;
-    padding: 0.4rem 0.55rem 0.45rem;
-    --guess-col: min(8.5rem, calc(100vw - 16rem));
+    padding: 0.4rem var(--header-pad-x) 0.3rem;
+    --guess-col: min(220px, 78vw);
   }
 
   .header-left {
-    grid-area: left;
     flex: unset;
     min-width: 0;
     z-index: 2;
   }
 
   .header-right {
-    grid-area: right;
-    grid-column: auto;
     z-index: 3;
   }
 
@@ -1387,45 +1392,8 @@ body {
     display: none !important;
   }
 
-  .header-center {
-    grid-area: center;
-    position: relative;
-    inset: auto;
-    flex: unset;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--guess-col) minmax(0, 1fr);
-    align-items: center;
-    justify-content: stretch;
-    gap: 0.35rem;
-    width: 100%;
-    pointer-events: auto;
-    min-width: 0;
-  }
-
-  .header-optional-cluster,
-  .play-scoreboard {
-    position: static;
-    inset: auto;
-    margin: 0;
-    flex: 0 0 auto;
-  }
-
-  .header-optional-cluster {
-    justify-self: start;
-    justify-content: flex-start;
-    min-width: 0;
-  }
-
-  .play-scoreboard {
-    justify-self: end;
-    justify-content: flex-end;
-    min-width: 0;
-  }
-
   .header-target-wrap {
-    flex: none;
     width: var(--guess-col);
-    justify-self: center;
   }
 
   #toolbar {
@@ -1595,15 +1563,15 @@ body.investigate .win-stats {
   color: #1a2330;
 }
 
-#header .header-def-inline > [data-header-def-home] select,
-#header .header-def-inline > .language-dropdown .language-dropdown-trigger,
-#header .header-def-inline > [data-header-def-home] .date-picker-btn {
+#header .header-def-inline > [data-header-def="other"] select,
+#header .header-def-inline > [data-header-def="language"] .language-dropdown-trigger,
+#header .header-def-inline > [data-header-def="date"] .date-picker-btn {
   background: #f2f4f7;
   color: #1a2330;
   border: none;
 }
 
-#header .header-def-inline > [data-header-def-home] .date-picker-btn svg,
+#header .header-def-inline > [data-header-def="date"] .date-picker-btn svg,
 #header .language-dropdown-chevron {
   color: #1a2330;
 }
@@ -1625,6 +1593,39 @@ body.investigate .win-stats {
   background: var(--surface2);
   color: var(--text);
   border: 1px solid var(--border);
+}
+
+@media (max-width: 720px) {
+  #header .header-def-menu.is-open select,
+  #header .header-def-menu.is-open .language-dropdown-trigger,
+  #header .header-def-menu.is-open .date-picker-btn {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    background: transparent;
+    color: #1a2330;
+    border: none;
+    border-radius: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    gap: 0.45rem;
+    field-sizing: content;
+  }
+
+  #header .header-def-menu.is-open .date-display,
+  #header .header-def-menu.is-open .language-dropdown-chevron,
+  #header .header-def-menu.is-open .date-picker-btn svg {
+    color: #1a2330;
+  }
+
+  #header .header-def-menu.is-open .language-dropdown-list {
+    left: auto;
+    right: 0;
+    background: #fff;
+    color: #1a2330;
+  }
 }
 
 .investigate-error {

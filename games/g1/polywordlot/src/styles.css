@@ -3292,3 +3292,35 @@ a.header-brand-home:focus-visible {
   color: var(--text);
   border: 1px solid var(--border);
 }
+
+@media (max-width: 720px) {
+  .game-container .header-def-menu.is-open select,
+  .game-container .header-def-menu.is-open .language-dropdown-trigger,
+  .game-container .header-def-menu.is-open .date-picker-btn {
+    width: auto;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    color: #1a2330;
+    border: none;
+    border-radius: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    gap: 0.45rem;
+  }
+
+  .game-container .header-def-menu.is-open .language-dropdown-trigger-name,
+  .game-container .header-def-menu.is-open .language-dropdown-chevron,
+  .game-container .header-def-menu.is-open .date-display,
+  .game-container .header-def-menu.is-open .date-picker-btn svg {
+    color: #1a2330;
+  }
+
+  .game-container .header-def-menu.is-open .language-dropdown-list {
+    left: auto;
+    right: 0;
+    background: #fff;
+    color: #1a2330;
+    border: 1px solid rgba(26, 35, 48, 0.12);
+  }
+}
