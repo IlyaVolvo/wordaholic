@@ -3319,6 +3319,15 @@ a.header-brand-home:focus-visible {
   padding-bottom: 1.05rem;
 }
 
+.hydra-container .header-chrome-compact [data-header-chrome="stat"] {
+  display: inline-flex !important;
+}
+
+.hydra-container [data-header-chrome="more"],
+.hydra-container .header-chrome-compact [data-header-chrome="more"] {
+  display: none !important;
+}
+
 .hydra-container .header-def-inline > [data-header-def="language"],
 .hydra-container .header-def-inline > [data-header-def="date"] {
   align-self: flex-end;
@@ -3343,7 +3352,57 @@ a.header-brand-home:focus-visible {
 
 .hydra-container .game-header-bar .toolbar-tip-label {
   bottom: auto;
-  top: calc(100% + 6px);
+  top: calc(100% + 2px);
+  left: auto;
+  right: 0;
+  transform: none;
+  max-width: calc(100vw - 12px);
+}
+
+.hydra-container .header-icon-tooltip,
+.hydra-container .help-trigger--game .help-trigger-tip {
+  top: calc(100% + 2px);
+  left: 0;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  min-width: 0;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #1a2330;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transform: none;
+}
+
+.hydra-container .header-icon-with-tooltip:hover .header-icon-tooltip,
+.hydra-container .help-trigger:hover .help-trigger-tip,
+.hydra-container .help-trigger:focus-visible .help-trigger-tip {
+  opacity: 1;
+  transform: none;
+}
+
+.hydra-container .hydra-attempts-tip {
+  top: calc(100% + 2px);
+  margin-top: 0;
+  left: 50%;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 16px));
+  padding: 4px 8px;
+  white-space: normal;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.hydra-container .hydra-attempts:hover .hydra-attempts-tip,
+.hydra-container .hydra-attempts:focus-visible .hydra-attempts-tip {
+  transform: translateX(-50%);
 }
 
 .hydra-container .game-header-bar .setting-field {
@@ -3395,7 +3454,7 @@ a.header-brand-home:focus-visible {
 @media (max-width: 720px) {
   .hydra-container .game-header-bar {
     display: grid;
-    grid-template-columns: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 6px;
   }
@@ -3425,20 +3484,15 @@ a.header-brand-home:focus-visible {
   .hydra-container .header-icon-with-tooltip,
   .hydra-container .header-chrome-compact [data-header-chrome="stat"] {
     display: inline-flex !important;
-    grid-column: 5;
+    grid-column: 4;
     grid-row: 1;
-    justify-self: end;
+    justify-self: start;
   }
 
   .hydra-container .game-header-bar .settings {
     grid-column: 6;
     grid-row: 1;
     justify-self: end;
-  }
-
-  .hydra-container [data-header-chrome="more"],
-  .hydra-container .header-chrome-compact [data-header-chrome="more"] {
-    display: none !important;
   }
 
   .hydra-container .header-def-inline > [data-header-def="other"],
@@ -3475,8 +3529,9 @@ a.header-brand-home:focus-visible {
   }
 
   .hydra-container .hydra-attempts {
-    grid-column: 4;
+    grid-column: 5;
     grid-row: 1;
+    flex: 0 0 auto;
     justify-self: center;
     align-self: start;
     font-size: 0.78rem;
@@ -3485,11 +3540,17 @@ a.header-brand-home:focus-visible {
 
   .hydra-container .hydra-attempts-stat {
     height: auto;
-    padding: 0 0.28rem;
+    padding: 0;
   }
 
   .hydra-container .hydra-attempts-num {
-    height: 32px;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+  }
+
+  .hydra-container .hydra-attempts-sep {
+    height: 30px;
   }
 
   .hydra-container .hydra-attempts-label {
@@ -3711,8 +3772,9 @@ a.header-brand-home:focus-visible {
 
 .hydra-container .hydra-scoreboard-row {
   display: flex;
-  justify-content: space-evenly;
+  justify-content: center;
   align-items: center;
+  gap: 6px;
   width: 100%;
 }
 
@@ -3962,8 +4024,10 @@ a.header-brand-home:focus-visible {
   }
 
   .hydra-container .help-trigger-tip,
-  .hydra-container .header-icon-tooltip {
-    display: none !important;
+  .hydra-container .header-icon-tooltip,
+  .hydra-container .hydra-attempts-tip,
+  .hydra-container .game-header-bar .toolbar-tip-label {
+    max-width: calc(100vw - 12px);
   }
 
   .hydra-container .hydra-scoreboard-cell {
@@ -4629,23 +4693,24 @@ a.header-brand-home:focus-visible {
 
 .hydra-container .hydra-attempts-stat {
   position: relative;
-  height: 32px;
-  min-width: 4.4rem;
-  padding: 0 0.35rem;
-  justify-content: center;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  justify-content: flex-start;
 }
 
 .hydra-container .hydra-attempts-num {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2rem;
-  height: 28px;
-  padding: 0 0.45rem;
-  border-radius: 8px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
   background: #1b5e20;
   color: #fff;
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1;
 }
 
@@ -4681,11 +4746,17 @@ a.header-brand-home:focus-visible {
 
 .hydra-container .hydra-attempts {
   flex: 1 1 auto;
-  gap: 0.85rem;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 .hydra-container .hydra-attempts-sep {
-  display: none;
+  display: block;
+  width: 1px;
+  height: 32px;
+  align-self: flex-start;
+  background: rgba(26, 35, 48, 0.35);
+  opacity: 1;
 }
 
 @media (max-width: 720px) {

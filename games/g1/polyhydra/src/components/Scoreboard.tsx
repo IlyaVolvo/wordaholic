@@ -30,7 +30,7 @@ function mixKnowledgeStyle(greens: number, yellows: number): React.CSSProperties
 }
 
 const PHONE_QUERY = '(max-width: 720px)';
-const MARK_GAP = 8;
+const MARK_GAP = 6;
 
 function usePhoneLayout() {
   const [phone, setPhone] = useState(
