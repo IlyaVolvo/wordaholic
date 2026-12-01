@@ -1,15 +1,21 @@
 /**
  * Collapse header chrome when the top row cannot hold every control.
  *
- * 1. `header-chrome-compact` — Manual + stats icons → ⋯ menu
+ * 1. `header-chrome-compact` — stats icons → ⋯ menu (manual stays)
  * 2. `header-chrome-short-name` — game title uses its short label
  * 3. `header-chrome-tight` — live-stat titles clip; date is icon-only (today brighter)
  * 4. `header-chrome-stats-tip` — live play stats move into a target tooltip
  * 5. `data-def-overflow` — definition controls fold into a dropdown,
  *    least important first: other settings → language → date
  *
+ * Paired bars (`data-header-pair`) skip that cascade. When the gap between
+ * `[data-header-pair-left]` (statistics) and `[data-header-pair-right]`
+ * (letter count, language, date) is small, both groups collapse together.
+ * The Wordaholic mark, game name, and manual stay on the bar.
+ *
  * Markup:
- *   [data-header-chrome="icons"]  — Manual and stats icon buttons
+ *   [data-header-chrome="icons"]  — manual and stats icon buttons
+ *   [data-header-chrome="stat"]   — stats icons hidden while compact
  *   [data-header-chrome="more"]   — ⋯ trigger + .header-more-menu
  *   [data-header-fit]             — row pieces that must not overlap
  *   [data-header-live]            — play stats that can become a target tooltip
@@ -24,8 +30,13 @@
 
 import { showUpgradeAnnouncements } from '../shell/announcements.js';
 
+import { applyRegisteredGameConfig } from './game-config.js';
+
 const DEF_STEPS = ['other', 'language', 'date'];
+const CONFIG_ORDER = ['date', 'language', 'other'];
 const DEF_RANK = { other: 1, language: 2, date: 3 };
+/** Collapse paired statistics and configuration before the two groups sit flush. */
+const PAIR_GAP = 32;
 
 function box(el) {
   if (!el || el.getClientRects().length === 0) return null;
@@ -73,12 +84,47 @@ function setMoreOpen(bar, open) {
   trigger?.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
+function clearDefMenuPlace(menu) {
+  menu.style.top = '';
+  menu.style.minHeight = '';
+  menu.style.left = '';
+  menu.style.right = '';
+  menu.style.width = '';
+}
+
+function placeDefMenu(bar, menu) {
+  const scoreboard = bar.closest('.hydra-container')?.querySelector('.hydra-scoreboard-block');
+  const header = bar.closest('.header-section') || bar;
+  if (scoreboard) {
+    const top = bar.getBoundingClientRect().bottom;
+    const bottom = scoreboard.getBoundingClientRect().bottom;
+    menu.style.left = '0';
+    menu.style.right = '0';
+    menu.style.width = '100%';
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.minHeight = `${Math.max(0, Math.round(bottom - top))}px`;
+    return;
+  }
+  menu.style.minHeight = '';
+  menu.style.left = '';
+  menu.style.right = '';
+  menu.style.width = '';
+  const narrow = window.matchMedia('(max-width: 720px)').matches;
+  if (!narrow) {
+    menu.style.top = '';
+    return;
+  }
+  menu.style.top = `${Math.round(header.getBoundingClientRect().bottom)}px`;
+}
+
 function setDefOpen(bar, open) {
   const menu = bar.querySelector('[data-header-def-menu]');
   const trigger = bar.querySelector('[data-header-def-trigger]');
   if (!menu || !trigger) return;
   menu.classList.toggle('is-open', open);
   trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) placeDefMenu(bar, menu);
+  else clearDefMenuPlace(menu);
 }
 
 function isDefOpen(bar) {
@@ -95,9 +141,14 @@ function defHidden(key, level) {
 function syncDefinitionHomes(bar) {
   if (bar.hasAttribute('data-header-react')) return;
   const level = bar.getAttribute('data-def-overflow') || '';
+  if (applyRegisteredGameConfig(bar, {
+    date: defHidden('date', level),
+    language: defHidden('language', level),
+    parameters: defHidden('other', level),
+  })) return;
   const menu = bar.querySelector('[data-header-def-menu]');
   if (!menu) return;
-  for (const key of DEF_STEPS) {
+  for (const key of CONFIG_ORDER) {
     const el = bar.querySelector(`[data-header-def="${key}"]`);
     const home = bar.querySelector(`[data-header-def-home="${key}"]`);
     if (!el || !home) continue;
@@ -129,6 +180,27 @@ function setStatsTip(bar, on) {
   syncLiveTip(bar);
 }
 
+function pairGap(bar) {
+  const left = box(bar.querySelector('[data-header-pair-left]'));
+  const right = box(bar.querySelector('[data-header-pair-right]'));
+  if (!left || !right) return null;
+  return right.left - left.right;
+}
+
+/** Statistics menu and configuration menu, together, while the gap is small. */
+function applyPaired(bar) {
+  const gap = pairGap(bar);
+  const crowded = gap == null ? rowCollides(bar, 'all') : gap < PAIR_GAP;
+  if (!crowded) return;
+  if (bar.querySelector('[data-header-chrome="stat"]')) {
+    bar.classList.add('header-chrome-compact');
+  }
+  setDefOverflow(bar, 'date');
+  if (rowCollides(bar, 'all') && bar.querySelector('[data-header-name="short"]')) {
+    bar.classList.add('header-chrome-short-name');
+  }
+}
+
 function setDefOverflow(bar, level) {
   if (level) bar.setAttribute('data-def-overflow', level);
   else bar.removeAttribute('data-def-overflow');
@@ -153,7 +225,12 @@ export function mountHeaderChrome(bar) {
     setDefOpen(bar, false);
     setDefOverflow(bar, '');
     syncLiveTip(bar);
+    if (bar.hasAttribute('data-header-pair')) {
+      applyPaired(bar);
+      return;
+    }
     const min = bar.getAttribute('data-def-min') || '';
+    const collapseAll = bar.getAttribute('data-def-collapse') === 'all';
     if (!rowCollides(bar, 'all')) {
       if (min) setDefOverflow(bar, min);
       return;
@@ -166,14 +243,16 @@ export function mountHeaderChrome(bar) {
     const toolbar = bar.ownerDocument.getElementById('toolbar');
     if (toolbar) toolbar.classList.toggle('header-chrome-tight', rowCollides(toolbar, 'all'));
     if (
-      bar.querySelector('[data-header-live]')
+      !collapseAll
+      && bar.querySelector('[data-header-live]')
       && (rowCollides(bar, 'live') || rowCollides(bar, 'def'))
     ) {
       setStatsTip(bar, true);
     }
     for (const step of DEF_STEPS) {
       if (!rowCollides(bar, 'def')) break;
-      setDefOverflow(bar, step);
+      setDefOverflow(bar, collapseAll ? 'date' : step);
+      if (collapseAll) break;
     }
     const current = bar.getAttribute('data-def-overflow') || '';
     if ((DEF_RANK[min] || 0) > (DEF_RANK[current] || 0)) setDefOverflow(bar, min);

@@ -1382,6 +1382,55 @@ main {
   color: #b42318;
   font-size: 0.9rem;
 }
+.word-report-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 12rem;
+  overflow: auto;
+}
+.word-report-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.word-report-row input[name="word"] {
+  flex: 0 0 7.25rem;
+  width: 7.25rem;
+}
+.word-report-row input[name="comment"] {
+  flex: 1;
+  min-width: 0;
+}
+.word-report-remove {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.word-report-remove[hidden] { display: none; }
+.word-report-add {
+  align-self: flex-start;
+  margin-top: 0.45rem;
+}
+.update-dialog-card:has([data-word-report-form]) {
+  max-height: min(92dvh, 760px);
+}
+@media (max-width: 420px) {
+  .word-report-row { flex-wrap: wrap; }
+  .word-report-row input[name="word"],
+  .word-report-row input[name="comment"] {
+    flex: 1 1 calc(100% - 2.5rem);
+    width: auto;
+  }
+}
 
 .about-dialog {
   position: fixed;

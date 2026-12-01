@@ -15,8 +15,8 @@ export const PARAMS = {
   N: 2,
   preferW: 8,
   preferH: 12,
-  speedMax: 400,
-  speedStep: 10,
+  speedMax: 100,
+  speedStep: 1,
 } as const;
 
 export function fallingCap(W: number, H: number, E = PARAMS.E): number {
@@ -26,7 +26,19 @@ export function fallingCap(W: number, H: number, E = PARAMS.E): number {
 /** 0% is base speed. 100% is twice as fast. */
 export function speedFactor(percent: number): number {
   if (!Number.isFinite(percent) || percent <= 0) return 1;
-  return 1 + percent / 100;
+  return 1 + Math.min(PARAMS.speedMax, percent) / 100;
+}
+
+/** Stored preference: 0 is base speed, 1 is double. */
+export function speedUnit(percent: number): number {
+  if (!Number.isFinite(percent) || percent <= 0) return 0;
+  return Math.min(1, percent / PARAMS.speedMax);
+}
+
+/** Percent from the stored 0–1 preference. 1 is 100%, which is double speed. */
+export function percentFromUnit(unit: number): number {
+  if (!Number.isFinite(unit) || unit <= 0) return 0;
+  return Math.min(PARAMS.speedMax, Math.round(unit * PARAMS.speedMax));
 }
 
 export function pixelInterval(A: number, speedPercent = 0): number {

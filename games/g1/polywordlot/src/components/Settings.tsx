@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { LanguageConfig } from '../types';
 import { formatDate } from '../utils/dailyWord';
 import { calendarMonthForSelection } from '../../../../../app/daily/variantVisit.js';
 import { apiClient } from '../api/client';
 import { LanguageDropdown } from './LanguageDropdown';
+import { GameConfig } from '../../../../../app/play/GameConfig.jsx';
 
 interface SettingsProps {
   userId: number;
@@ -66,28 +67,6 @@ const formatDateDisplay = (selectedDate: string | null, today: string): string =
   }
   return `${month} ${day}, ${year}`;
 };
-
-function useHeaderDefOverflow() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [level, setLevel] = useState('');
-  useEffect(() => {
-    const bar = ref.current?.closest('.game-header-bar');
-    if (!bar) return;
-    const read = () => setLevel(bar.getAttribute('data-def-overflow') || '');
-    read();
-    const mo = new MutationObserver(read);
-    mo.observe(bar, { attributes: true, attributeFilter: ['data-def-overflow'] });
-    return () => mo.disconnect();
-  }, []);
-  return [ref, level] as const;
-}
-
-function defHidden(key: 'other' | 'language' | 'date', level: string) {
-  if (level === 'date') return true;
-  if (level === 'language') return key === 'other' || key === 'language';
-  if (level === 'other') return key === 'other';
-  return false;
-}
 
 export const Settings: React.FC<SettingsProps> = ({
   userId,
@@ -153,8 +132,6 @@ export const Settings: React.FC<SettingsProps> = ({
     }
   }, [showCalendar, language, wordLength, userId, onShowCalendarChange]);
 
-  const [defRef, defOverflow] = useHeaderDefOverflow();
-
   // Follow the selected puzzle date's month while that date changes
   useEffect(() => {
     if (!selectedDate) return;
@@ -169,7 +146,7 @@ export const Settings: React.FC<SettingsProps> = ({
     }
   }, [selectedDate]); // Removed setCalendarMonth from dependencies - it's recreated on every render
 
-  const languageControl = (id: string) => (
+  const languageControl = (id: string, showName = false) => (
     <div className="language-select-wrapper toolbar-tip">
       <span className="toolbar-tip-label">Language</span>
       <LanguageDropdown
@@ -178,6 +155,7 @@ export const Settings: React.FC<SettingsProps> = ({
         value={language}
         onChange={onLanguageChange}
         disabled={disabled}
+        showNameInTrigger={showName}
       />
     </div>
   );
@@ -223,8 +201,14 @@ export const Settings: React.FC<SettingsProps> = ({
   );
 
   return (
-    <div className="settings header-def" ref={defRef}>
-      <div className="header-def-inline">
+    <div className="settings header-def">
+      <div className="header-def-inline" data-header-pair-right="">
+        <div data-header-def="date" className="toolbar-mode">
+          {dateControl}
+        </div>
+        <div data-header-def="language" className="toolbar-picks">
+          {languageControl('language-select')}
+        </div>
         <div data-header-def="other" className="toolbar-picks">
           {lengthControl('length-select')}
         </div>
@@ -245,32 +229,12 @@ export const Settings: React.FC<SettingsProps> = ({
             <circle cx="16" cy="16" r="2.2" fill="currentColor" />
           </svg>
         </button>
-        <div className="header-def-menu" data-header-def-menu="">
-          {defHidden('other', defOverflow) && (
-            <div data-header-def="other">
-              <span className="header-def-heading">Letters</span>
-              {lengthControl()}
-            </div>
-          )}
-          {defHidden('language', defOverflow) && (
-            <div data-header-def="language">
-              <span className="header-def-heading">Language</span>
-              {languageControl('language-select-overflow')}
-            </div>
-          )}
-          {defHidden('date', defOverflow) && (
-            <div data-header-def="date">
-              <span className="header-def-heading">Date</span>
-              <div className="toolbar-mode">{dateControl}</div>
-            </div>
-          )}
-        </div>
-        </div>
-        <div data-header-def="language" className="toolbar-picks">
-          {languageControl('language-select')}
-        </div>
-        <div data-header-def="date" className="toolbar-mode">
-          {dateControl}
+        <GameConfig
+          menu
+          date={dateControl}
+          language={languageControl('language-select-overflow', true)}
+          parameters={[{ name: 'Letters', value: lengthControl() }]}
+        />
         </div>
       </div>
     </div>

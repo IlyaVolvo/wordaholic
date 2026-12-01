@@ -23,7 +23,7 @@
 
   <div id="game" class="hidden">
 
-    <header id="header">
+    <header id="header" data-def-collapse="all">
       <div class="header-left" data-header-fit>
         <a href="/" class="header-brand-home" title="Wordaholic home" aria-label="Wordaholic home">
           <img class="header-brand-home-svg" src="/brand/wordaholic-mark.svg" width="34" height="34" alt="" />
@@ -44,7 +44,7 @@
             </svg>
             <span class="help-trigger-tip">How to play TransWord</span>
           </button>
-          <button type="button" id="btn-stats" class="icon-btn" title="Statistics" aria-label="Statistics">
+          <button type="button" id="btn-stats" class="icon-btn" data-header-chrome="stat" title="Statistics" aria-label="Statistics">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="20" x2="18" y2="10"></line>
               <line x1="12" y1="20" x2="12" y2="4"></line>
@@ -53,27 +53,14 @@
           </button>
         </div>
         <div class="header-more" id="header-more" data-header-chrome="more">
-          <button type="button" id="header-more-trigger" class="icon-btn" title="Game menu" aria-label="Game menu" aria-haspopup="menu" aria-expanded="false">
+          <button type="button" id="header-more-trigger" class="icon-btn" title="Statistics" aria-label="Statistics" aria-haspopup="menu" aria-expanded="false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="12" cy="5" r="2"></circle>
               <circle cx="12" cy="12" r="2"></circle>
               <circle cx="12" cy="19" r="2"></circle>
             </svg>
           </button>
-          <ul class="header-more-menu hidden" id="header-more-menu" role="menu" aria-label="Game menu">
-            <li role="none">
-              <button type="button" role="menuitem" data-header-action="report" hidden>
-                <img src="/brand/word-report.png" alt="" width="18" height="18" />
-                <span>Report</span>
-              </button>
-              <button type="button" role="menuitem" data-header-action="howto">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                </svg>
-                <span>How to play</span>
-              </button>
-            </li>
+          <ul class="header-more-menu hidden" id="header-more-menu" role="menu" aria-label="Statistics">
             <li role="none">
               <button type="button" role="menuitem" data-header-action="stats">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -134,24 +121,40 @@
       </div>
       <div class="header-right header-def" data-header-fit>
         <div class="header-def-inline">
-          <div data-header-def-home="other">
-            <div data-header-def="other" class="toolbar-picks">
-              <label class="header-def-field">
-                <span class="header-def-heading">Difficulty</span>
-                <select id="difficulty" title="Difficulty" aria-label="Difficulty">
-                  <option value="3" title="2–3 steps">Easy</option>
-                  <option value="4" selected title="4–5 steps">Medium</option>
-                  <option value="6" title="6–8 steps">Hard</option>
-                </select>
-              </label>
-              <label class="header-def-field">
-                <span class="header-def-heading">Vocabulary</span>
-                <select id="level-select" title="Vocabulary" aria-label="Vocabulary">
-                  <option value="1">Basic</option>
-                  <option value="2" selected>Standard</option>
-                  <option value="3">Expert</option>
-                </select>
-              </label>
+          <div data-header-def="date" data-header-def-home="date" class="toolbar-mode">
+            <button type="button" id="btn-calendar" class="date-picker-btn is-today" title="Calendar" aria-label="Choose daily date">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" stroke-width="1.5"/>
+                <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" stroke-width="1.5"/>
+                <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span id="date-display">today</span>
+            </button>
+          </div>
+          <div data-header-def="language" data-header-def-home="language">
+            <div class="language-dropdown" id="language-dropdown">
+              <button type="button" class="language-dropdown-trigger" id="language-trigger" title="Language" aria-label="Language" aria-haspopup="listbox" aria-expanded="false">
+                <span class="language-dropdown-flag" id="language-flag" aria-hidden="true"></span>
+                <span class="language-dropdown-chevron" aria-hidden="true">▼</span>
+              </button>
+              <ul class="language-dropdown-list hidden" id="language-list" role="listbox" aria-label="Select language"></ul>
+            </div>
+          </div>
+          <div data-header-def="other" class="toolbar-picks">
+            <div data-config-home="difficulty">
+              <select id="difficulty" title="Difficulty" aria-label="Difficulty">
+                <option value="3" title="2–3 steps">Easy</option>
+                <option value="4" selected title="4–5 steps">Medium</option>
+                <option value="6" title="6–8 steps">Hard</option>
+              </select>
+            </div>
+            <div data-config-home="vocabulary">
+              <select id="level-select" title="Vocabulary" aria-label="Vocabulary">
+                <option value="1">Basic</option>
+                <option value="2" selected>Standard</option>
+                <option value="3">Expert</option>
+              </select>
             </div>
           </div>
           <div data-header-def="more">
@@ -164,27 +167,6 @@
               </svg>
             </button>
             <div class="header-def-menu" data-header-def-menu></div>
-          </div>
-          <div class="language-dropdown" id="language-dropdown">
-            <button type="button" class="language-dropdown-trigger" id="language-trigger" title="Language" aria-label="Language" aria-haspopup="listbox" aria-expanded="false">
-              <span class="language-dropdown-flag" id="language-flag" aria-hidden="true"></span>
-              <span class="language-dropdown-chevron" aria-hidden="true">▼</span>
-            </button>
-            <ul class="language-dropdown-list hidden" id="language-list" role="listbox" aria-label="Select language"></ul>
-          </div>
-          <div data-header-def-home="date">
-            <div data-header-def="date" class="toolbar-mode">
-              <span class="header-def-heading">Date</span>
-              <button type="button" id="btn-calendar" class="date-picker-btn is-today" title="Calendar" aria-label="Choose daily date">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/>
-                  <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" stroke-width="1.5"/>
-                  <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" stroke-width="1.5"/>
-                  <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" stroke-width="1.5"/>
-                </svg>
-                <span id="date-display">today</span>
-              </button>
-            </div>
           </div>
         </div>
       </div>

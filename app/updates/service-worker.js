@@ -1,5 +1,5 @@
 /* Wordaholic service worker — cache shell + requested wordsets */
-const CACHE_SHELL = 'wordaholic-shell-v72';
+const CACHE_SHELL = 'wordaholic-shell-v73';
 const CACHE_DATA = 'wordaholic-data-v4';
 
 const PRECACHE = [

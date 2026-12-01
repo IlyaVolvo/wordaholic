@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { calendarMonthForSelection } from '../../../../app/daily/variantVisit.js';
 import { mountHeaderChrome } from '../../../../app/play/header-chrome.js';
+import { GameConfig } from '../../../../app/play/GameConfig.jsx';
 import { openHelp } from '@wordaholic/help';
 import { openMarkedWordReport } from '../../../../app/shell/word-report.js';
 import helpTopic from '../help/topic.js';
@@ -8,11 +9,10 @@ import { reportPlayEnd, reportPlayStart } from '@wordaholic/stats';
 import { setSessionActive } from '@wordaholic/updates';
 import type { Lexicon } from './lexicon.ts';
 import { contiguousColumnWord, contiguousRowWord, marksColumn, missingUnselect } from './marks.ts';
-import { fitCell, localCalendarDate, PARAMS } from './params.ts';
+import { fitCell, localCalendarDate, PARAMS, percentFromUnit, speedUnit } from './params.ts';
 import { Calendar } from './Calendar.tsx';
 import { drawField, drawReveal, pointerToCell, type RevealedLine } from './render.ts';
 import {
-  confirmChoice,
   dropBlocked,
   hardDrop,
   moveToColumn,
@@ -20,7 +20,6 @@ import {
   clearMissingWord,
   commitMissingWord,
   pieceAt,
-  selectChoice,
   selectPiece,
   selectTop,
   selectedPiece,
@@ -42,6 +41,7 @@ import {
   loadScores,
   storedScore,
   storedWords,
+  loadPrefs,
   savePrefs,
   saveRun,
   saveScores,
@@ -119,8 +119,8 @@ export const Game: React.FC<{
   const [calendarMonth, setCalendarMonth] = useState(() => calendarMonthForSelection(localCalendarDate()));
   const [showStats, setShowStats] = useState(false);
   const [openMenu, setOpenMenu] = useState<'language' | 'width' | 'height' | null>(null);
-  const [speedTipOff, setSpeedTipOff] = useState(false);
-  const speedPrefRef = useRef(0);
+  const [configOpen, setConfigOpen] = useState(false);
+  const stickySpeedRef = useRef(0);
   const dragRef = useRef<{
     yFromFloor: number;
     pieceId: number | null;
@@ -131,6 +131,8 @@ export const Game: React.FC<{
     columnUnits: number;
   } | null>(null);
   const [speedPref, setSpeedPref] = useState(0);
+  const [speedExpanded, setSpeedExpanded] = useState(false);
+  const speedStartRef = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<{ language: string; W: number; H: number; rows: ScoreRecord[] } | null>(null);
   const [pausedRuns, setPausedRuns] = useState<{ language: string; W: number; H: number; runs: { date: string; score: number }[] } | null>(null);
   const [statsLanguage, setStatsLanguage] = useState(language);
@@ -161,11 +163,14 @@ export const Game: React.FC<{
     tapRef.current = null;
     setAnchor(null);
     void (async () => {
-      const [saved, record] = await Promise.all([
+      const [saved, record, prefs] = await Promise.all([
         loadRun(language, W, H, date, lex),
         loadScores(language, W, H, date),
+        loadPrefs(),
       ]);
       if (cancel) return;
+      const remembered = percentFromUnit(prefs?.speed ?? 0);
+      stickySpeedRef.current = remembered;
       const sim =
         saved ||
         freshSim({
@@ -176,8 +181,11 @@ export const Game: React.FC<{
           lex,
           A: PARAMS.Amin,
         });
-      if (!saved) setSpeedPercent(sim, speedPrefRef.current);
-      else if (sim.phase !== 'over') chooseSpeed(sim.speedPct);
+      if (!saved) {
+        setSpeedPercent(sim, remembered);
+        setSpeedPref(remembered);
+      } else if (sim.phase !== 'over') setSpeedPref(sim.speedPct);
+      else setSpeedPref(remembered);
       const slot = slotRef.current;
       if (slot && slot.clientWidth > 8 && slot.clientHeight > 8) {
         setCellSize(sim, fitCell(slot.clientWidth, slot.clientHeight, sim.W, sim.H));
@@ -189,7 +197,7 @@ export const Game: React.FC<{
       scoresRef.current = record;
       setScores(record);
       setHud(readHud(sim));
-      void savePrefs(W, H);
+      void savePrefs(W, H, speedUnit(stickySpeedRef.current));
     })();
     return () => {
       cancel = true;
@@ -311,25 +319,10 @@ export const Game: React.FC<{
       const target = event.target as HTMLElement | null;
       if (target instanceof HTMLInputElement && target.type === 'range') {
         if (notPlaying(sim) && event.key !== 'p' && event.key !== 'P') return;
+      } else if (target?.closest('.letterix-speedbar')) {
+        if (event.key !== 'p' && event.key !== 'P') return;
       } else if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (!notPlaying(sim)) {
-        if (sim.phase === 'decide') {
-          if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            selectChoice(sim, 'use');
-            return;
-          }
-          if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            selectChoice(sim, 'skip');
-            return;
-          }
-          if (event.key === ' ') {
-            event.preventDefault();
-            confirmChoice(sim, true);
-          }
-          return;
-        }
         if (event.key === 'ArrowLeft') {
           event.preventDefault();
           tryMove(sim, -1);
@@ -388,7 +381,29 @@ export const Game: React.FC<{
 
   const paused = Boolean(hud?.paused);
   const locked = !paused && inProgress(hud?.phase);
+  const configShown = configOpen && !locked;
   const playing = Boolean(hud && !notPlaying(hud));
+  const showTransport = Boolean(hud && inProgress(hud.phase));
+  const beforeStart = !hud || hud.phase === 'ready';
+  useEffect(() => {
+    if (locked) setConfigOpen(false);
+  }, [locked]);
+
+  useEffect(() => {
+    if (!beforeStart) setSpeedExpanded(false);
+  }, [beforeStart]);
+
+  useEffect(() => {
+    if (!speedExpanded) return;
+    const onPointer = (event: PointerEvent) => {
+      const root = speedStartRef.current;
+      if (root && event.target instanceof Node && root.contains(event.target)) return;
+      setSpeedExpanded(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [speedExpanded]);
+
   const dayResults = useMemo(() => {
     const map = new Map<string, { score: number; paused?: boolean }>();
     const runs = pausedRuns && pausedRuns.language === language && pausedRuns.W === W && pausedRuns.H === H
@@ -443,8 +458,7 @@ export const Game: React.FC<{
   function dropOrStart() {
     const sim = simRef.current;
     if (!sim || sim.paused) return;
-    if (sim.phase === 'decide') confirmChoice(sim, true);
-    else if (sim.phase !== 'ready') hardDrop(sim);
+    if (sim.phase !== 'ready' && sim.phase !== 'decide') hardDrop(sim);
   }
 
   async function persistInProgress() {
@@ -646,6 +660,11 @@ export const Game: React.FC<{
         break;
       }
     }
+    const movableTop = top && sim.phase === 'fall';
+    if (movableTop) {
+      selectTop(sim, hit.row, hit.col);
+      chooseAnchor(null);
+    }
     tapRef.current = {
       row: hit.row,
       col: hit.col,
@@ -653,7 +672,7 @@ export const Game: React.FC<{
       y: event.clientY,
       columnUnits: hit.columnUnits,
       yFromFloor: hit.yFromFloor,
-      top: top && sim.phase === 'fall',
+      top: movableTop,
       moved: false,
     };
     canvas.setPointerCapture(event.pointerId);
@@ -737,19 +756,33 @@ export const Game: React.FC<{
     dragRef.current = null;
   }
 
+  function changeSpeed(next: number) {
+    const sim = simRef.current;
+    if (!sim || !Number.isFinite(next)) return;
+    const clamped = Math.min(PARAMS.speedMax, Math.max(0, Math.round(next)));
+    stickySpeedRef.current = clamped;
+    setSpeedPref(clamped);
+    void savePrefs(W, H, speedUnit(clamped));
+    if (sim.phase === 'over') return;
+    setSpeedPercent(sim, clamped);
+    setHud(readHud(sim));
+  }
+
   const widths = sizeOptions(PARAMS.Wmin, PARAMS.Wmax, W);
   const heights = sizeOptions(PARAMS.Hmin, PARAMS.Hmax, H);
   const canMove = hud?.phase === 'fall' && !hud.paused;
-  const canDrop = !hud?.paused && (hud?.phase === 'decide' || (hud?.phase === 'fall' && Boolean(hud.letter) && !hud.dropBlocked));
+  const canDrop = !hud?.paused && hud?.phase === 'fall' && Boolean(hud.letter) && !hud.dropBlocked;
   const setup = !hud || notPlaying(hud);
-  const speedShown = hud?.phase === 'over' ? speedPref : hud?.speedPct ?? speedPref;
+  const speedShown = Math.round(hud?.phase === 'over' ? speedPref : hud?.speedPct ?? speedPref);
+  const speedLabel = speedShown > 0 ? `Speed +${speedShown}%` : 'Speed Normal';
   const isToday = !date || date === localCalendarDate();
 
   return (
     <div className="letterix" data-phase={hud?.phase || 'ready'}>
       <header className="header-section">
         <div className="game-header-bar" ref={headerBarRef} data-header-react="">
-          <div className="header-cluster" data-header-fit>
+          <div className="header-cluster">
+            <div className="header-cluster-fit" data-header-fit>
             <Tip label="Wordaholic home">
               <a href="/" className="header-brand-home" aria-label="Wordaholic home">
                 <img className="header-brand-home-svg" src="/brand/wordaholic-mark.svg" width={34} height={34} alt="" />
@@ -834,149 +867,90 @@ export const Game: React.FC<{
                 </li>
               </ul>
             </div>
+            </div>
           </div>
+          <div className="letterix-score-group">
+          <div className="letterix-score-anchor">
+          {beforeStart ? (
+            <div className="letterix-speed-start" ref={speedStartRef}>
+              <span className="letterix-speed-start-label">{speedLabel}</span>
+              <button
+                type="button"
+                className={`letterix-speed-circle${speedExpanded ? ' is-open' : ''}`}
+                aria-expanded={speedExpanded}
+                aria-label={speedLabel}
+                onClick={() => setSpeedExpanded((open) => !open)}
+              />
+              {speedExpanded && <SpeedBar value={speedShown} onChange={changeSpeed} />}
+            </div>
+          ) : (
+            <>
+          {hud?.phase !== 'over' && (paused || speedShown > 0) && (
+            <div className="letterix-speed-adjust">
+              {speedShown > 0 && <span className="letterix-speed-bump" aria-hidden="true">bump</span>}
+              <span className="letterix-speed-readout" aria-label={speedShown > 0 ? `Speed bump ${speedShown}%` : 'Speed bump 0%'}>
+                {speedShown}%
+              </span>
+              {paused && <SpeedBar value={speedShown} onChange={changeSpeed} />}
+            </div>
+          )}
+          {showTransport && (
+            <button
+              type="button"
+              className="letterix-playstop"
+              aria-label={paused ? 'Resume' : 'Stop'}
+              onClick={() => {
+                const sim = simRef.current;
+                if (!sim) return;
+                if (sim.paused) chooseReveal(null);
+                setPaused(sim, !sim.paused);
+              }}
+            >
+              {paused ? (
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M4 2.2v9.6l8-4.8-8-4.8z" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <rect x="2.4" y="2" width="3" height="10" rx="0.6" fill="currentColor" />
+                  <rect x="8.6" y="2" width="3" height="10" rx="0.6" fill="currentColor" />
+                </svg>
+              )}
+            </button>
+          )}
           <Tip label="Current score" className="letterix-score-tip">
             <div className="letterix-score" data-header-fit>
-              <span className="letterix-score-word">Score</span>
-              <strong data-score>{hud?.score ?? 0}</strong>
+              <strong data-score={hud?.score ?? 0}>{(hud?.score ?? 0).toLocaleString('en-US')}</strong>
             </div>
           </Tip>
-          <div className="header-right" data-header-fit>
+            </>
+          )}
+          </div>
+          </div>
+          <div className="header-right">
+            <div className="header-right-fit" data-header-fit>
+            <button
+              type="button"
+              className="header-icon-button letterix-config-toggle"
+              aria-label="Configuration"
+              aria-haspopup="menu"
+              aria-expanded={configShown}
+              disabled={locked}
+              onClick={() => {
+                if (locked) return;
+                setOpenMenu(null);
+                setConfigOpen((open) => !open);
+              }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <line x1="4" y1="8" x2="20" y2="8" />
+                <line x1="4" y1="16" x2="20" y2="16" />
+                <circle cx="8" cy="8" r="2.2" fill="currentColor" />
+                <circle cx="16" cy="16" r="2.2" fill="currentColor" />
+              </svg>
+            </button>
             <div className="settings header-def">
               <div className="header-def-inline">
-                <div data-header-def="other" className="toolbar-picks">
-                  <Tip label="Width">
-                    <PickMenu
-                      label="Width"
-                      open={openMenu === 'width'}
-                      disabled={locked}
-                      onToggle={() => setOpenMenu((menu) => (menu === 'width' ? null : 'width'))}
-                      trigger={<span>{W}</span>}
-                      options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
-                      onPick={(value) => setSize('W', Number(value))}
-                    />
-                  </Tip>
-                  <Tip label="Height">
-                    <PickMenu
-                      label="Height"
-                      open={openMenu === 'height'}
-                      disabled={locked}
-                      onToggle={() => setOpenMenu((menu) => (menu === 'height' ? null : 'height'))}
-                      trigger={<span>{H}</span>}
-                      options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
-                      onPick={(value) => setSize('H', Number(value))}
-                    />
-                  </Tip>
-                </div>
-                <div data-header-def="more">
-                  <button
-                    type="button"
-                    className="header-icon-button header-def-trigger"
-                    data-header-def-trigger=""
-                    title="Game settings"
-                    aria-label="Game settings"
-                    aria-haspopup="menu"
-                    aria-expanded="false"
-                    disabled={playing}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                      <line x1="4" y1="8" x2="20" y2="8" />
-                      <line x1="4" y1="16" x2="20" y2="16" />
-                      <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-                      <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-                    </svg>
-                  </button>
-                  <div className="header-def-menu" data-header-def-menu="">
-                    <div data-header-def="date">
-                      <span className="header-def-heading">Date</span>
-                      <button
-                        type="button"
-                        className={`date-picker-btn${isToday ? ' is-today' : ''}`}
-                        aria-label="Choose daily date"
-                        disabled={locked}
-                        onClick={() => {
-                          if (locked) return;
-                          setCalendarMonth(calendarMonthForSelection(date));
-                          setShowCalendar(true);
-                        }}
-                      >
-                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                          <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                          <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.5" />
-                          <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" strokeWidth="1.5" />
-                          <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" strokeWidth="1.5" />
-                        </svg>
-                        <span className="date-display">{formatDateDisplay(date)}</span>
-                      </button>
-                    </div>
-                    <div data-header-def="language">
-                      <span className="header-def-heading">Language</span>
-                      <PickMenu
-                        label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
-                        open={openMenu === 'language'}
-                        disabled={locked}
-                        onToggle={() => setOpenMenu((menu) => (menu === 'language' ? null : 'language'))}
-                        trigger={<span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>}
-                        options={languages.map((lang) => ({
-                          value: lang.code,
-                          selected: lang.code === language,
-                          label: (
-                            <>
-                              <span className="language-dropdown-flag" aria-hidden="true">{lang.flag}</span>
-                              <span>{lang.name}</span>
-                            </>
-                          ),
-                        }))}
-                        onPick={switchLanguage}
-                      />
-                    </div>
-                    <div data-header-def="other">
-                      <span className="header-def-heading">Size</span>
-                      <div className="toolbar-picks">
-                        <PickMenu
-                          label="Width"
-                          open={openMenu === 'width'}
-                          disabled={locked}
-                          onToggle={() => setOpenMenu((menu) => (menu === 'width' ? null : 'width'))}
-                          trigger={<span>{W}</span>}
-                          options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
-                          onPick={(value) => setSize('W', Number(value))}
-                        />
-                        <PickMenu
-                          label="Height"
-                          open={openMenu === 'height'}
-                          disabled={locked}
-                          onToggle={() => setOpenMenu((menu) => (menu === 'height' ? null : 'height'))}
-                          trigger={<span>{H}</span>}
-                          options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
-                          onPick={(value) => setSize('H', Number(value))}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div data-header-def="language" className="toolbar-picks">
-                  <Tip label="Language">
-                    <PickMenu
-                      label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
-                      open={openMenu === 'language'}
-                      disabled={locked}
-                      onToggle={() => setOpenMenu((menu) => (menu === 'language' ? null : 'language'))}
-                      trigger={<span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>}
-                      options={languages.map((lang) => ({
-                        value: lang.code,
-                        selected: lang.code === language,
-                        label: (
-                          <>
-                            <span className="language-dropdown-flag" aria-hidden="true">{lang.flag}</span>
-                            <span>{lang.name}</span>
-                          </>
-                        ),
-                      }))}
-                      onPick={switchLanguage}
-                    />
-                  </Tip>
-                </div>
                 <div data-header-def="date" className="toolbar-mode">
                   <Tip label="Calendar">
                     <button
@@ -1000,10 +974,231 @@ export const Game: React.FC<{
                     </button>
                   </Tip>
                 </div>
+                <div data-header-def="language" className="toolbar-picks">
+                  <Tip label="Language">
+                    <PickMenu
+                      label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
+                      open={openMenu === 'language'}
+                      disabled={locked}
+                      onToggle={() => setOpenMenu((menu) => (menu === 'language' ? null : 'language'))}
+                      trigger={<span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>}
+                      options={languages.map((lang) => ({
+                        value: lang.code,
+                        selected: lang.code === language,
+                        label: (
+                          <>
+                            <span className="language-dropdown-flag" aria-hidden="true">{lang.flag}</span>
+                            <span>{lang.name}</span>
+                          </>
+                        ),
+                      }))}
+                      onPick={switchLanguage}
+                    />
+                  </Tip>
+                </div>
+                <div data-header-def="other" className="toolbar-picks">
+                  <Tip label="Width">
+                    <PickMenu
+                      label="Width"
+                      open={openMenu === 'width'}
+                      disabled={locked}
+                      onToggle={() => setOpenMenu((menu) => (menu === 'width' ? null : 'width'))}
+                      trigger={<span className="letterix-config-value">{W}</span>}
+                      options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
+                      onPick={(value) => setSize('W', Number(value))}
+                    />
+                  </Tip>
+                  <Tip label="Height">
+                    <PickMenu
+                      label="Height"
+                      open={openMenu === 'height'}
+                      disabled={locked}
+                      onToggle={() => setOpenMenu((menu) => (menu === 'height' ? null : 'height'))}
+                      trigger={<span className="letterix-config-value">{H}</span>}
+                      options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
+                      onPick={(value) => setSize('H', Number(value))}
+                    />
+                  </Tip>
+                </div>
+                <div data-header-def="more">
+                  <button
+                    type="button"
+                    className="header-icon-button header-def-trigger"
+                    data-header-def-trigger=""
+                    title="Game settings"
+                    aria-label="Game settings"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    disabled={playing}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <line x1="4" y1="8" x2="20" y2="8" />
+                      <line x1="4" y1="16" x2="20" y2="16" />
+                      <circle cx="8" cy="8" r="2.2" fill="currentColor" />
+                      <circle cx="16" cy="16" r="2.2" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <GameConfig
+                    menu
+                    date={(
+                      <button
+                        type="button"
+                        className={`date-picker-btn${isToday ? ' is-today' : ''}`}
+                        aria-label="Choose daily date"
+                        disabled={locked}
+                        onClick={() => {
+                          if (locked) return;
+                          setCalendarMonth(calendarMonthForSelection(date));
+                          setShowCalendar(true);
+                        }}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                          <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                          <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                          <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                        </svg>
+                        <span className="date-display">{formatDateDisplay(date)}</span>
+                      </button>
+                    )}
+                    language={(
+                      <PickMenu
+                        label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
+                        open={openMenu === 'language-menu'}
+                        disabled={locked}
+                        onToggle={() => setOpenMenu((menu) => (menu === 'language-menu' ? null : 'language-menu'))}
+                        trigger={(
+                          <>
+                            <span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>
+                            <span>{languages.find((lang) => lang.code === language)?.name || language}</span>
+                          </>
+                        )}
+                        options={languages.map((lang) => ({
+                          value: lang.code,
+                          selected: lang.code === language,
+                          label: (
+                            <>
+                              <span className="language-dropdown-flag" aria-hidden="true">{lang.flag}</span>
+                              <span>{lang.name}</span>
+                            </>
+                          ),
+                        }))}
+                        onPick={switchLanguage}
+                      />
+                    )}
+                    parameters={[
+                      {
+                        name: 'Width',
+                        value: (
+                          <PickMenu
+                            label="Width"
+                            open={openMenu === 'width-menu'}
+                            disabled={locked}
+                            onToggle={() => setOpenMenu((menu) => (menu === 'width-menu' ? null : 'width-menu'))}
+                            trigger={<span>{W}</span>}
+                            options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
+                            onPick={(value) => setSize('W', Number(value))}
+                          />
+                        ),
+                      },
+                      {
+                        name: 'Height',
+                        value: (
+                          <PickMenu
+                            label="Height"
+                            open={openMenu === 'height-menu'}
+                            disabled={locked}
+                            onToggle={() => setOpenMenu((menu) => (menu === 'height-menu' ? null : 'height-menu'))}
+                            trigger={<span>{H}</span>}
+                            options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
+                            onPick={(value) => setSize('H', Number(value))}
+                          />
+                        ),
+                      },
+                    ]}
+                  />
+                </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
+        {configShown && (
+          <GameConfig
+            className="letterix-config-sheet"
+            date={(
+              <button
+                type="button"
+                className={`date-picker-btn${isToday ? ' is-today' : ''}`}
+                aria-label="Choose daily date"
+                onClick={() => {
+                  setCalendarMonth(calendarMonthForSelection(date));
+                  setShowCalendar(true);
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                  <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                  <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                  <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+                <span className="date-display">{formatDateDisplay(date)}</span>
+              </button>
+            )}
+            language={(
+              <PickMenu
+                label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
+                open={openMenu === 'language-sheet'}
+                onToggle={() => setOpenMenu((menu) => (menu === 'language-sheet' ? null : 'language-sheet'))}
+                trigger={(
+                  <>
+                    <span className="language-dropdown-flag" aria-hidden="true">{languages.find((lang) => lang.code === language)?.flag || '🇺🇸'}</span>
+                    <span>{languages.find((lang) => lang.code === language)?.name || language}</span>
+                  </>
+                )}
+                options={languages.map((lang) => ({
+                  value: lang.code,
+                  selected: lang.code === language,
+                  label: (
+                    <>
+                      <span className="language-dropdown-flag" aria-hidden="true">{lang.flag}</span>
+                      <span>{lang.name}</span>
+                    </>
+                  ),
+                }))}
+                onPick={switchLanguage}
+              />
+            )}
+            parameters={[
+              {
+                name: 'Width',
+                value: (
+                  <PickMenu
+                    label="Width"
+                    open={openMenu === 'width-sheet'}
+                    onToggle={() => setOpenMenu((menu) => (menu === 'width-sheet' ? null : 'width-sheet'))}
+                    trigger={<span className="letterix-config-value">{W}</span>}
+                    options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
+                    onPick={(value) => setSize('W', Number(value))}
+                  />
+                ),
+              },
+              {
+                name: 'Height',
+                value: (
+                  <PickMenu
+                    label="Height"
+                    open={openMenu === 'height-sheet'}
+                    onToggle={() => setOpenMenu((menu) => (menu === 'height-sheet' ? null : 'height-sheet'))}
+                    trigger={<span className="letterix-config-value">{H}</span>}
+                    options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
+                    onPick={(value) => setSize('H', Number(value))}
+                  />
+                ),
+              },
+            ]}
+          />
+        )}
       </header>
       <div className="stage" ref={slotRef}>
         <div className={`field${hud?.paused ? ' is-paused' : ''}`}>
@@ -1052,48 +1247,12 @@ export const Game: React.FC<{
           </div>
         )}
       </div>
-      <div className={`letterix-keys${setup ? ' letterix-keys--setup' : ''}`}>
-        <div
-          className={`keys-speed${setup ? '' : ' keys-speed--off'}${!setup && speedShown > 0 ? ' keys-speed--readout' : ''}${speedTipOff ? ' keys-speed--tip-off' : ''}`}
-          aria-hidden={!setup && speedShown === 0}
-        >
-          <Tip label="Falling speed increase. 100% is twice as fast, and each letter in a taken word is worth that much more.">
-            <label>
-              <input
-                type="range"
-                min={0}
-                max={PARAMS.speedMax}
-                step={PARAMS.speedStep}
-                aria-label="Falling speed increase"
-                aria-valuetext={`${speedShown}%`}
-                value={speedShown}
-                disabled={!setup || !hud}
-                tabIndex={setup ? 0 : -1}
-                onBlur={() => setSpeedTipOff(false)}
-                onChange={(event) => {
-                  const sim = simRef.current;
-                  if (!sim) return;
-                  const next = Number(event.target.value);
-                  if (!Number.isFinite(next)) return;
-                  setSpeedTipOff(true);
-                  chooseSpeed(Math.min(PARAMS.speedMax, Math.max(0, next)));
-                  if (sim.phase === 'over') return;
-                  setSpeedPercent(sim, next);
-                  setHud(readHud(sim));
-                }}
-              />
-              <span className="keys-speed-value">
-                {!setup && <span className="keys-speed-word">Speedup: </span>}
-                {speedShown}%
-              </span>
-            </label>
-          </Tip>
-        </div>
+      <div className={`letterix-keys${!hud || hud.phase === 'ready' || hud.phase === 'over' ? ' letterix-keys--idle' : ''}`}>
         <div className="keys-center">
         <Tip label="Move left">
           <button type="button" aria-label="Move left" disabled={!canMove} onClick={() => nudge(-1)}>←</button>
         </Tip>
-        <Tip label={hud?.phase === 'decide' ? 'Confirm the flashing choice' : 'Drop'}>
+        <Tip label="Drop">
           <button type="button" className="space" data-action="drop" aria-label="Drop" disabled={!canDrop} onClick={dropOrStart}>
             Space
           </button>
@@ -1101,43 +1260,6 @@ export const Game: React.FC<{
         <Tip label="Move right">
           <button type="button" aria-label="Move right" disabled={!canMove} onClick={() => nudge(1)}>→</button>
         </Tip>
-        {hud?.phase === 'decide' && (
-          <>
-            <Tip label="Remove the word and take the points">
-              <button
-                type="button"
-                data-action="use"
-                className={hud.choice === 'use' ? 'is-selected' : ''}
-                disabled={hud.paused}
-                onClick={() => { const sim = simRef.current; if (sim) selectChoice(sim, 'use'); }}
-              >
-                Use
-              </button>
-            </Tip>
-            <Tip label="Leave the word and keep playing">
-              <button
-                type="button"
-                data-action="skip"
-                className={hud.choice === 'skip' ? 'is-selected' : ''}
-                disabled={hud.paused}
-                onClick={() => { const sim = simRef.current; if (sim) selectChoice(sim, 'skip'); }}
-              >
-                Skip
-              </button>
-            </Tip>
-          </>
-        )}
-        </div>
-        <div className="keys-corner">
-          <button
-            type="button"
-            className="text-btn"
-            data-action="pause"
-            disabled={!hud || hud.phase === 'ready' || hud.phase === 'over'}
-            onClick={() => { const sim = simRef.current; if (!sim) return; if (sim.paused) chooseReveal(null); setPaused(sim, !sim.paused); }}
-          >
-            {hud?.paused ? 'Resume' : 'Pause'}
-          </button>
         </div>
       </div>
       {showCalendar && (
@@ -1235,12 +1357,74 @@ export const Game: React.FC<{
     })();
   }
 
-  function chooseSpeed(pct: number) {
-    speedPrefRef.current = pct;
-    setSpeedPref(pct);
-  }
-
 };
+
+function SpeedBar({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (percent: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  function percentAt(clientY: number) {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box || box.height <= 0) return null;
+    const ratio = (clientY - box.top) / box.height;
+    return Math.min(PARAMS.speedMax, Math.max(0, Math.round(ratio * PARAMS.speedMax)));
+  }
+  function apply(clientY: number) {
+    const next = percentAt(clientY);
+    if (next != null) onChange(next);
+  }
+  return (
+    <div
+      ref={ref}
+      className="letterix-speedbar"
+      style={{ ['--speed' as string]: `${Math.min(100, (value / PARAMS.speedMax) * 100)}%` }}
+      role="slider"
+      tabIndex={0}
+      aria-label="Falling speed increase"
+      aria-orientation="vertical"
+      aria-valuemin={0}
+      aria-valuemax={PARAMS.speedMax}
+      aria-valuenow={value}
+      aria-valuetext={value > 0 ? `${value}% bump` : 'Normal speed'}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        apply(event.clientY);
+      }}
+      onPointerMove={(event) => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        apply(event.clientY);
+      }}
+      onKeyDown={(event) => {
+        const step = event.shiftKey ? 10 : 1;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(Math.min(PARAMS.speedMax, value + step));
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(Math.max(0, value - step));
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(0);
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange(PARAMS.speedMax);
+        }
+      }}
+    >
+      <span className="letterix-speedbar-fill" />
+      <span className="letterix-speedbar-thumb" />
+    </div>
+  );
+}
 
 function PickMenu({
   label,
