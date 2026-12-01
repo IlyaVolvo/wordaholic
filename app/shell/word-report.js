@@ -1,6 +1,7 @@
 /**
  * Home-map popup: missing or questionable word report.
- * Sends game, language, action, words, an optional name, and an optional comment.
+ * Sends game, language, action, an optional name, and one entry per word.
+ * Each entry is that word and its own comment. A comment may be blank.
  * No account is attached. A blank name is sent as anonymous. A blank comment is sent as "No message provided".
  */
 
@@ -121,15 +122,95 @@ export function bindMissingReport(button) {
   };
 }
 
+const MAX_WORDS = 40;
+
 /**
- * @param {string} raw
- * @returns {string[] | null}
+ * @returns {string}
  */
-function parseWords(raw) {
-  const words = String(raw || '').trim().split(/[,\s]+/).filter(Boolean);
-  if (!words.length || words.length > 40) return null;
-  if (words.some((word) => word.length > 64 || !WORD_RE.test(word))) return null;
-  return words;
+function wordRowHtml() {
+  return `<div class="word-report-row" data-word-row>
+          <input type="text" name="word" maxlength="64" autocomplete="off" dir="auto" aria-label="Word" placeholder="Word" />
+          <input type="text" name="comment" maxlength="${MAX_COMMENT}" autocomplete="off" dir="auto" aria-label="Comment" placeholder="" />
+          <button type="button" class="word-report-remove" data-remove-word aria-label="Remove this word">×</button>
+        </div>`;
+}
+
+/**
+ * One row is one word. A blank row is skipped. A comment without a word is refused.
+ * Spaces and commas do not split a row into several words.
+ * @param {HTMLElement} host
+ * @returns {{ entries: { word: string, comment: string }[] } | { error: string }}
+ */
+function collectEntries(host) {
+  /** @type {{ word: string, comment: string }[]} */
+  const entries = [];
+  for (const row of host.querySelectorAll('[data-word-row]')) {
+    const wordInput = row.querySelector('input[name="word"]');
+    const commentInput = row.querySelector('input[name="comment"]');
+    const word = wordInput instanceof HTMLInputElement ? wordInput.value.trim() : '';
+    const comment = readComment(commentInput instanceof HTMLInputElement ? commentInput.value : '');
+    if (comment == null) return { error: 'Comment is too long' };
+    if (!word && !comment) continue;
+    if (!word) return { error: 'Enter the word for this comment' };
+    if (word.length > 64 || !WORD_RE.test(word)) return { error: 'Enter one word on each line' };
+    entries.push({ word, comment });
+  }
+  if (!entries.length) return { error: 'Enter a word' };
+  if (entries.length > MAX_WORDS) return { error: 'Too many words' };
+  return { entries };
+}
+
+/**
+ * @param {HTMLElement} host
+ */
+function bindWordRows(host) {
+  const rows = host.querySelector('[data-word-rows]');
+  const add = host.querySelector('[data-add-word]');
+  const sync = () => {
+    const list = rows?.querySelectorAll('[data-word-row]') || [];
+    list.forEach((row) => {
+      const remove = row.querySelector('[data-remove-word]');
+      if (remove instanceof HTMLButtonElement) remove.hidden = list.length < 2;
+    });
+    if (add instanceof HTMLButtonElement) add.disabled = list.length >= MAX_WORDS;
+  };
+  const addRow = () => {
+    if (!rows || rows.querySelectorAll('[data-word-row]').length >= MAX_WORDS) return;
+    rows.insertAdjacentHTML('beforeend', wordRowHtml());
+    const chosen = host.querySelector('input[name="action"]:checked');
+    const prompt = chosen instanceof HTMLInputElement ? COMMENT_PROMPT[chosen.value] || '' : '';
+    const box = rows.querySelector('[data-word-row]:last-child input[name="comment"]');
+    if (box instanceof HTMLInputElement) box.placeholder = prompt;
+    const word = rows.querySelector('[data-word-row]:last-child input[name="word"]');
+    if (word instanceof HTMLInputElement) word.focus();
+    sync();
+  };
+  if (rows) rows.insertAdjacentHTML('beforeend', wordRowHtml());
+  add?.addEventListener('click', addRow);
+  rows?.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest('[data-remove-word]');
+    if (!(button instanceof HTMLButtonElement) || button.hidden) return;
+    button.closest('[data-word-row]')?.remove();
+    sync();
+  });
+  rows?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.name !== 'word' && target.name !== 'comment') return;
+    event.preventDefault();
+    const row = target.closest('[data-word-row]');
+    const next = row?.nextElementSibling;
+    if (next instanceof HTMLElement) {
+      const word = next.querySelector('input[name="word"]');
+      if (word instanceof HTMLInputElement) word.focus();
+      return;
+    }
+    addRow();
+  });
+  sync();
 }
 
 /**
@@ -170,11 +251,11 @@ export function openWordReport(languages, games) {
             <label><input type="radio" name="action" value="questionable" /> Questionable</label>
           </div>
         </fieldset>
-        <label class="word-report-field">
-          Words
-          <input type="text" name="words" required maxlength="800" autocomplete="off" dir="auto" placeholder="Separate with spaces or commas" />
-        </label>
-        ${commentField()}
+        <fieldset class="word-report-field">
+          <legend>Words</legend>
+          <div class="word-report-rows" data-word-rows></div>
+          <button type="button" class="btn word-report-add" data-add-word>Add word</button>
+        </fieldset>
         <p class="word-report-error" data-word-report-error hidden></p>
         <div class="update-actions">
           <button type="submit" class="btn primary" data-word-report-send>Send report</button>
@@ -221,11 +302,14 @@ export function openWordReport(languages, games) {
   document.addEventListener('keydown', onKey);
   document.body.appendChild(host);
   const homeName = /** @type {HTMLInputElement | null} */ (host.querySelector('input[name="name"]'));
-  const commentBox = /** @type {HTMLTextAreaElement | null} */ (host.querySelector('textarea[name="comment"]'));
+  bindWordRows(host);
   host.querySelectorAll('input[name="action"]').forEach((input) => {
     input.addEventListener('change', () => {
-      if (!(input instanceof HTMLInputElement) || !commentBox) return;
-      commentBox.placeholder = COMMENT_PROMPT[input.value] || '';
+      if (!(input instanceof HTMLInputElement)) return;
+      const prompt = COMMENT_PROMPT[input.value] || '';
+      host.querySelectorAll('[data-word-row] input[name="comment"]').forEach((box) => {
+        if (box instanceof HTMLInputElement) box.placeholder = prompt;
+      });
     });
   });
   bindNameField(homeName);
@@ -244,9 +328,8 @@ async function sendReport(host) {
   const game = String(data.get('game') || '');
   const language = String(data.get('language') || '');
   const action = String(data.get('action') || '');
-  const words = String(data.get('words') || '').trim();
   const name = String(data.get('name') || '').trim().replace(/\s+/g, ' ');
-  const comment = readComment(data.get('comment'));
+  const collected = collectEntries(host);
   const showError = (message) => {
     errorEl.hidden = false;
     errorEl.textContent = message;
@@ -263,16 +346,12 @@ async function sendReport(host) {
     showError('Choose missing or questionable');
     return;
   }
-  if (!parseWords(words)) {
-    showError('Enter one or more words, separated by spaces or commas');
+  if ('error' in collected) {
+    showError(collected.error);
     return;
   }
   if (name.length > 80) {
     showError('Name is too long');
-    return;
-  }
-  if (comment == null) {
-    showError('Comment is too long');
     return;
   }
   errorEl.hidden = true;
@@ -281,7 +360,7 @@ async function sendReport(host) {
     const res = await fetch('/api/word-report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ game, language, action, words, name, comment }),
+      body: JSON.stringify({ game, language, action, name, entries: collected.entries }),
     });
     /** @type {{ ok?: boolean, error?: string }} */
     let body = {};
@@ -437,7 +516,7 @@ function ensureReportStyles() {
       list-style: none;
       margin: 0;
       padding: 0;
-      max-height: 16rem;
+      max-height: 20rem;
       overflow: auto;
     }
     [data-word-report] .word-report-list label {
@@ -449,6 +528,20 @@ function ensureReportStyles() {
     }
     [data-word-report] .word-report-list label.is-marked {
       color: #b42318;
+    }
+    [data-word-report] .word-report-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      padding: 0.35rem 0;
+    }
+    [data-word-report] .word-report-item input[type="text"] {
+      font: inherit;
+      font-weight: 400;
+      width: 100%;
+      border: 1px solid #c4c7ca;
+      border-radius: 10px;
+      padding: 0.4rem 0.55rem;
     }
     [data-word-report] .word-report-send-row input {
       flex: 1;
@@ -465,7 +558,7 @@ function ensureReportStyles() {
 
 /**
  * @param {HTMLElement} host
- * @param {{ game: string, language: string, action: string, words: string, name: string, comment: string }} payload
+ * @param {{ game: string, language: string, action: string, name: string, entries: { word: string, comment: string }[] }} payload
  * @param {HTMLButtonElement | null} sendBtn
  * @param {Element | null} errorEl
  */
@@ -588,9 +681,8 @@ export function openMissingWordReport(report) {
       game: report.game,
       language: report.language,
       action: 'missing',
-      words: word,
       name,
-      comment,
+      entries: [{ word, comment }],
     }, sendBtn, errorEl);
   });
   document.addEventListener('keydown', onKey);
@@ -606,7 +698,8 @@ const REPORT_TITLES = {
 /**
  * Shared end-of-game word report. Each game passes its own lists.
  * A list with no words is omitted. When both lists have words, two buttons switch between them.
- * Send reports only the open list. Name starts as anonymous. Comment starts empty.
+ * Send reports only the open list. Each checked word keeps its own comment. A comment may be blank.
+ * Name starts as anonymous.
  * @param {{
  *   game: string,
  *   language: string,
@@ -643,7 +736,6 @@ export function openMarkedWordReport(report) {
         <button type="button" data-report-tab="missing">Missing</button>
       </div>
       <ul class="word-report-list"></ul>
-      ${commentField(active)}
       <p class="word-report-error" data-word-report-error hidden></p>
       <div class="word-report-send-row">
         ${NAME_INPUT}
@@ -665,14 +757,14 @@ export function openMarkedWordReport(report) {
   });
   const title = host.querySelector('#word-report-title');
   const list = host.querySelector('.word-report-list');
-  const commentInput = /** @type {HTMLTextAreaElement | null} */ (host.querySelector('textarea[name="comment"]'));
   const sendBtn = /** @type {HTMLButtonElement | null} */ (host.querySelector('[data-word-report-send]'));
   const errorEl = host.querySelector('[data-word-report-error]');
   const nameInput = /** @type {HTMLInputElement | null} */ (host.querySelector('input[name="name"]'));
+  /** @type {{ questionable: Map<string, string>, missing: Map<string, string> }} */
+  const comments = { questionable: new Map(), missing: new Map() };
   bindNameField(nameInput);
   const paint = () => {
     if (title) title.textContent = REPORT_TITLES[active];
-    if (commentInput) commentInput.placeholder = COMMENT_PROMPT[active] || '';
     host.querySelectorAll('[data-report-tab]').forEach((button) => {
       if (!(button instanceof HTMLButtonElement)) return;
       const on = button.dataset.reportTab === active;
@@ -680,16 +772,22 @@ export function openMarkedWordReport(report) {
       button.hidden = !tabs.includes(/** @type {'questionable' | 'missing'} */ (button.dataset.reportTab));
     });
     const words = lists[active];
+    const prompt = COMMENT_PROMPT[active] || '';
     if (list) {
       list.innerHTML = words.length
-        ? words.map((word) => `
+        ? words.map((word) => {
+          const saved = comments[active].get(word.toLowerCase()) || '';
+          return `
           <li>
-            <label>
-              <input type="checkbox" value="${escapeHtml(word)}" ${checked[active].has(word.toLowerCase()) ? 'checked' : ''} />
-              <span dir="auto">${escapeHtml(word)}</span>
-            </label>
-          </li>
-        `).join('')
+            <div class="word-report-item">
+              <label>
+                <input type="checkbox" value="${escapeHtml(word)}" ${checked[active].has(word.toLowerCase()) ? 'checked' : ''} />
+                <span dir="auto">${escapeHtml(word)}</span>
+              </label>
+              <input type="text" name="comment" maxlength="${MAX_COMMENT}" dir="auto" placeholder="${escapeHtml(prompt)}" aria-label="Comment for ${escapeHtml(word)}" value="${escapeHtml(saved)}" />
+            </div>
+          </li>`;
+        }).join('')
         : '<li>No words in this game.</li>';
     }
     refresh();
@@ -709,37 +807,61 @@ export function openMarkedWordReport(report) {
     });
     if (sendBtn) sendBtn.disabled = !any;
   };
+  const rememberComments = () => {
+    host.querySelectorAll('.word-report-item').forEach((item) => {
+      const box = item.querySelector('input[type="checkbox"]');
+      const note = item.querySelector('input[name="comment"]');
+      if (!(box instanceof HTMLInputElement) || !(note instanceof HTMLInputElement) || !box.value) return;
+      comments[active].set(box.value.toLowerCase(), note.value);
+    });
+  };
   list?.addEventListener('change', refresh);
+  list?.addEventListener('input', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.name !== 'comment') return;
+    const box = target.closest('.word-report-item')?.querySelector('input[type="checkbox"]');
+    if (!(box instanceof HTMLInputElement) || !box.value) return;
+    comments[active].set(box.value.toLowerCase(), target.value);
+  });
   host.querySelector('[data-report-tabs]')?.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement) || !target.dataset.reportTab) return;
     const next = target.dataset.reportTab === 'missing' ? 'missing' : 'questionable';
     if (!tabs.includes(next) || next === active) return;
+    rememberComments();
     active = next;
     paint();
   });
   sendBtn?.addEventListener('click', () => {
-    const picked = [];
-    host.querySelectorAll('.word-report-list input:checked').forEach((box) => {
-      if (box instanceof HTMLInputElement && box.value) picked.push(box.value);
+    /** @type {{ word: string, comment: string }[]} */
+    const entries = [];
+    let commentError = false;
+    host.querySelectorAll('.word-report-item').forEach((item) => {
+      const box = item.querySelector('input[type="checkbox"]');
+      const note = item.querySelector('input[name="comment"]');
+      if (!(box instanceof HTMLInputElement) || !box.checked || !box.value) return;
+      const comment = readComment(note instanceof HTMLInputElement ? note.value : '');
+      if (comment == null) {
+        commentError = true;
+        return;
+      }
+      entries.push({ word: box.value, comment });
     });
-    if (!picked.length) return;
-    const name = nameInput?.value.trim().replace(/\s+/g, ' ') || '';
-    const comment = readComment(commentInput?.value);
-    if (comment == null) {
-      if (errorEl) {
+    if (!entries.length || commentError) {
+      if (commentError && errorEl) {
         errorEl.hidden = false;
         errorEl.textContent = 'Comment is too long';
       }
       return;
     }
+    const name = nameInput?.value.trim().replace(/\s+/g, ' ') || '';
+    if (errorEl) errorEl.hidden = true;
     void postReport(host, {
       game: report.game,
       language: report.language,
       action: active,
-      words: picked.join(', '),
       name,
-      comment,
+      entries,
     }, sendBtn, errorEl);
   });
   document.addEventListener('keydown', onKey);

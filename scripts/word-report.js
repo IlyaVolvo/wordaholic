@@ -1,8 +1,9 @@
 /**
  * Anonymous word reports posted into a Telegram topic as a poll.
  * Missing and Questionable topics come from TELEGRAM_TOPIC_MISSING and TELEGRAM_TOPIC_QUESTIONABLE.
- * Each word is its own poll. The question is that word. The description is language, game, name, client IP, and the comment.
- * A blank comment is written as italic "No message provided".
+ * Each word is its own poll. The question is that word. Under it, the description starts with that
+ * word's comment in italic, then language, game, name, and client IP.
+ * A blank comment is italic "No message provided".
  * Missing votes Add or Leave out. Questionable votes Remove or Keep.
  * Authentication is not required yet; reject here later before sendTelegram.
  */
@@ -12,7 +13,8 @@ const MAX_PER_WINDOW = 8;
 /** @type {Map<string, number[]>} */
 const recent = new Map();
 
-export const WORD_REPORT_MAX_BYTES = 4096;
+/** Room for a name, a game, and up to 40 words each with a 500-character comment. */
+export const WORD_REPORT_MAX_BYTES = 65536;
 
 /** Menus match word-data/<Language>/language.json. */
 const LANGUAGES = {
@@ -82,8 +84,46 @@ function parseWords(raw) {
 }
 
 /**
+ * One word, no spaces or commas. The caller already trimmed it.
+ * @param {string} word
+ */
+function wordOk(word) {
+  return word.length > 0 && word.length <= 64 && WORD_RE.test(word);
+}
+
+/**
+ * Each entry is one word and its own comment. A blank comment stays blank.
+ * An older client may still send `words` plus one comment; that comment is kept on every word.
+ * @param {Record<string, unknown>} body
+ * @returns {{ ok: true, entries: { word: string, comment: string }[] } | { ok: false, error: string }}
+ */
+function parseEntries(body) {
+  if (Array.isArray(body.entries)) {
+    if (!body.entries.length || body.entries.length > MAX_WORDS) {
+      return { ok: false, error: 'Enter one or more words' };
+    }
+    /** @type {{ word: string, comment: string }[]} */
+    const entries = [];
+    for (const item of body.entries) {
+      if (!item || typeof item !== 'object') return { ok: false, error: 'Enter one word on each line' };
+      const word = typeof item.word === 'string' ? item.word.trim() : '';
+      const comment = reportComment(item.comment);
+      if (!wordOk(word)) return { ok: false, error: 'Enter one word on each line' };
+      if (comment == null) return { ok: false, error: 'Comment is too long' };
+      entries.push({ word, comment });
+    }
+    return { ok: true, entries };
+  }
+  const words = typeof body.words === 'string' ? parseWords(body.words) : null;
+  const comment = reportComment(body.comment);
+  if (!words) return { ok: false, error: 'Enter one or more words, separated by spaces or commas' };
+  if (comment == null) return { ok: false, error: 'Comment is too long' };
+  return { ok: true, entries: words.map((word) => ({ word, comment })) };
+}
+
+/**
  * @param {unknown} body
- * @returns {{ ok: true, report: { game: string, gameName: string, language: string, languageName: string, action: string, words: string[], name: string, comment: string } } | { ok: false, error: string }}
+ * @returns {{ ok: true, report: { game: string, gameName: string, language: string, languageName: string, action: string, name: string, entries: { word: string, comment: string }[] } } | { ok: false, error: string }}
  */
 export function parseWordReport(body) {
   if (!body || typeof body !== 'object') return { ok: false, error: 'Invalid report' };
@@ -91,15 +131,13 @@ export function parseWordReport(body) {
   const language = typeof body.language === 'string' ? body.language.trim().toLowerCase() : '';
   const rawAction = typeof body.action === 'string' ? body.action.trim() : '';
   const action = rawAction === 'remove' ? 'questionable' : rawAction;
-  const words = typeof body.words === 'string' ? parseWords(body.words) : null;
   const name = reportName(body.name);
-  const comment = reportComment(body.comment);
+  const entries = parseEntries(body);
   if (!GAMES[game]) return { ok: false, error: 'Choose a game' };
   if (!LANGUAGES[language]) return { ok: false, error: 'Choose a language' };
   if (!ACTIONS.has(action)) return { ok: false, error: 'Choose missing or questionable' };
-  if (!words) return { ok: false, error: 'Enter one or more words, separated by spaces or commas' };
   if (!name) return { ok: false, error: 'Name is too long' };
-  if (comment == null) return { ok: false, error: 'Comment is too long' };
+  if (!entries.ok) return entries;
   return {
     ok: true,
     report: {
@@ -108,9 +146,8 @@ export function parseWordReport(body) {
       language,
       languageName: LANGUAGES[language],
       action,
-      words,
       name,
-      comment,
+      entries: entries.entries,
     },
   };
 }
@@ -148,26 +185,41 @@ function clip(text, max) {
 }
 
 /**
- * One poll the topic can vote on. The question is a single word. The description keeps
- * language, game, name, client IP, and the comment.
- * A blank name is written as anonymous. A blank comment is "No message provided", in italic.
- * @param {{ gameName: string, languageName: string, action: string, words: string[], name: string, comment?: string }} report
+ * How much of the description's first line is the comment. Telegram counts UTF-16 units,
+ * which is what JavaScript string length already is. A trailing ellipsis from clipping stays outside.
+ * @param {string} description
+ * @param {string} commentText
+ */
+function italicCommentLength(description, commentText) {
+  if (!commentText) return 0;
+  if (description.startsWith(commentText)) return commentText.length;
+  const line = description.split('\n')[0];
+  const bare = line.endsWith('…') ? line.slice(0, -1) : line;
+  if (bare && commentText.startsWith(bare)) return bare.length;
+  return 0;
+}
+
+/**
+ * One poll the topic can vote on. The question is a single word.
+ * Under that word, the description leads with the comment in italic, then language, game, name, and client IP.
+ * A blank name is written as anonymous. A blank comment is "No message provided", also in italic.
+ * @param {{ gameName: string, languageName: string, action: string, name: string, word: string, comment?: string }} report
  * @param {string} ip
  * @returns {{ question: string, description: string, options: { text: string }[], entities: { type: string, offset: number, length: number }[] }}
  */
 export function reportPoll(report, ip) {
   const who = report.name && report.name.trim() ? report.name.trim() : 'anonymous';
-  const words = report.words.join(', ');
+  const word = String(report.word || '').trim();
   const about = `${report.languageName}: ${report.gameName}: ${who} (${reportIp(ip)})`;
   const comment = String(report.comment || '').trim();
   const commentText = comment || EMPTY_COMMENT;
-  const question = clip(words, POLL_QUESTION_MAX);
-  const lines = [about, commentText];
-  if (question !== words) lines.push(words);
+  const question = clip(word, POLL_QUESTION_MAX);
+  const lines = [commentText, about];
+  if (question !== word) lines.push(word);
   const description = clip(lines.join('\n'), POLL_DESCRIPTION_MAX);
-  const commentAt = about.length + 1;
-  const entities = !comment && description.startsWith(`${about}\n${EMPTY_COMMENT}`)
-    ? [{ type: 'italic', offset: commentAt, length: EMPTY_COMMENT.length }]
+  const italicLength = italicCommentLength(description, commentText);
+  const entities = italicLength > 0
+    ? [{ type: 'italic', offset: 0, length: italicLength }]
     : [];
   const options = report.action === 'missing'
     ? [{ text: 'Add' }, { text: 'Leave out' }]
@@ -176,12 +228,16 @@ export function reportPoll(report, ip) {
 }
 
 /**
- * One voting poll per word. A report of several words is several polls.
- * @param {{ gameName: string, languageName: string, action: string, words: string[], name: string, comment?: string }} report
+ * One voting poll per word. The comment on a poll belongs only to that word.
+ * @param {{ gameName: string, languageName: string, action: string, name: string, entries: { word: string, comment?: string }[] }} report
  * @param {string} ip
  */
 export function reportPolls(report, ip) {
-  return report.words.map((word) => reportPoll({ ...report, words: [word] }, ip));
+  return report.entries.map((entry) => reportPoll({
+    ...report,
+    word: entry.word,
+    comment: entry.comment,
+  }, ip));
 }
 
 /**
@@ -235,7 +291,8 @@ async function sendTelegram(token, chatId, threadId, poll) {
     payload = null;
   }
   if (!res.ok || !payload || payload.ok !== true) {
-    console.error('word report telegram status', res.status);
+    const detail = payload && typeof payload.description === 'string' ? payload.description : '';
+    console.error('word report telegram status', res.status, detail);
     return false;
   }
   return true;

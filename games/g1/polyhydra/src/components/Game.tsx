@@ -11,7 +11,6 @@ import {
   isWinningGuessForLanguage,
   loadDictionary,
   loadKeyboard,
-  loadLoseMessage,
   loadWinMessage,
   maxGuessesForBoardCount,
   normalizeForLanguage,
@@ -177,10 +176,8 @@ function windowStartForBoards(
 
 const CELL_NATURAL = 60;
 const CELL_GAP = 8;
-/** Sticky board label + slack so "fits" means no scroll. */
-const BOARD_LABEL_HEIGHT = 40;
-/** Summary ↓ control with margins (not scaled with cells). */
-const SUMMARY_MODE_CONTROL_HEIGHT = 56;
+/** Dotted rule between the summary areas (not scaled with cells). */
+const SUMMARY_RULE_HEIGHT = 20;
 /**
  * Screens at least this tall must always be playable (scale as needed).
  * Shorter screens may still play if they fit at MIN_BOARD_SCALE.
@@ -199,16 +196,15 @@ function gridPixelHeight(scale: number, rows: number): number {
 }
 
 function fullBoardPixelHeight(scale: number, rows: number): number {
-  return BOARD_LABEL_HEIGHT + gridPixelHeight(scale, rows);
+  return gridPixelHeight(scale, rows);
 }
 
 function summaryBoardPixelHeight(scale: number, wordLength: number, showEntry: boolean): number {
   const known = summaryKnownRows(wordLength);
   const entryExtra = showEntry ? CELL_GAP * scale + gridPixelHeight(scale, 1) : 0;
   return (
-    BOARD_LABEL_HEIGHT +
     gridPixelHeight(scale, known) +
-    SUMMARY_MODE_CONTROL_HEIGHT +
+    SUMMARY_RULE_HEIGHT +
     gridPixelHeight(scale, 1) +
     entryExtra
   );
@@ -331,8 +327,10 @@ export const Game: React.FC<GameProps> = ({
   const [keyboardRtl, setKeyboardRtl] = useState(false);
   const [winMessage, setWinMessage] = useState('Well done!');
   const [winMessageBase, setWinMessageBase] = useState('Well done!');
-  const [loseMessage, setLoseMessage] = useState('Out of guesses.');
+  const loseMessage = 'Out of guesses.';
   const [endFlash, setEndFlash] = useState(false);
+  const [endNotice, setEndNotice] = useState(false);
+  const dismissedEnd = useRef('');
   const allowEndFxRef = useRef(false);
   const completedAtRef = useRef<string | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
@@ -408,6 +406,22 @@ export const Game: React.FC<GameProps> = ({
     const t = window.setTimeout(() => setEndFlash(false), 2300);
     return () => window.clearTimeout(t);
   }, [isComplete, loading]);
+
+  const endNoticeKey = `${selectedPlayDate}|${language}|${wordLength}|${boardCount}|${isWon ? 'won' : 'lost'}`;
+  useEffect(() => {
+    if (!isComplete) {
+      dismissedEnd.current = '';
+      setEndNotice(false);
+      return;
+    }
+    if (loading || dismissedEnd.current === endNoticeKey) return;
+    setEndNotice(true);
+  }, [endNoticeKey, isComplete, loading]);
+
+  const closeEndNotice = () => {
+    dismissedEnd.current = endNoticeKey;
+    setEndNotice(false);
+  };
 
   const persist = useCallback(
     async (next: {
@@ -562,13 +576,6 @@ export const Game: React.FC<GameProps> = ({
           if (progress.playFrozen) {
             if (progress.won) {
               setWinMessage(formatWinAnnounce(win, progress.used, boardCount));
-            } else {
-              setLoseMessage(
-                await loadLoseMessage(
-                  language,
-                  remainingTargets(targets, rows, language).join(', ')
-                )
-              );
             }
           }
         } else {
@@ -966,11 +973,6 @@ export const Game: React.FC<GameProps> = ({
     if (progress.playFrozen && progress.won) {
       setWinMessage(formatWinAnnounce(winMessageBase, progress.used, boardCount));
     }
-    if (progress.playFrozen && !progress.won) {
-      void loadLoseMessage(language, remainingTargets(targets, nextGuesses, language).join(', ')).then(
-        setLoseMessage
-      );
-    }
     if (isDailyStart) {
       reportStats({ games: { polyhydra: { [`${language},${wordLength},${boardCount}`]: 1 } } });
     }
@@ -1008,6 +1010,13 @@ export const Game: React.FC<GameProps> = ({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (endNotice) {
+        if (e.key === 'Escape') {
+          dismissedEnd.current = endNoticeKey;
+          setEndNotice(false);
+        }
+        return;
+      }
       if (view !== 'game' || showCalendar || loading) return;
       const target = e.target as HTMLElement | null;
       const inField =
@@ -1058,6 +1067,8 @@ export const Game: React.FC<GameProps> = ({
     view,
     showCalendar,
     loading,
+    endNotice,
+    endNoticeKey,
     handleEnter,
     handleBackspace,
     handleKeyPress,
@@ -1283,7 +1294,7 @@ export const Game: React.FC<GameProps> = ({
                 </button>
               )}
               {onViewChange && (
-                <span className="header-icon-with-tooltip">
+                <span className="header-icon-with-tooltip" data-header-chrome="stat">
                   <span className="header-icon-tooltip">Statistics</span>
                   <button
                     type="button"
@@ -1301,42 +1312,14 @@ export const Game: React.FC<GameProps> = ({
               )}
             </div>
             <div className="header-more" data-header-chrome="more">
-              <button type="button" className="header-icon-button" title="Game menu" aria-label="Game menu" aria-haspopup="menu" aria-expanded="false">
+              <button type="button" className="header-icon-button" title="Statistics" aria-label="Statistics" aria-haspopup="menu" aria-expanded="false">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <circle cx="12" cy="5" r="2"></circle>
                   <circle cx="12" cy="12" r="2"></circle>
                   <circle cx="12" cy="19" r="2"></circle>
                 </svg>
               </button>
-              <ul className="header-more-menu hidden" role="menu" aria-label="Game menu">
-                <li role="none">
-                  {isComplete ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => openMarkedWordReport({
-                        game: 'polyhydra',
-                        language,
-                        questionable: questionableWords(
-                          boardGuesses.flat(),
-                          !isWon,
-                          remainingTargets(targets, boardGuesses, language),
-                        ),
-                      })}
-                    >
-                      <img src="/brand/word-report.png" alt="" width={18} height={18} />
-                      <span>Report</span>
-                    </button>
-                  ) : (
-                    <button type="button" role="menuitem" onClick={() => openHelp(helpTopic)}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                      </svg>
-                      <span>How to play</span>
-                    </button>
-                  )}
-                </li>
+              <ul className="header-more-menu hidden" role="menu" aria-label="Statistics">
                 {onViewChange ? (
                   <li role="none">
                     <button type="button" role="menuitem" onClick={() => onViewChange('statistics')}>
@@ -1353,27 +1336,18 @@ export const Game: React.FC<GameProps> = ({
             </div>
           </div>
           <div
-            data-header-fit
             className={`hydra-attempts extra-${attemptsTone(progress.burned, doomed, isComplete, isWon)}${
-              isComplete ? (isWon ? ' is-won' : ' is-lost') : doomed ? ' is-lost' : ''
-            }${isComplete ? ' is-message' : ''}`}
+              doomed && !isComplete ? ' is-lost' : ''
+            }`}
             title={
-              isComplete
-                ? isWon
-                  ? winMessage
-                  : loseMessage
-                : doomed
-                  ? 'Lost — more words left than attempts. You can still play.'
-                  : 'Words left to guess, attempts left'
+              doomed && !isComplete
+                ? 'Lost — more words left than attempts. You can still play.'
+                : 'Words left to guess, attempts left'
             }
             aria-label={
-              isComplete
-                ? isWon
-                  ? winMessage
-                  : loseMessage
-                : doomed
-                  ? `Lost. ${wordsLeft} words left, ${attemptsLeft} attempts left`
-                  : `${wordsLeft} words left to guess, ${attemptsLeft} attempts left`
+              doomed && !isComplete
+                ? `Lost. ${wordsLeft} words left, ${attemptsLeft} attempts left`
+                : `${wordsLeft} words left to guess, ${attemptsLeft} attempts left`
             }
           >
             {!isComplete ? (
@@ -1383,23 +1357,15 @@ export const Game: React.FC<GameProps> = ({
                   : 'Words left to guess, attempts left'}
               </span>
             ) : null}
-            {isComplete ? (
-              <span className="hydra-attempts-scroll" tabIndex={0}>
-                {isWon ? winMessage : loseMessage}
-              </span>
-            ) : (
-              <>
-                <span className="hydra-attempts-stat">
-                  <span className="hydra-attempts-label">Words</span>
-                  <span className="hydra-attempts-num">{wordsLeft}</span>
-                </span>
-                <span className="hydra-attempts-sep" aria-hidden="true" />
-                <span className="hydra-attempts-stat">
-                  <span className="hydra-attempts-label">Attempts</span>
-                  <span className="hydra-attempts-num">{attemptsLeft}</span>
-                </span>
-              </>
-            )}
+            <span className="hydra-attempts-stat">
+              <span className="hydra-attempts-num">{wordsLeft}</span>
+              <span className="hydra-attempts-label">Words</span>
+            </span>
+            <span className="hydra-attempts-sep" aria-hidden="true" />
+            <span className="hydra-attempts-stat">
+              <span className="hydra-attempts-num">{attemptsLeft}</span>
+              <span className="hydra-attempts-label">Attempts</span>
+            </span>
           </div>
           <div className="game-header-side game-header-right" data-header-fit>
             <Settings
@@ -1423,35 +1389,16 @@ export const Game: React.FC<GameProps> = ({
           onSelect={scrollToBoard}
           inView={visibleIndices}
           revealed={isComplete}
-          showSummarySwitch={
-            phone &&
-            boardMode === 'full' &&
-            !isComplete &&
-            visibleIndices[0] != null &&
-            (!boardViews[visibleIndices[0]]?.solved || reviewIndex === visibleIndices[0])
-          }
-          onShowSummary={() => {
-            setReviewIndex(null);
-            selectBoardMode('summary', true);
-          }}
         />
       </div>
       <div className={`game-play-area hydra-boards${isComplete ? ' game-play-area--complete' : ''}`}>
-        <button
-          type="button"
-          className="hydra-nav-arrow hydra-nav-arrow--left"
-          aria-label="Previous board"
-          disabled={viewStart <= 0}
-          onClick={() => shiftWindow(-1)}
-        >
-          ‹
-        </button>
         <div
           className="hydra-boards-viewport"
           ref={boardsViewportRef}
           style={{
             ['--hydra-board-w' as string]: `${boardNaturalWidth * boardScale}px`,
             ['--hydra-board-scale' as string]: String(boardScale),
+            ['--hydra-known-rows' as string]: String(summaryKnownRows(wordLength)),
           }}
           onPointerDown={(e) => {
             const target = e.target as HTMLElement | null;
@@ -1484,6 +1431,44 @@ export const Game: React.FC<GameProps> = ({
             swipeRef.current = null;
           }}
         >
+          {viewStart > 0 ? (
+            <button
+              type="button"
+              className="hydra-page-arrow hydra-page-arrow--left"
+              aria-label="Previous board"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => shiftWindow(-1)}
+            >
+              ‹
+            </button>
+          ) : null}
+          {viewStart < maxWindowStart ? (
+            <button
+              type="button"
+              className="hydra-page-arrow hydra-page-arrow--right"
+              aria-label="Next board"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => shiftWindow(1)}
+            >
+              ›
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="hydra-mode-switch"
+            aria-label={boardMode === 'summary' ? 'Show full board' : 'Show summary'}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              if (boardMode === 'summary') {
+                selectBoardMode('full', true);
+                return;
+              }
+              setReviewIndex(null);
+              selectBoardMode('summary', true);
+            }}
+          >
+            {boardMode === 'summary' ? '↓' : '↑'}
+          </button>
           <div
             className={`hydra-board-entries${boardMode === 'full' ? ' is-full-mode' : ''}${
               departing ? ' is-departing' : ''
@@ -1508,32 +1493,6 @@ export const Game: React.FC<GameProps> = ({
                     setExiting((ids) => ids.filter((id) => id !== i));
                   }}
                 >
-                  {phone ? null : (
-                    <div
-                      className={`hydra-board-label${
-                        board.solved ? ' guessed' : isComplete ? ' missed' : ''
-                      }`}
-                    >
-                      {boardMode === 'full' ? (
-                        <button
-                          type="button"
-                          className="hydra-board-mode hydra-board-mode--up"
-                          aria-label="Show summary"
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={() => selectBoardMode('summary', true)}
-                        >
-                          ↑
-                        </button>
-                      ) : (
-                        <span className="hydra-board-mode hydra-board-mode--spacer" aria-hidden="true" />
-                      )}
-                      <span className="hydra-board-label-text">
-                        {isComplete ? board.target.toUpperCase() : i + 1}
-                        {board.solved ? ` ${board.words.length}` : ''}
-                      </span>
-                      <span className="hydra-board-mode hydra-board-mode--spacer" aria-hidden="true" />
-                    </div>
-                  )}
                   {boardMode === 'summary' ? (
                     <SummaryBoard
                       guesses={board.guesses}
@@ -1545,7 +1504,6 @@ export const Game: React.FC<GameProps> = ({
                       rtl={keyboardRtl}
                       frozen={(board.solved || isComplete) && !leaving}
                       holdGuess={leaving && board.solved}
-                      onExpand={() => selectBoardMode('full', true)}
                       onReportMissing={
                         invalidRow && !board.solved && visibleIndices.find((index) => !boardViews[index]?.solved) === i
                           ? () => openMissingWordReport({
@@ -1562,7 +1520,7 @@ export const Game: React.FC<GameProps> = ({
                       currentGuess={board.solved ? '' : currentGuess}
                       wordLength={wordLength}
                       maxGuesses={maxGuesses}
-                      targetWord={isComplete && !board.solved ? board.target : undefined}
+                      targetWord={undefined}
                       isComplete={isComplete || board.solved}
                       isWon={board.solved}
                       invalidRow={invalidRow && !board.solved}
@@ -1585,15 +1543,6 @@ export const Game: React.FC<GameProps> = ({
             })}
           </div>
         </div>
-        <button
-          type="button"
-          className="hydra-nav-arrow hydra-nav-arrow--right"
-          aria-label="Next board"
-          disabled={viewStart >= maxWindowStart}
-          onClick={() => shiftWindow(1)}
-        >
-          ›
-        </button>
       </div>
       <div className="hydra-dock">
         <Keyboard
@@ -1605,6 +1554,44 @@ export const Game: React.FC<GameProps> = ({
           colorMode="used-unused"
         />
       </div>
+      {endNotice ? (
+        <div className="game-modal-overlay hydra-end-overlay" role="presentation">
+          <div
+            className="game-modal-card hydra-end-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hydra-end-title"
+          >
+            <button
+              type="button"
+              className="game-modal-close hydra-end-close"
+              onClick={closeEndNotice}
+              aria-label="Close"
+              autoFocus
+            >
+              ×
+            </button>
+            <p id="hydra-end-title" className={`hydra-end-message${isWon ? ' is-won' : ' is-lost'}`}>
+              {isWon ? winMessage : loseMessage}
+            </p>
+            {!isWon ? (
+              <ul className="hydra-end-words">
+                {targets.map((word, i) => {
+                  const guesses = boardGuesses[i] || [];
+                  const last = guesses[guesses.length - 1];
+                  if (last && isWinningGuessForLanguage(last, word, language)) return null;
+                  return (
+                    <li key={i}>
+                      <span className="hydra-end-board">{i + 1}</span>
+                      <span>{word.toUpperCase()}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {showCalendar && (
         <div className="game-modal-overlay calendar-popup-overlay" onClick={() => setShowCalendar(false)} role="presentation">
           <div

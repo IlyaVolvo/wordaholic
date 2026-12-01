@@ -25,6 +25,7 @@ import { openHelp } from '../../../app/help/dialog.js';
 import helpTopic from './help/topic.js';
 import { mountPortraitGate } from '../../../app/play/portrait-gate.js';
 import { mountHeaderChrome } from '../../../app/play/header-chrome.js';
+import { defineGameConfig } from '../../../app/play/game-config.js';
 import { reportStats } from '../../../app/stats/report.js';
 import {
   calendarMonthForSelection,
@@ -1652,13 +1653,21 @@ async function init() {
   const headerBar = $('#header');
   const phoneHeader = window.matchMedia('(max-width: 720px)');
   const syncHeaderMin = () => {
-    if (phoneHeader.matches) headerBar?.setAttribute('data-def-min', 'other');
+    if (phoneHeader.matches) headerBar?.setAttribute('data-def-min', 'date');
     else headerBar?.removeAttribute('data-def-min');
   };
   syncHeaderMin();
   phoneHeader.addEventListener('change', () => {
     syncHeaderMin();
     window.dispatchEvent(new Event('resize'));
+  });
+  defineGameConfig(headerBar, {
+    date: document.getElementById('btn-calendar'),
+    language: document.getElementById('language-dropdown'),
+    parameters: [
+      { name: 'Difficulty', value: document.getElementById('difficulty') },
+      { name: 'Vocabulary', value: document.getElementById('level-select') },
+    ],
   });
   mountHeaderChrome(headerBar);
   $('#header-more-menu')?.addEventListener('click', (e) => {

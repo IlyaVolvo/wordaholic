@@ -304,14 +304,6 @@ function trySpawn(sim: Sim) {
   touch(sim);
 }
 
-function beginDecide(sim: Sim, offer: Match[]) {
-  sim.offer = offer;
-  sim.phase = 'decide';
-  sim.choice = 'use';
-  sim.decideMsLeft = PARAMS.N * 1000;
-  sim.fallAccum = 0;
-}
-
 function resolve(sim: Sim) {
   if (sim.falling.some((f) => f.kind === 'settle')) {
     sim.phase = 'settle';
@@ -320,8 +312,9 @@ function resolve(sim: Sim) {
   retainMissingColor(sim);
   const offer = scanOffer(sim);
   if (offer.length) {
-    beginDecide(sim, offer);
-    touch(sim);
+    sim.offer = offer;
+    sim.choice = 'use';
+    commitClear(sim);
     return;
   }
   sim.offer = [];
@@ -347,49 +340,14 @@ function commitClear(sim: Sim) {
     return;
   }
 
-  // If there's only one word, clear it immediately (backward compatibility)
-  if (sim.offer.length === 1) {
-    const doomed = new Set<string>();
-    for (const m of sim.offer) {
-      sim.words.push(takenWord(m));
-      for (const cell of m.cells) doomed.add(`${cell.r},${cell.c}`);
-    }
-    const fade = new Set<string>();
-    for (const key of doomed) {
-      const [r, c] = key.split(',').map((n) => Number(n));
-      if (!sim.bonus[r]?.[c]?.missing) continue;
-      const run = markedMissingRun(sim.grid, (row, col) => Boolean(sim.bonus[row]?.[col]?.missing), r, c, sim.rtl, sim);
-      if (!run) continue;
-      for (const cell of run.cells) fade.add(`${cell.r},${cell.c}`);
-    }
-    sim.score += offerPoints(sim);
-    for (const key of doomed) {
-      const [r, c] = key.split(',').map((n) => Number(n));
-      if (sim.grid[r]?.[c]) {
-        eraseCell(sim, r, c);
-        bump(sim, r, c);
-      }
-    }
-    for (const key of fade) {
-      if (doomed.has(key)) continue;
-      const [r, c] = key.split(',').map((n) => Number(n));
-      const bonus = sim.bonus[r]?.[c];
-      if (bonus) delete bonus.missing;
-    }
-    sim.offer = [];
-    if (sim.held && !sim.grid[sim.held.row]?.[sim.held.col]) sim.held = null;
-    if (!beginSettle(sim)) resolve(sim);
-    touch(sim);
-    return;
-  }
-
-  // Multiple words: start sequential flush
+  // Every formed word, one or many, stays on the board and turns yellow, then clears.
   sim.flushQueue = sim.offer.slice();
   sim.flushCells = new Set();
+  for (const match of sim.flushQueue) sim.words.push(takenWord(match));
   sim.score += offerPoints(sim);
   sim.offer = [];
   sim.phase = 'flush';
-  sim.flushMsLeft = PARAMS.N * 300; // 300ms per word flush
+  sim.flushMsLeft = PARAMS.N * 300;
   touch(sim);
 }
 
@@ -429,10 +387,8 @@ function stepFlush(sim: Sim, dtMs: number) {
   sim.flushMsLeft -= dtMs;
   
   if (sim.flushMsLeft <= 0 && sim.flushQueue.length > 0) {
-    // Flush the next word in the queue
     const match = sim.flushQueue.shift()!;
-    sim.words.push(takenWord(match));
-    
+
     // Collect all cells from this word to the total flush set
     for (const cell of match.cells) {
       sim.flushCells.add(`${cell.r},${cell.c}`);
@@ -555,8 +511,8 @@ export function start(sim: Sim) {
 export function tick(sim: Sim, dtMs: number, opts?: { maxSteps?: number }) {
   if (sim.paused || sim.phase === 'over' || sim.phase === 'ready') return;
   if (sim.phase === 'decide') {
-    sim.decideMsLeft -= dtMs;
-    if (sim.decideMsLeft <= 0) confirmChoice(sim, false);
+    sim.choice = 'use';
+    confirmChoice(sim, false);
     return;
   }
   if (sim.phase === 'flush') {
@@ -694,7 +650,12 @@ function shiftHeld(sim: Sim, dir: -1 | 1): boolean {
   releaseFloating(sim);
   retainMissingColor(sim);
   const offer = scanOffer(sim);
-  if (offer.length) beginDecide(sim, offer);
+  if (offer.length) {
+    sim.offer = offer;
+    sim.choice = 'use';
+    commitClear(sim);
+    return true;
+  }
   touch(sim);
   return true;
 }
