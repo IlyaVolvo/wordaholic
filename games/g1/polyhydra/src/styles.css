@@ -3533,14 +3533,24 @@ a.header-brand-home:focus-visible {
     padding-bottom: 0.35rem;
   }
 
-  .hydra-container .hydra-attempts {
+  .hydra-container .hydra-score {
     grid-column: 5;
     grid-row: 1;
     flex: 0 0 auto;
     justify-self: center;
     align-self: start;
+    gap: 6px;
+  }
+
+  .hydra-container .hydra-attempts {
+    flex: 0 0 auto;
     font-size: 0.78rem;
     letter-spacing: 0.02em;
+  }
+
+  .hydra-container .hydra-resign {
+    width: 30px;
+    height: 30px;
   }
 
   .hydra-container .hydra-attempts-stat {
@@ -4770,6 +4780,43 @@ a.header-brand-home:focus-visible {
   white-space: nowrap;
 }
 
+.hydra-container .hydra-score {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hydra-container .hydra-score .hydra-attempts {
+  flex: 0 0 auto;
+}
+
+.hydra-container .hydra-resign {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c62828;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.hydra-container button.hydra-resign:hover,
+.hydra-container button.hydra-resign:focus-visible {
+  color: #8e1c1c;
+}
+
+.hydra-container span.hydra-resign {
+  cursor: default;
+}
+
 .hydra-container .hydra-attempts {
   flex: 1 1 auto;
   align-items: flex-start;
@@ -4786,6 +4833,19 @@ a.header-brand-home:focus-visible {
 }
 
 @media (max-width: 720px) {
+  .hydra-container .hydra-score {
+    gap: 6px;
+  }
+
+  .hydra-container .hydra-score .hydra-attempts {
+    gap: 8px;
+  }
+
+  .hydra-container .hydra-resign {
+    width: 30px;
+    height: 30px;
+  }
+
   .hydra-container .hydra-attempts-label {
     position: static;
     transform: none;
