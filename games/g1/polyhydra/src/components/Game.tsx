@@ -451,6 +451,7 @@ export const Game: React.FC<GameProps> = ({
         invalid_pending: next.invalidPending ? 1 : 0,
         is_complete: historyComplete ? 1 : 0,
         is_won: historyWon ? 1 : 0,
+        resigned: !historyWon && next.isComplete && !progress.playFrozen ? 1 : 0,
         updated_at: now,
         completed_at: completedAt,
       });
@@ -466,6 +467,7 @@ export const Game: React.FC<GameProps> = ({
           invalid_pending: next.invalidPending ? 1 : 0,
           is_complete: historyComplete ? 1 : 0,
           is_won: historyWon ? 1 : 0,
+          resigned: !historyWon && next.isComplete && !progress.playFrozen ? 1 : 0,
           updated_at: now,
           completed_at: completedAt,
         };
@@ -486,7 +488,9 @@ export const Game: React.FC<GameProps> = ({
     setCurrentGuess(stored.current_guess || '');
     setInvalidPending(stored.invalid_pending === 1);
     const frozen =
-      stored.is_won === 1 || usedGuessCount(rows) >= hydraMaxGuesses(stored.board_count);
+      stored.is_won === 1 ||
+      stored.resigned === 1 ||
+      usedGuessCount(rows) >= hydraMaxGuesses(stored.board_count);
     setIsComplete(frozen);
     setIsWon(stored.is_won === 1);
     completedAtRef.current = stored.completed_at || (stored.is_complete === 1 ? stored.updated_at : null);
@@ -864,6 +868,11 @@ export const Game: React.FC<GameProps> = ({
     },
     [persist, targets, selectedPlayDate]
   );
+
+  const resign = useCallback(() => {
+    if (isComplete || !doomed || progress.playFrozen) return;
+    commitState(boardGuesses, '', false, true, false);
+  }, [isComplete, doomed, progress.playFrozen, commitState, boardGuesses]);
 
   const handleKeyPress = useCallback(
     (key: string) => {
@@ -1333,6 +1342,7 @@ export const Game: React.FC<GameProps> = ({
               </ul>
             </div>
           </div>
+          <div className="hydra-score">
           <div
             className={`hydra-attempts extra-${attemptsTone(progress.burned, doomed, isComplete, isWon)}${
               doomed && !isComplete ? ' is-lost' : ''
@@ -1364,6 +1374,22 @@ export const Game: React.FC<GameProps> = ({
               <span className="hydra-attempts-num">{attemptsLeft}</span>
               <span className="hydra-attempts-label">Attempts</span>
             </span>
+          </div>
+          {doomed && !progress.playFrozen ? (
+            isComplete ? (
+              <span className="hydra-resign" title="Resigned" aria-label="Resigned">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </span>
+            ) : (
+              <button type="button" className="hydra-resign" title="Resign" aria-label="Resign" onClick={resign}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            )
+          ) : null}
           </div>
           <div className="game-header-side game-header-right" data-header-fit>
             <Settings
@@ -1570,7 +1596,7 @@ export const Game: React.FC<GameProps> = ({
               ×
             </button>
             <p id="hydra-end-title" className={`hydra-end-message${isWon ? ' is-won' : ' is-lost'}`}>
-              {isWon ? winMessage : loseMessage}
+              {isWon ? winMessage : isComplete && doomed && !progress.playFrozen ? 'Resigned.' : loseMessage}
             </p>
             {!isWon ? (
               <ul className="hydra-end-words">

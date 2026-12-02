@@ -18,6 +18,8 @@ export type StoredHydra = {
   invalid_pending: number;
   is_complete: number;
   is_won: number;
+  /** Ended by resign while attempts remained. Distinct from a doomed game that is still playable. */
+  resigned?: number;
   updated_at: string;
   completed_at: string | null;
 };
@@ -180,6 +182,7 @@ function fromRecord(row: Record<string, unknown>): StoredHydra | null {
     invalid_pending: Number(row.invalid_pending) || 0,
     is_complete: Number(row.is_complete) || 0,
     is_won: Number(row.is_won) || 0,
+    resigned: Number(row.resigned) === 1 ? 1 : 0,
     updated_at: String(row.updated_at || new Date().toISOString()),
     completed_at: row.completed_at ? String(row.completed_at) : null,
   };
