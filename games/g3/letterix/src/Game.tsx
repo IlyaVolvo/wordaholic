@@ -117,7 +117,7 @@ export const Game: React.FC<{
   const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => calendarMonthForSelection(localCalendarDate()));
   const [showStats, setShowStats] = useState(false);
-  const [openMenu, setOpenMenu] = useState<'language' | 'width' | 'height' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'language' | 'width' | 'height' | 'language-menu' | 'width-menu' | 'height-menu' | 'language-sheet' | 'width-sheet' | 'height-sheet' | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
   const stickySpeedRef = useRef(0);
   const dragRef = useRef<{
@@ -185,6 +185,12 @@ export const Game: React.FC<{
         setSpeedPref(remembered);
       } else if (sim.phase !== 'over') setSpeedPref(sim.speedPct);
       else setSpeedPref(remembered);
+      const finishedScore = storedScore(record);
+      if (finishedScore != null && sim.phase === 'ready') {
+        sim.phase = 'over';
+        sim.score = finishedScore;
+        sim.words = storedWords(record);
+      }
       const slot = slotRef.current;
       if (slot && slot.clientWidth > 8 && slot.clientHeight > 8) {
         setCellSize(sim, fitCell(slot.clientWidth, slot.clientHeight, sim.W, sim.H));
