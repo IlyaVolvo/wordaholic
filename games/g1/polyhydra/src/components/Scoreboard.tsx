@@ -5,6 +5,8 @@ export type ScoreboardCell = {
   greens: number;
   yellows: number;
   answer?: string;
+  /** Winning guess, shown in place of the solved check. */
+  word?: string;
   solvedAt?: number;
 };
 
@@ -102,8 +104,9 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
           return groups.map((row, rowIndex) => (
             <div className="hydra-scoreboard-row" key={rowIndex}>
               {row.map(({ cell, i }) => {
-                const showCheck = cell.solved;
-                const showNm = !phone && !showCheck;
+                const guessedWord = cell.solved ? (cell.word || '').trim() : '';
+                const showWord = guessedWord.length > 0;
+                const showNm = !phone && !showWord;
                 const marker = (
                   cell.solved
                     ? { background: 'var(--correct)', color: '#fff' }
@@ -119,18 +122,18 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                       cell.solved ? ' guessed' : ''
                     }${revealed && !cell.solved ? ' missed' : ''}${phone ? ' is-circle' : ''}`}
                     aria-label={`Board ${i + 1}${
-                      showCheck ? ', solved' : revealed ? ', missed' : `, ${cell.greens} green, ${cell.yellows} yellow`
+                      showWord
+                        ? `, solved, ${guessedWord.toLocaleUpperCase()}`
+                        : revealed
+                          ? ', missed'
+                          : `, ${cell.greens} green, ${cell.yellows} yellow`
                     }`}
                     onClick={() => onSelect(i)}
                   >
                     <span className="hydra-scoreboard-top">
                       <span className="hydra-scoreboard-mark" style={marker}>
-                        {showCheck ? (
-                          <span className="hydra-scoreboard-check" aria-hidden="true">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          </span>
+                        {showWord ? (
+                          <span className="hydra-scoreboard-guess">{guessedWord}</span>
                         ) : (
                           <span className="hydra-scoreboard-id">{i + 1}</span>
                         )}

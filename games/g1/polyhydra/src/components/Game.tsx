@@ -784,11 +784,13 @@ export const Game: React.FC<GameProps> = ({
     () =>
       boardViews.map((board) => {
         const tally = boardKnowledgeTally(board.guesses, wordLength, board.target, language);
+        const guessedWord = board.words[board.words.length - 1] || board.target;
         return {
           solved: board.solved,
           greens: tally.greens,
           yellows: tally.yellows,
           answer: board.target,
+          word: board.solved ? guessedWord : undefined,
           solvedAt: board.solved ? board.words.length : undefined,
         };
       }),
