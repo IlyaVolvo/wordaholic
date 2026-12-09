@@ -118,7 +118,7 @@ export const Game: React.FC<{
   const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => calendarMonthForSelection(localCalendarDate()));
   const [showStats, setShowStats] = useState(false);
-  const [openMenu, setOpenMenu] = useState<'language' | 'width' | 'height' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'language' | 'width' | 'height' | 'language-menu' | 'width-menu' | 'height-menu' | 'language-sheet' | 'width-sheet' | 'height-sheet' | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
   const stickySpeedRef = useRef(0);
   const dragRef = useRef<{
@@ -186,6 +186,12 @@ export const Game: React.FC<{
         setSpeedPref(remembered);
       } else if (sim.phase !== 'over') setSpeedPref(sim.speedPct);
       else setSpeedPref(remembered);
+      const finishedScore = storedScore(record);
+      if (finishedScore != null && sim.phase === 'ready') {
+        sim.phase = 'over';
+        sim.score = finishedScore;
+        sim.words = storedWords(record);
+      }
       const slot = slotRef.current;
       if (slot && slot.clientWidth > 8 && slot.clientHeight > 8) {
         setCellSize(sim, fitCell(slot.clientWidth, slot.clientHeight, sim.W, sim.H));
@@ -760,6 +766,7 @@ export const Game: React.FC<{
   const speedShown = Math.round(hud?.phase === 'over' ? speedPref : hud?.speedPct ?? speedPref);
   const speedLabel = speedShown > 0 ? `Speed +${speedShown}%` : 'Speed Normal';
   const isToday = !date || date === localCalendarDate();
+  const endWords = storedWords(scores);
 
   return (
     <div className="letterix" data-phase={hud?.phase || 'ready'}>
@@ -1221,10 +1228,16 @@ export const Game: React.FC<{
               <span>Game over</span>
               <strong>{hud.score}</strong>
             </div>
-            {storedWords(scores).length > 0 && (
-              <ol className="letterix-end-words">
-                {storedWords(scores).map((word, index) => (
-                  <li key={`${index}-${word}`}>{word}</li>
+            {endWords.length > 0 && (
+              <ol
+                className="letterix-end-words"
+                style={{ ['--end-digits' as string]: String(endWords.length).length }}
+              >
+                {endWords.map((word, index) => (
+                  <li key={`${index}-${word}`}>
+                    <span className="letterix-end-index" aria-hidden="true">{index + 1}.</span>
+                    <span className="letterix-end-word">{word}</span>
+                  </li>
                 ))}
               </ol>
             )}

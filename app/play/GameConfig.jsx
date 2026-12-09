@@ -3,6 +3,13 @@ import { gameConfigEntries } from './game-config.js';
 /**
  * Shared configuration list. Menu order follows the header from the right.
  * Names are on the left, values on the right.
+ * @param {{
+ *   date?: import('react').ReactNode,
+ *   language?: import('react').ReactNode,
+ *   parameters?: { name: string, value: import('react').ReactNode }[],
+ *   menu?: boolean,
+ *   className?: string,
+ * }} props
  */
 export function GameConfig({ date = null, language = null, parameters = [], menu = false, className = '' }) {
   const entries = gameConfigEntries({ date, language, parameters });

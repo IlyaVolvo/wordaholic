@@ -510,7 +510,7 @@ a.header-brand-home {
 .letterix-end-handle:active { cursor: grabbing; }
 .letterix-end-words {
   margin: 10px 0 0;
-  padding: 0 4px 0 1.25rem;
+  padding: 0 4px;
   overflow: auto;
   min-height: 0;
   max-height: 240px;
@@ -518,7 +518,16 @@ a.header-brand-home {
   font-weight: 600;
   line-height: 1.35;
   text-align: start;
-  list-style: decimal;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.letterix-end-words li {
+  display: grid;
+  grid-template-columns: calc(var(--end-digits, 1) * 1ch + 1ch) minmax(0, 1fr);
+  column-gap: 0.35em;
+}
+.letterix-end-index {
+  text-align: end;
 }
 .letterix-end span { display: block; font-size: 1.25rem; }
 .letterix-end strong {
