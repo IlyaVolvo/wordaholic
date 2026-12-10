@@ -13,3 +13,5 @@ stats-places.json
 .wrangler/
 .dev.vars
 docs/letter-frequency-*.md
+*.mp4
+*.mp3

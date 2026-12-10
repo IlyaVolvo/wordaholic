@@ -5,164 +5,176 @@
       "language": "English",
       "code": "en",
       "source": "games/g3/data/languages/English/corpus.txt",
-      "words": 31494,
-      "letters": 223930,
-      "distinct": 26,
+      "words": 31497,
+      "letters": 223982,
+      "distinct": 28,
       "byFrequency": [
         {
           "letter": "e",
-          "count": 27573,
-          "share": 12.31,
+          "count": 27585,
+          "share": 12.32,
           "value": 1
         },
         {
           "letter": "a",
-          "count": 18834,
+          "count": 18837,
           "share": 8.41,
           "value": 3.9
         },
         {
           "letter": "r",
-          "count": 16921,
+          "count": 16926,
           "share": 7.56,
           "value": 4.5
         },
         {
           "letter": "i",
-          "count": 16398,
+          "count": 16399,
           "share": 7.32,
-          "value": 4.7
+          "value": 4.6
         },
         {
           "letter": "t",
-          "count": 14946,
-          "share": 6.67,
-          "value": 5.2
+          "count": 14951,
+          "share": 6.68,
+          "value": 5.1
         },
         {
           "letter": "o",
           "count": 14389,
-          "share": 6.43,
-          "value": 5.4
+          "share": 6.42,
+          "value": 5.3
         },
         {
           "letter": "s",
-          "count": 13737,
+          "count": 13741,
           "share": 6.13,
-          "value": 5.6
+          "value": 5.5
         },
         {
           "letter": "n",
-          "count": 13457,
+          "count": 13458,
           "share": 6.01,
-          "value": 5.7
+          "value": 5.6
         },
         {
           "letter": "l",
-          "count": 12882,
+          "count": 12883,
           "share": 5.75,
-          "value": 5.9
+          "value": 5.8
         },
         {
           "letter": "d",
-          "count": 10516,
+          "count": 10519,
           "share": 4.7,
-          "value": 6.7
+          "value": 6.6
         },
         {
           "letter": "c",
           "count": 9445,
           "share": 4.22,
-          "value": 7
+          "value": 6.9
         },
         {
           "letter": "u",
-          "count": 8331,
+          "count": 8335,
           "share": 3.72,
-          "value": 7.4
+          "value": 7.3
         },
         {
           "letter": "p",
-          "count": 6737,
+          "count": 6738,
           "share": 3.01,
-          "value": 7.9
+          "value": 7.8
         },
         {
           "letter": "m",
           "count": 6616,
           "share": 2.95,
-          "value": 7.9
+          "value": 7.8
         },
         {
           "letter": "h",
           "count": 5525,
           "share": 2.47,
-          "value": 8.3
+          "value": 8.2
         },
         {
           "letter": "g",
           "count": 4857,
           "share": 2.17,
-          "value": 8.5
+          "value": 8.4
         },
         {
           "letter": "b",
-          "count": 4792,
+          "count": 4793,
           "share": 2.14,
-          "value": 8.6
+          "value": 8.4
         },
         {
           "letter": "y",
           "count": 4612,
           "share": 2.06,
-          "value": 8.6
+          "value": 8.5
         },
         {
           "letter": "f",
-          "count": 3539,
+          "count": 3540,
           "share": 1.58,
-          "value": 9
+          "value": 8.8
         },
         {
           "letter": "v",
-          "count": 2508,
+          "count": 2509,
           "share": 1.12,
-          "value": 9.3
+          "value": 9.2
         },
         {
           "letter": "k",
           "count": 2483,
           "share": 1.11,
-          "value": 9.3
+          "value": 9.2
         },
         {
           "letter": "w",
           "count": 2451,
           "share": 1.09,
-          "value": 9.3
+          "value": 9.2
         },
         {
           "letter": "x",
           "count": 767,
           "share": 0.34,
-          "value": 9.9
+          "value": 9.8
         },
         {
           "letter": "z",
           "count": 718,
           "share": 0.32,
-          "value": 9.9
+          "value": 9.8
         },
         {
           "letter": "j",
           "count": 476,
           "share": 0.21,
-          "value": 10
+          "value": 9.8
         },
         {
           "letter": "q",
-          "count": 420,
+          "count": 423,
           "share": 0.19,
+          "value": 9.9
+        },
+        {
+          "letter": " ",
+          "count": 3,
+          "share": 0,
+          "value": 10
+        },
+        {
+          "letter": "#",
+          "count": 3,
+          "share": 0,
           "value": 10
         }
       ]
@@ -171,26 +183,26 @@
       "language": "Russian",
       "code": "ru",
       "source": "games/g3/data/languages/Russian/corpus.txt",
-      "words": 8533,
-      "letters": 49400,
+      "words": 8534,
+      "letters": 49405,
       "distinct": 32,
       "byFrequency": [
         {
           "letter": "а",
-          "count": 5983,
+          "count": 5984,
           "share": 12.11,
           "value": 1
         },
         {
           "letter": "о",
-          "count": 4220,
+          "count": 4221,
           "share": 8.54,
           "value": 3.7
         },
         {
           "letter": "к",
           "count": 3426,
-          "share": 6.94,
+          "share": 6.93,
           "value": 4.9
         },
         {
@@ -219,13 +231,13 @@
         },
         {
           "letter": "н",
-          "count": 2540,
+          "count": 2541,
           "share": 5.14,
           "value": 6.2
         },
         {
           "letter": "л",
-          "count": 2381,
+          "count": 2382,
           "share": 4.82,
           "value": 6.4
         },
@@ -333,7 +345,7 @@
         },
         {
           "letter": "ж",
-          "count": 409,
+          "count": 410,
           "share": 0.83,
           "value": 9.4
         },

@@ -18637,3 +18637,5 @@ fir	1
 paw	1
 sew	1
 pew	1
+paver 2
+feta 2
