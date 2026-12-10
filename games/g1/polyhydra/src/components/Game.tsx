@@ -529,8 +529,10 @@ export const Game: React.FC<GameProps> = ({
       let date = selectedPlayDate;
       if (variantVisitRef.current !== variantId) {
         try {
+          const replay = new URLSearchParams(location.search).get('replay');
+          const replayDate = showcasePinnedDate() && /^\d{4}-\d{2}-\d{2}$/.test(replay || '') ? replay : null;
           const resolved =
-            showcasePinnedDate() || (await openVariant(GAME_ID, [language, wordLength, boardCount]));
+            replayDate || showcasePinnedDate() || (await openVariant(GAME_ID, [language, wordLength, boardCount]));
           if (cancelled) return;
           date = resolved;
         } catch (err) {

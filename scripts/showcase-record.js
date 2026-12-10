@@ -22,7 +22,7 @@ function sceneUrl(scene) {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, channel: 'chrome' });
   try {
     for (const scene of scenes) {
       const dir = fs.mkdtempSync(path.join(OUT, `.${scene.id}-`));

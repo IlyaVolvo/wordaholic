@@ -1,5 +1,5 @@
 /* Wordaholic service worker — cache shell + requested wordsets */
-const CACHE_SHELL = 'wordaholic-shell-v73';
+const CACHE_SHELL = 'wordaholic-shell-v74';
 const CACHE_DATA = 'wordaholic-data-v4';
 
 const PRECACHE = [
@@ -122,6 +122,15 @@ self.addEventListener('message', (event) => {
   }
 });
 
+function isShowcaseRequest(request, url) {
+  if (url.searchParams.get('showcase') === '1' || url.pathname.startsWith('/showcase')) return true;
+  try {
+    return new URL(request.referrer).searchParams.get('showcase') === '1';
+  } catch {
+    return false;
+  }
+}
+
 function canonicalPath(pathname) {
   const p = pathname.replace(/\/+$/, '');
   return p || '/';
@@ -177,6 +186,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // A cached shell has no showcase runner, so playback must load the current page.
+  if (isShowcaseRequest(req, url)) {
+    event.respondWith(fetch(req, { cache: 'no-store' }).catch(() => matchFromCache(req)));
+    return;
+  }
 
   if (isStatsPagePath(url.pathname)) {
     event.respondWith(

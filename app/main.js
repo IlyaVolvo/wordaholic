@@ -231,6 +231,8 @@ function openGame(gameId, langCodes) {
     const detail = current.get('detail');
     if (scene) qs.set('scene', scene);
     if (detail) qs.set('detail', detail);
+    const replay = current.get('replay');
+    if (replay) qs.set('replay', replay);
   }
   location.href = `${gameUrl(gameId)}?${qs.toString()}`;
 }

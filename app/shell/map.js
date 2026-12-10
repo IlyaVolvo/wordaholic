@@ -782,6 +782,19 @@ export async function renderWorldMap(container, opts = {}) {
    * @param {number} clientY
    * @returns {SVGElement | null | 'tooltip'}
    */
+  function countryFromTarget(target) {
+    if (!(target instanceof Element)) return null;
+    let node = target;
+    while (node && node !== stage) {
+      if (node instanceof SVGElement) {
+        const shape = countryShape(node);
+        if (shape) return shape;
+      }
+      node = node.parentElement;
+    }
+    return null;
+  }
+
   function countryAtPoint(clientX, clientY) {
     const stack = document.elementsFromPoint(clientX, clientY);
     for (const el of stack) {
@@ -979,7 +992,7 @@ export async function renderWorldMap(container, opts = {}) {
     if (e.target instanceof Element && e.target.closest('.map-chrome')) return;
     if (tooltip?.contains(/** @type {Node} */ (e.target))) return;
 
-    const hit = countryAtPoint(e.clientX, e.clientY);
+    const hit = countryFromTarget(e.target) || countryAtPoint(e.clientX, e.clientY);
     if (!hit || hit === 'tooltip') {
       hideLanguageSelector();
       return;

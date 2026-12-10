@@ -274,7 +274,8 @@ main {
   color: var(--ink);
 }
 .rail-game:hover .rail-game-tip,
-.rail-game:focus-visible .rail-game-tip {
+.rail-game:focus-visible .rail-game-tip,
+.rail-game.is-showcase-hover .rail-game-tip {
   display: flex;
 }
 .rail-empty {
@@ -1011,7 +1012,8 @@ main {
   display: block;
 }
 .rail-game:hover,
-.rail-game:focus-visible {
+.rail-game:focus-visible,
+.rail-game.is-showcase-hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(20, 35, 43, 0.18);
 }

@@ -1,6 +1,6 @@
 /**
  * @typedef {{ selector?: string, text: string, place?: 'top'|'bottom'|'left'|'right' }} Callout
- * @typedef {{ type: string, selector?: string, text?: string, value?: string, keys?: string[], ms?: number, path?: string }} Action
+ * @typedef {{ type: string, selector?: string, text?: string, value?: string, keys?: string[], gap?: number, ms?: number, path?: string, drops?: { dir: number, steps: number }[] }} Action
  * @typedef {{ detail: 'glance'|'tour'|'deep', callout?: Callout, do?: Action, reveal?: boolean, read?: number, after?: number }} Step
  * @typedef {{ id: string, title: string, summary: string, start: string, steps: Step[] }} Scene
  */

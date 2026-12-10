@@ -10,7 +10,8 @@ When a change alters a flow a showcase scene already plays, update that scene in
 - Languages, backup (export, import, auto-export), and reports cover the home map.
 - PolyWordlot, Hydra, TransWord, and Letterix each have their own scene.
 - A new game gets a new scene module and a registry line.
-- Steps are tagged `glance`, `tour`, or `deep`. The player shows every step up to the chosen level. Recordings are the deep cut.
+- Steps are tagged `glance`, `tour`, or `deep`. The player shows every step up to the chosen level. Glance plays the game the way a player would, with no callouts, and holds each action for 2 seconds. Tour plays those same steps, shows the callouts, and holds each action for 5 seconds. Letterix play steps set their own pace so falling letters are not held. Every showcase click is marked first by a one-second shrinking circle. `npm run showcase:record` records the deep cut. `npm run showcase:movie -- --mode glance|tour [--gap <seconds>] --out <file.mp4> <clips>` records those scenes in that mode, in the listed order, and always writes an mp4. `--gap` inserts that many seconds of black between clips.
+- Each game scene starts on the home map. The game is hovered for one second and opened. English is then selected from the game’s language menu. The menu stays open for one second, and the screen holds for one second after English is chosen. The map favorites are not used for that choice. Hydra replays the saved English game of 2026-11-23 for four guesses, spare then cloud then scoop then prune, and stops on the open board with four letters in place.
 - Demo playback uses `?showcase=1` and must keep using the separate storage partition. Do not write the visitor’s real favorites or records.
-- Leave `showcase/movies/` and `showcase/music/` uncommitted. Music stays in `showcase/music/theme.mp3`; `npm run showcase:film` lays it under a freshly built picture.
+- Leave `showcase/movies/` and `showcase/music/` uncommitted. Music stays in `showcase/music/theme.mp3`; `npm run showcase:film` lays it under the deep picture. Glance and tour movies from `showcase:movie` are the picture only.
 - Screenshot manuals stay as they are.
