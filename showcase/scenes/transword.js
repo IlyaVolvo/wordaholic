@@ -2,7 +2,7 @@
 export default {
   id: 'transword',
   title: 'TransWord',
-  summary: 'Change the start word into the target, one real word at a time.',
+  summary: 'Type a word, take two wrong steps, return, then reach the target.',
   start: '/',
   steps: [
     {
@@ -48,35 +48,21 @@ export default {
       detail: 'glance',
       callout: {
         selector: '#target-word',
-        text: 'The start word has to become the target. Each step is a real word.',
+        text: 'The start word has to become the target. Each next word is typed. Help stays unused.',
         place: 'bottom',
       },
-      do: { type: 'wait', selector: '#btn-help' },
+      do: { type: 'wait', selector: '#word-input' },
     },
     {
       detail: 'glance',
-      callout: {
-        selector: '#chain',
-        text: 'The scene plays the whole chain, one word at a time, until the target is reached.',
-        place: 'right',
-      },
-      do: { type: 'solve-transword' },
-    },
-    {
-      detail: 'glance',
-      reveal: true,
-      callout: {
-        selector: '#win-overlay',
-        text: 'The target is reached. That finishes the game.',
-        place: 'bottom',
-      },
-      do: { type: 'wait', selector: '#win-overlay' },
+      after: 0,
+      do: { type: 'play-transword' },
     },
     {
       detail: 'deep',
       callout: {
         selector: '#difficulty',
-        text: 'Difficulty is the length of the chain. One step is enough to see the move.',
+        text: 'Difficulty is the length of the chain. Medium is four or five steps.',
         place: 'bottom',
       },
       do: { type: 'wait', ms: 400 },
