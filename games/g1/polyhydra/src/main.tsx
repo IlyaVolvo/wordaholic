@@ -5,6 +5,7 @@ import { mountPortraitGate } from '../../../../app/play/portrait-gate.js';
 import '../../../../app/play/portrait-gate.css';
 import '../../../../app/play/header-chrome.css';
 import '../../../../app/help/help.css';
+import '../../../../public/styles/index.css';
 import './styles.css';
 
 mountPortraitGate();

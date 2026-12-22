@@ -112,7 +112,7 @@ export const App: React.FC = () => {
         setLex(built);
         setSize({ W, H });
       } catch (err) {
-        if (!cancel) setError(err instanceof Error ? err.message : 'Could not start Letterix');
+        if (!cancel) setError(err instanceof Error ? err.message : 'Could not start Lettrix');
       }
     })();
     return () => {
@@ -136,7 +136,7 @@ export const App: React.FC = () => {
   }
 
   if (error && !lex) return <p className="boot-error">{error}</p>;
-  if (!lex || !size) return <p className="boot-error">Loading Letterix…</p>;
+  if (!lex || !size) return <p className="boot-error">Loading Lettrix…</p>;
   return (
     <Game
       lex={lex}

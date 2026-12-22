@@ -16,16 +16,14 @@ type Day = {
   current: boolean;
   today: boolean;
   future: boolean;
-  selected: boolean;
 };
 
 export const Calendar: React.FC<{
   results: Map<string, DayResult>;
-  selected: string;
   month: Date;
   onMonthChange: (date: Date) => void;
   onDateClick: (date: string) => void;
-}> = ({ results, selected, month, onMonthChange, onDateClick }) => {
+}> = ({ results, month, onMonthChange, onDateClick }) => {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
   const today = new Date();
@@ -37,7 +35,7 @@ export const Calendar: React.FC<{
   const cells: Day[] = [];
   for (let i = 0; i < first.getDay(); i++) {
     const date = new Date(year, monthIndex, -i);
-    cells.push({ date, day: 0, result: null, current: false, today: false, future: false, selected: false });
+    cells.push({ date, day: 0, result: null, current: false, today: false, future: false });
   }
   for (let day = 1; day <= daysInMonth; day++) {
     const date = new Date(year, monthIndex, day);
@@ -51,10 +49,10 @@ export const Calendar: React.FC<{
       current: true,
       today: key === todayStr,
       future,
-      selected: key === selected,
     });
   }
-  while (cells.length % 7 !== 0) {
+  const cellCount = Math.ceil(cells.length / 7) * 7;
+  while (cells.length < cellCount) {
     cells.push({
       date: new Date(year, monthIndex + 1, 1),
       day: 0,
@@ -62,7 +60,6 @@ export const Calendar: React.FC<{
       current: false,
       today: false,
       future: true,
-      selected: false,
     });
   }
   const label = month.toLocaleString(undefined, { month: 'long', year: 'numeric' });
@@ -94,12 +91,12 @@ export const Calendar: React.FC<{
           const classes = ['calendar-day'];
           if (cell.future || !cell.current) classes.push(cell.future ? 'calendar-day-future calendar-day-hidden' : 'calendar-day-other-month');
           if (cell.today) classes.push('calendar-day-today');
-          if (cell.selected) classes.push('calendar-day-selected');
           if (clickable) {
             classes.push('calendar-day-clickable');
-            if (cell.result?.paused) classes.push('calendar-day-paused');
-            else if (cell.result) classes.push('calendar-day-played');
-            else classes.push('calendar-day-empty');
+            if (cell.result?.paused) classes.push('calendar-day-incomplete');
+            else if (cell.result) classes.push('calendar-day-won');
+            else classes.push('calendar-day-not-played');
+            if (cell.result) classes.push('letterix-calendar-day-with-score');
           }
           const label = clickable
             ? cell.result?.paused
@@ -117,8 +114,8 @@ export const Calendar: React.FC<{
             >
               {clickable && (
                 <>
-                  <span className="calendar-day-num">{cell.day}</span>
-                  {cell.result && <span className="calendar-day-stats">{cell.result.score}</span>}
+                  <span>{cell.day}</span>
+                  {cell.result && <span className="letterix-calendar-day-score">{cell.result.score}</span>}
                 </>
               )}
             </div>
@@ -126,9 +123,9 @@ export const Calendar: React.FC<{
         })}
       </div>
       <div className="calendar-legend">
-        <div className="legend-item"><div className="legend-color legend-empty" /><span>Not played</span></div>
-        <div className="legend-item"><div className="legend-color legend-paused" /><span>Paused</span></div>
-        <div className="legend-item"><div className="legend-color legend-played" /><span>Score</span></div>
+        <div className="legend-item"><div className="legend-color legend-won" /><span>Complete</span></div>
+        <div className="legend-item"><div className="legend-color legend-incomplete" /><span>Paused</span></div>
+        <div className="legend-item"><div className="legend-color legend-not-played" /><span>Not Played</span></div>
       </div>
     </div>
   );

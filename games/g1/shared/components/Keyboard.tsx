@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { LetterState } from '../types';
 import { loadKeyboard, loadKeyboardActions, getNormalization } from '../languageLoader';
 import { normalizeForLanguage } from '../characterNormalization';
+import { keyboardSizing } from '../../../../app/play/keyboard-layout.js';
 
 interface KeyboardProps {
   onKeyPress: (key: string) => void | Promise<void>;
@@ -158,13 +159,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     return position !== 'none';
   };
 
-  let maxRowKeys = 1;
-  layout.forEach((row, rowIndex) => {
-    let count = row.length;
-    if (shouldShowEnter(rowIndex)) count += 1;
-    if (shouldShowBackspace(rowIndex)) count += 1;
-    if (count > maxRowKeys) maxRowKeys = count;
-  });
+  const { maxRowKeys, mobileKeyWidth } = keyboardSizing(layout, actions);
 
   const getEnterPosition = (): 'start' | 'end' => {
     const pos = actions.enter.position;
@@ -275,18 +270,21 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   return (
     <div
       className="keyboard"
-      style={{ '--kb-max-keys': maxRowKeys } as React.CSSProperties}
+      style={{
+        '--kb-max-keys': maxRowKeys,
+        '--kb-mobile-key-width': mobileKeyWidth,
+      } as React.CSSProperties}
     >
       {layout.map((row, rowIndex) => (
         <div key={rowIndex} className="keyboard-row">
           {shouldShowEnter(rowIndex) && getEnterPosition() === 'start' && (
-            <button className="key key-action" onClick={onEnter}>
-              {getEnterLabel()}
+            <button className="key key-action key-enter" onClick={onEnter}>
+              <span>{getEnterLabel()}</span>
             </button>
           )}
           {shouldShowBackspace(rowIndex) && getBackspacePosition() === 'start' && (
             <button className="key key-action" onClick={onBackspace}>
-              {getBackspaceLabel()}
+              <span>{getBackspaceLabel()}</span>
             </button>
           )}
           {row.map((key, keyIndex) =>
@@ -319,13 +317,13 @@ export const Keyboard: React.FC<KeyboardProps> = ({
             )
           )}
           {shouldShowEnter(rowIndex) && getEnterPosition() === 'end' && (
-            <button className="key key-action" onClick={onEnter}>
-              {getEnterLabel()}
+            <button className="key key-action key-enter" onClick={onEnter}>
+              <span>{getEnterLabel()}</span>
             </button>
           )}
           {shouldShowBackspace(rowIndex) && getBackspacePosition() === 'end' && (
             <button className="key key-action" onClick={onBackspace}>
-              {getBackspaceLabel()}
+              <span>{getBackspaceLabel()}</span>
             </button>
           )}
         </div>

@@ -1,0 +1,29 @@
+.win-path {
+  max-height: min(38vh, 14rem);
+  overflow: auto;
+  color: var(--color-gray-300);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-loose);
+  overflow-wrap: anywhere;
+}
+
+.win-path-word {
+  color: var(--color-gray-500);
+  font-weight: var(--font-weight-semibold);
+}
+
+.win-path .op-inline {
+  display: inline-block;
+  margin: 0 var(--space-xs);
+  padding: var(--space-xs) var(--space-s);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  vertical-align: middle;
+}
+
+.win-path .op-inline.substitute { background: var(--color-yellow); color: var(--color-black); }
+.win-path .op-inline.insert { background: var(--color-green); color: var(--color-white); }
+.win-path .op-inline.delete { background: var(--color-red); color: var(--color-white); }
+.win-path .op-inline.anagram { background: var(--color-purple); color: var(--color-gray-500); }

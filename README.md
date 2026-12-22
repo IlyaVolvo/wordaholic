@@ -32,11 +32,13 @@ games/<group>/
 |---|---|---|
 | `g1` | PolyWordlot, Hydra | `answers-N.txt` (+ `dictionary-N.txt`) |
 | `g2` | TransWord | `corpus.txt` (+ `index.json`) |
-| `g3` | Letterix | `corpus.txt` (+ optional `corpus2.txt`) |
+| `g3` | Lettrix | `corpus.txt` (+ optional `corpus2.txt`) |
 
 Games are served at `/games/<group>/<game>/` and word sets at `/games/<group>/data/languages/`. Old `/games/<game>/…` URLs redirect.
 
 To add a game, put it in an existing group's folder (to reuse its word sets) or create `games/g<N+1>/` with its own `data/` and `shared/`. Then import its `registration.js` in `app/game-registry.js`, where the order is the home screen order. `scripts/games-layout.js` scans the folders and regenerates `app/games-layout.js` on every build (do not edit that file). The build fails if the registry and the folders disagree.
+
+TransWord uses the shared styles in `public/styles/`; its game-specific styles are organized under `games/g2/transword/styles/` and imported by `game.css`.
 
 ## Word data
 

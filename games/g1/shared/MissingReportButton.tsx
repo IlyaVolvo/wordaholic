@@ -20,7 +20,7 @@ export function MissingReportButton({ onClick }: { onClick: () => void }) {
         onClick();
       }}
     >
-      <img src="/brand/word-report.png" alt="" />
+      <img src="/icons/alert.svg" alt="" />
     </button>
   );
 }

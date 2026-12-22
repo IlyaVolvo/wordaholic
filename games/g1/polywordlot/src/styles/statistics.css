@@ -1,0 +1,106 @@
+/* Statistics styles */
+.statistics-container {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+
+.statistics-container .header-section {
+  padding: 0.8rem 1.5rem;
+}
+
+.statistics-container .header-section h1 {
+  color: var(--color-blue);
+  font-size: 1.05rem;
+}
+
+.statistics-container h2 {
+  color: #333;
+  margin-bottom: 24px;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.stats-filters {
+  gap: 16px;
+  margin: 8px 16px 16px;
+}
+
+.stat-filter-group {
+  gap: 8px;
+}
+
+.stat-filter-group select {
+  padding: 8px 12px;
+  border: 1px solid var(--color-gray-400);
+  font-size: 1rem;
+  background: var(--color-gray-500);
+  color: var(--color-gray-100);
+  transition: border-color 0.2s;
+}
+
+.stat-filter-group select:hover {
+  border-color: var(--color-blue);
+}
+
+.stat-language-display {
+  gap: 8px;
+}
+
+.stat-language-flag {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.stat-language-name {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #333;
+}
+
+.stat-display {
+  padding: 0 16px;
+}
+
+.stat-card {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 16px 20px 24px;
+}
+
+.stat-card h3 {
+  color: #333;
+  margin-bottom: 24px;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.stat-card h3 .stat-title-select {
+  color: #333;
+  font-size: 1.5rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.stat-card h3 .stat-title-select:hover {
+  background-color: rgba(102, 126, 234, 0.1);
+}
+
+.stat-card h3 .stat-title-select:focus {
+  outline: 2px solid #667eea;
+}
+
+.stat-card h3 .stat-title-text {
+  color: #333;
+  font-size: 1.5rem;
+  font-weight: 600;
+  padding: 4px 8px;
+}
+
+/* Stats page: language dropdown in filters */
+
+.stat-filter-group .language-dropdown-trigger {
+  padding: 6px 10px;
+}

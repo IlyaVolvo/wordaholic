@@ -34,7 +34,7 @@ const GAMES = {
   polywordlot: 'PolyWordlot',
   transword: 'TransWord',
   polyhydra: 'Hydra',
-  letterix: 'Letterix',
+  letterix: 'Lettrix',
 };
 
 const WORD_RE = /^(?=.*\p{L})[\p{L}\p{M}'’ʼ-]+$/u;

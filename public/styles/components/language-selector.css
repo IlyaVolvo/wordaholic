@@ -1,0 +1,57 @@
+.language-dropdown-trigger {
+  gap: var(--space-xs);
+  height: var(--control-height);
+  border: var(--border-width-thin) solid var(--color-gray-400);
+  font-size: var(--font-size-xs);
+  background: var(--color-gray-500);
+  color: var(--color-white);
+}
+
+.language-dropdown-trigger:hover:not(:disabled) {
+  border-color: var(--color-blue);
+}
+
+.language-dropdown-flag {
+  font-size: var(--font-size-l);
+  line-height: var(--line-height-tight);
+}
+
+.language-dropdown-trigger-name {
+  margin-left: var(--space-xs);
+  color: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.language-dropdown-chevron {
+  color: var(--color-gray-200);
+}
+
+.language-dropdown-list {
+  margin: var(--space-s) 0 0;
+  padding: 0.25rem;
+  background: var(--color-gray-100);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-gray-500);
+}
+
+.game-header-bar .settings .language-dropdown-list {
+  margin: var(--space-xs) 0 0;
+}
+
+.language-dropdown-option {
+  padding: 0.35rem 0.75rem;
+  color: var(--color-gray-500);
+  font-size: var(--font-size-s);
+}
+
+.language-dropdown-option:hover,
+.language-dropdown-option.selected {
+  background: var(--color-white);
+}
+
+.language-dropdown-option-flag {
+  font-size: var(--font-size-m);
+}
+

@@ -1,0 +1,68 @@
+.stats-card {
+  width: min(516px, 100%);
+  padding-bottom: var(--space-2xl);
+}
+
+.stats-card .stats-filters {
+  display: grid;
+  gap: var(--space-m);
+  margin: var(--space-m) var(--space-2xl) var(--space-xl);
+}
+
+.stats-filters label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-m);
+  color: var(--color-gray-500);
+  font-size: var(--font-size-s);
+}
+
+.stats-filters select {
+  min-width: 8rem;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-m);
+  margin: 0 var(--space-2xl);
+}
+
+.stats-grid > div {
+  padding: var(--space-m) var(--space-l);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-100);
+}
+
+.stats-grid dt {
+  color: var(--color-gray-300);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+}
+
+.stats-grid dd {
+  margin: var(--space-xs) 0 0;
+  color: var(--color-gray-500);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-m);
+}
+
+.panel-sub,
+.panel-hint {
+  color: var(--color-gray-300);
+  font-size: var(--font-size-s);
+}
+
+.panel-sub {
+  margin-bottom: var(--space-xl);
+}
+
+.panel-hint {
+  margin: var(--space-xl) var(--space-2xl) 0;
+}
+
+.calendar-modal-card .calendar-day:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

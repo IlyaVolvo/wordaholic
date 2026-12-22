@@ -1,4 +1,4 @@
-/** Letterix How-to. Real screenshots; one callout per step; click circles advance. */
+/** Lettrix How-to. Real screenshots; one callout per step; click circles advance. */
 const SHOTS = '/games/g3/letterix/help/shots';
 const START = `${SHOTS}/start.png`;
 const WORD_ACROSS = `${SHOTS}/word-across.png`;
@@ -14,8 +14,8 @@ const CALENDAR = `${SHOTS}/calendar.png`;
 const STATS = `${SHOTS}/stats.png`;
 
 export default {
-  title: 'Letterix',
-  tooltip: 'How to play Letterix',
+  title: 'Lettrix',
+  tooltip: 'How to play Lettrix',
   steps: [
     {
       image: START,

@@ -92,7 +92,18 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-container">
-      {view === 'statistics' ? (
+      <Game
+        view={view}
+        onViewChange={setView}
+        language={language}
+        wordLength={wordLength}
+        boardCount={boardCount}
+        onLanguageChange={handleLanguageChange}
+        onWordLengthChange={handleWordLengthChange}
+        onBoardCountChange={handleBoardCountChange}
+        availableLanguages={availableLanguages}
+      />
+      {view === 'statistics' && (
         <Statistics
           language={language}
           wordLength={wordLength}
@@ -102,18 +113,6 @@ export const App: React.FC = () => {
           onLanguageChange={handleLanguageChange}
           onWordLengthChange={handleWordLengthChange}
           onBoardCountChange={handleBoardCountChange}
-        />
-      ) : (
-        <Game
-          view={view}
-          onViewChange={setView}
-          language={language}
-          wordLength={wordLength}
-          boardCount={boardCount}
-          onLanguageChange={handleLanguageChange}
-          onWordLengthChange={handleWordLengthChange}
-          onBoardCountChange={handleBoardCountChange}
-          availableLanguages={availableLanguages}
         />
       )}
     </div>

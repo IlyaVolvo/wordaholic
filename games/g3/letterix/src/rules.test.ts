@@ -4,8 +4,8 @@ import { languageHooks, spellInPlace } from '../../../../app/i18n/languages/inde
 import { buildLexicon, lettersFromSeed } from './lexicon.ts';
 import { cellsKeepingMissingColor, contiguousColumnWord, contiguousRowWord, markedMissingRun, marksColumn, missingUnselect, swipeRun, toggleMark } from './marks.ts';
 import { offeredMatches } from './matches.ts';
-import { drawField } from './render.ts';
-import { PARAMS, pixelInterval } from './params.ts';
+import { drawField, drawReveal } from './render.ts';
+import { fieldPixels, PARAMS, pixelInterval } from './params.ts';
 import { dropFactor, scoredWord, wordValue } from './score.ts';
 import {
   clearMissingWord,
@@ -46,10 +46,13 @@ function matches(sim: Sim) {
   return offeredMatches(sim.grid, sim.W, sim.H + sim.E, sim, sim.suppressed, sim.rowGen, sim.colGen);
 }
 
+const measureTestText = () => ({ actualBoundingBoxAscent: 10, actualBoundingBoxDescent: 2 });
+
 function paintSink(painted: string[]): CanvasRenderingContext2D {
   const sink = new Proxy({} as CanvasRenderingContext2D, {
     get(_target, prop) {
       if (prop === 'fillText') return (text: string) => painted.push(text);
+      if (prop === 'measureText') return measureTestText;
       return () => {};
     },
     set() {
@@ -58,6 +61,88 @@ function paintSink(painted: string[]): CanvasRenderingContext2D {
   });
   return sink;
 }
+
+test('board and paused reveal draw the gameplay tiles and column boundaries', () => {
+  function capture() {
+    let fillStyle = '';
+    let strokeStyle = '';
+    let lineWidth = 0;
+    let baseline = '';
+    const rectangles: { color: string; bounds: number[] }[] = [];
+    const fills: string[] = [];
+    const strokes: string[] = [];
+    const letters: { text: string; color: string }[] = [];
+    const positions: { y: number; baseline: string }[] = [];
+    const strokeWidths: number[] = [];
+    const columns: number[] = [];
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get(_target, prop) {
+        if (prop === 'fillRect') return (...bounds: number[]) => rectangles.push({ color: fillStyle, bounds });
+        if (prop === 'fill') return () => fills.push(fillStyle);
+        if (prop === 'stroke') return () => { strokes.push(strokeStyle); strokeWidths.push(lineWidth); };
+        if (prop === 'measureText') return (text: string) => ({
+          actualBoundingBoxAscent: text === 'C' ? 15 : 10,
+          actualBoundingBoxDescent: text === 'C' ? 1 : 2,
+        });
+        if (prop === 'fillText') return (text: string, _x: number, y: number) => {
+          letters.push({ text, color: fillStyle });
+          positions.push({ y, baseline });
+        };
+        if (prop === 'moveTo') return (x: number, y: number) => { if (y === 0) columns.push(x); };
+        return () => {};
+      },
+      set(_target, prop, value) {
+        if (prop === 'fillStyle') fillStyle = String(value);
+        if (prop === 'strokeStyle') strokeStyle = String(value);
+        if (prop === 'lineWidth') lineWidth = Number(value);
+        if (prop === 'textBaseline') baseline = String(value);
+        return true;
+      },
+    });
+    return { ctx, rectangles, fills, strokes, letters, positions, strokeWidths, columns };
+  }
+
+  const sim = board();
+  placeFrozen(sim, 0, 0, 'a');
+  placeFrozen(sim, 0, 1, 'b');
+  injectFalling(sim, 'c', 2, sim.A * 3);
+  injectFalling(sim, 'd', 3, sim.A * 4);
+  const { wall, height } = fieldPixels(sim.W, sim.H, sim.A, sim.E);
+  const field = capture();
+  drawField(field.ctx, sim, 0, { r: 0, c: 1 });
+  assert.deepEqual(field.rectangles, [{
+    color: '#2d394c',
+    bounds: [wall, height - wall - sim.H * sim.A, sim.W * sim.A, sim.H * sim.A],
+  }]);
+  assert.deepEqual(field.columns, Array.from({ length: sim.W + 1 }, (_, c) => wall + c * sim.A + 0.5));
+  assert.deepEqual(field.fills, ['#ededed', '#f7b0c8', '#ededed', '#1a5f86']);
+  assert.deepEqual(field.strokes, ['#878787', '#243044', '#a8486a', '#000111', '#243044']);
+  assert.deepEqual(field.letters, [
+    { text: 'A', color: '#000111' },
+    { text: 'B', color: '#000111' },
+    { text: 'C', color: '#000111' },
+    { text: 'D', color: '#fff' },
+  ]);
+  assert.deepEqual(field.positions, [
+    { y: height - wall - sim.A / 2 + 4, baseline: 'alphabetic' },
+    { y: height - wall - sim.A / 2 + 4, baseline: 'alphabetic' },
+    { y: height - wall - sim.A * 3.5 + 7, baseline: 'alphabetic' },
+    { y: height - wall - sim.A * 4.5 + 4, baseline: 'alphabetic' },
+  ]);
+  assert.ok(field.strokeWidths.slice(1).every((width) => width < 2));
+
+  sim.paused = true;
+  sim.held = { row: 0, col: 0 };
+  const reveal = capture();
+  drawReveal(reveal.ctx, sim, { r: 0, c: 1 }, { axis: 'row', index: 0 });
+  assert.deepEqual(reveal.fills, ['#1a5f86', '#f7b0c8']);
+  assert.deepEqual(reveal.strokes, ['#243044', '#a8486a']);
+  assert.deepEqual(reveal.letters.map(({ text }) => text), ['A', 'B']);
+  assert.deepEqual(reveal.positions, [
+    { y: height - wall - sim.A / 2 + 4, baseline: 'alphabetic' },
+    { y: height - wall - sim.A / 2 + 4, baseline: 'alphabetic' },
+  ]);
+});
 
 function makeTestDrop(): Sim {
   const sim = board();
@@ -633,6 +718,7 @@ test('a formed word turns yellow, then clears, and play continues', () => {
     arcTo() {},
     closePath() {},
     fillText() {},
+    measureText: measureTestText,
     fill() { tileFills.push(this._fill); },
   } as unknown as CanvasRenderingContext2D;
   drawField(ctx, saved, 280);
@@ -686,6 +772,7 @@ test('a word still waiting from an older game flashes until it is taken', () => 
     arcTo() {},
     closePath() {},
     fillText() {},
+    measureText: measureTestText,
     fill() { tileFills.push(this._fill); },
   } as unknown as CanvasRenderingContext2D;
   drawField(ctx, sim, 0);
@@ -717,6 +804,7 @@ test('a flashing Hebrew word shows its final form on the last tile', () => {
     arcTo() {},
     closePath() {},
     fill() {},
+    measureText: measureTestText,
     fillText(text: string, x: number) { texts.push({ text, x }); },
   } as unknown as CanvasRenderingContext2D;
   for (const now of [0, 280]) {

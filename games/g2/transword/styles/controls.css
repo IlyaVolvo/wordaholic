@@ -1,0 +1,47 @@
+.header-right select,
+.stats-filters select {
+  padding: var(--space-s) var(--space-l);
+  border: var(--border-width-thin) solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-100);
+  color: var(--color-gray-500);
+  font: var(--font-weight-medium) var(--font-size-s) var(--font-body);
+  cursor: pointer;
+}
+
+.display-popover {
+  position: fixed;
+  z-index: 80;
+  min-width: 11.5rem;
+  padding: var(--space-l);
+  border-radius: var(--radius-2xl);
+  background: var(--color-white);
+  color: var(--color-gray-500);
+  box-shadow: var(--shadow-menu);
+}
+
+.display-popover .game-modal-header {
+  position: static;
+  padding: 0;
+}
+
+.display-prefs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-m);
+  margin-top: var(--space-m);
+}
+
+.pref-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  color: var(--color-gray-500);
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
+.pref-toggle input {
+  accent-color: var(--color-green);
+}

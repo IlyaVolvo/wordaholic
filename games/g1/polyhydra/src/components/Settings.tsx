@@ -56,7 +56,14 @@ export const Settings: React.FC<SettingsProps> = ({
     { length: BOARD_COUNT_MAX - BOARD_COUNT_MIN + 1 },
     (_, i) => i + BOARD_COUNT_MIN
   );
-  const languageControl = (id: string, caption = true, showName = false) => (
+  const languageControl = (
+    id: string,
+    {
+      caption = true,
+      showName = false,
+      triggerClassName,
+    }: { caption?: boolean; showName?: boolean; triggerClassName?: string } = {}
+  ) => (
     <div className="language-select-wrapper toolbar-tip">
       {caption ? <span className="toolbar-tip-label">Language</span> : null}
       <LanguageDropdown
@@ -65,14 +72,16 @@ export const Settings: React.FC<SettingsProps> = ({
         value={language}
         onChange={onLanguageChange}
         showNameInTrigger={showName}
+        triggerClassName={triggerClassName}
       />
     </div>
   );
 
-  const letterControl = (id?: string, caption = true) => (
+  const letterControl = (id?: string, compact = false) => (
     <div className="setting-field">
       <select
         id={id}
+        className="header-dropdown"
         value={wordLength}
         onChange={(e) => onWordLengthChange(Number(e.target.value))}
         title="Number of letters"
@@ -80,18 +89,18 @@ export const Settings: React.FC<SettingsProps> = ({
       >
         {currentLangConfig?.supportedLengths.map((length) => (
           <option key={length} value={length}>
-            {length}
+            {length}{compact ? '' : ' letters'}
           </option>
         ))}
       </select>
-      {caption ? <span className="setting-caption">Letters</span> : null}
     </div>
   );
 
-  const boardControl = (id?: string, caption = true) => (
+  const boardControl = (id?: string, compact = false) => (
     <div className="setting-field">
       <select
         id={id}
+        className="header-dropdown"
         value={boardCount}
         onChange={(e) => onBoardCountChange(Number(e.target.value))}
         title="Number of boards"
@@ -99,11 +108,10 @@ export const Settings: React.FC<SettingsProps> = ({
       >
         {boardOptions.map((n) => (
           <option key={n} value={n}>
-            {n}
+            {n}{compact ? '' : ' boards'}
           </option>
         ))}
       </select>
-      {caption ? <span className="setting-caption">Boards</span> : null}
     </div>
   );
 
@@ -112,7 +120,7 @@ export const Settings: React.FC<SettingsProps> = ({
   const dateControl = (
     <button
       type="button"
-      className={`date-picker-btn${notToday ? '' : ' is-today'}`}
+      className={`date-picker-btn header-dropdown${notToday ? '' : ' is-today'}`}
       onClick={() => onShowCalendarChange(true)}
       title={notToday ? dateLabel : 'Calendar'}
       aria-label={notToday ? `Choose daily date, ${dateLabel}` : 'Choose daily date'}
@@ -134,7 +142,7 @@ export const Settings: React.FC<SettingsProps> = ({
           {dateControl}
         </div>
         <div data-header-def="language" className="toolbar-picks">
-          {languageControl('language-select')}
+          {languageControl('language-select', { caption: false, triggerClassName: 'header-dropdown' })}
         </div>
         <div data-header-def="other" className="toolbar-picks">
           {letterControl('length-select')}
@@ -143,27 +151,22 @@ export const Settings: React.FC<SettingsProps> = ({
         <div data-header-def="more">
           <button
             type="button"
-            className="header-icon-button header-def-trigger"
+          className="header-icon-button header-settings-trigger"
             data-header-def-trigger=""
             title="Game settings"
             aria-label="Game settings"
             aria-haspopup="menu"
             aria-expanded="false"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <line x1="4" y1="8" x2="20" y2="8" />
-              <line x1="4" y1="16" x2="20" y2="16" />
-              <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-              <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-            </svg>
+          <img src="/icons/settings.svg" width={20} height={20} alt="" aria-hidden="true" />
           </button>
           <GameConfig
             menu
             date={dateControl}
-            language={languageControl('language-select-overflow', false, true)}
+            language={languageControl('language-select-overflow', { caption: false, showName: true })}
             parameters={[
-              { name: 'Letters', value: letterControl(undefined, false) },
-              { name: 'Boards', value: boardControl(undefined, false) },
+              { name: 'Letters', value: letterControl(undefined, true) },
+              { name: 'Boards', value: boardControl(undefined, true) },
             ]}
           />
         </div>

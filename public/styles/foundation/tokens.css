@@ -1,0 +1,105 @@
+:root {
+  --color-white: #fff;
+  --color-black: #000;
+  --color-gray-100: #e7e7e7;
+  --color-gray-150: #d7d7d7;
+  --color-gray-200: #9aa0a6;
+  --color-gray-300: #666;
+  --color-gray-400: #333;
+  --color-gray-500: #1a2330;
+  --color-light-blue: #a0c0d3;
+  --color-water: #8aaec3;
+  --color-blue: #5568d3;
+  --color-purple: #00A6FF;
+  --color-green: #2d7a36;
+  --color-yellow: #f0c400;
+  --color-red: #c62828;
+  --color-blue-hover: color-mix(in srgb, var(--color-blue) 82%, var(--color-gray-500));
+  --color-blue-soft: color-mix(in srgb, var(--color-blue) 25%, var(--color-white));
+  --color-blue-tint: color-mix(in srgb, var(--color-blue) 10%, transparent);
+  --color-green-soft: color-mix(in srgb, var(--color-green) 10%, var(--color-white));
+  --color-green-border: color-mix(in srgb, var(--color-green) 30%, var(--color-white));
+  --color-yellow-soft: color-mix(in srgb, var(--color-yellow) 22%, var(--color-white));
+  --color-yellow-hover: color-mix(in srgb, var(--color-yellow) 86%, var(--color-gray-500));
+  --color-red-soft: color-mix(in srgb, var(--color-red) 10%, var(--color-white));
+  --color-red-border: color-mix(in srgb, var(--color-red) 30%, var(--color-white));
+  --color-red-hover: color-mix(in srgb, var(--color-red) 80%, var(--color-gray-500));
+  --color-overlay: color-mix(in srgb, var(--color-gray-500) 60%, transparent);
+  --color-overlay-strong: color-mix(in srgb, var(--color-gray-500) 80%, transparent);
+  --color-overlay-muted: color-mix(in srgb, var(--color-gray-200) 85%, transparent);
+  --color-overlay-tooltip: color-mix(in srgb, var(--color-gray-500) 92%, transparent);
+  --color-shadow-soft: color-mix(in srgb, var(--color-gray-500) 10%, transparent);
+  --color-shadow: color-mix(in srgb, var(--color-gray-500) 25%, transparent);
+  --color-shadow-deep: color-mix(in srgb, var(--color-gray-500) 45%, transparent);
+  --color-hover-ink: color-mix(in srgb, var(--color-gray-500) 6%, transparent);
+  --color-line-ink: color-mix(in srgb, var(--color-gray-500) 16%, transparent);
+  --color-separator-ink: color-mix(in srgb, var(--color-gray-500) 35%, transparent);
+  --color-light-blue-overlay: color-mix(in srgb, var(--color-light-blue) 94%, transparent);
+  --font-body: 'Roboto', system-ui, sans-serif;
+  --font-mono: 'Roboto Mono', monospace;
+  --duration-fast: 0.15s;
+  --duration-normal: 0.2s;
+  --duration-slow: 0.3s;
+  --shadow-card: 0 20px 60px var(--color-shadow);
+  --shadow-modal: 0 18px 50px var(--color-shadow);
+  --shadow-popover: 0 8px 24px var(--color-shadow);
+  --shadow-tooltip: 0 4px 12px var(--color-shadow-deep);
+  --shadow-menu: 0 10px 28px var(--color-shadow);
+  --shadow-control: 0 2px 8px var(--color-shadow-soft);
+  --shadow-control-hover: 0 4px 8px var(--color-shadow);
+  --shadow-focus: 0 0 0 3px var(--color-blue-tint);
+  --shadow-focus-strong: 0 0 0 3px var(--color-blue);
+  --font-size-xs: 0.75rem;
+  --font-size-s: 0.9rem;
+  --font-size-m: 1rem;
+  --font-size-l: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-xxl: 2rem;
+  --font-size-display: 2.5rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1;
+  --line-height-compact: 1.2;
+  --line-height-body: 1.5;
+  --line-height-loose: 1.6;
+  --space-xs: 0.25rem;
+  --space-s: 0.375rem;
+  --space-m: 0.5rem;
+  --space-l: 0.75rem;
+  --space-xl: 1rem;
+  --space-2xl: 1.5rem;
+  --space-3xl: 2rem;
+  --page-gutter: 1.5rem;
+  --radius: 8px;
+  --radius-2xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-2xl: 14px;
+  --radius-pill: 999px;
+  --radius-circle: 50%;
+  --border-width-thin: 1px;
+  --border-width: 2px;
+  --control-height: 32px;
+  --control-height-compact: 30px;
+  --control-size-icon: 34px;
+  --control-size-large: 40px;
+  --icon-size: 24px;
+  --key-height: 42px;
+  --kb-key-max-default: 42px;
+  --kb-action-max-default: 72px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --page-gutter: 0.85rem;
+  }
+}
+
+@media (max-width: 430px) {
+  :root {
+    --page-gutter: 0.7rem;
+  }
+}

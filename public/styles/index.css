@@ -1,0 +1,16 @@
+@import './foundation/tokens.css';
+@import './foundation/base.css';
+@import './foundation/layout.css';
+@import './components/header.css';
+@import './components/keyboard.css';
+@import './components/board.css';
+@import './components/results.css';
+@import './components/controls.css';
+@import './components/modals.css';
+@import './components/language-selector.css';
+@import './components/calendar.css';
+@import './components/calendar-modal.css';
+@import './components/statistics.css';
+@import './components/tutorial.css';
+@import './components/auth.css';
+@import './components/feedback.css';

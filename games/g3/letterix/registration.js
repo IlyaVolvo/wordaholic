@@ -2,7 +2,7 @@ import { registerGame } from '../../../app/games-contract.js';
 
 registerGame({
   id: 'letterix',
-  name: 'Letterix',
+  name: 'Lettrix',
   storageSchema: 1,
   languages: ['en', 'ru','he'],
   async initialize() {},

@@ -1,0 +1,276 @@
+.game-modal-overlay.game-end-overlay {
+  z-index: 3700;
+  height: 100vh;
+  height: 100dvh;
+  padding:
+    max(var(--space-3xl), env(safe-area-inset-top, 0px))
+    max(var(--space-3xl), env(safe-area-inset-right, 0px))
+    max(var(--space-3xl), env(safe-area-inset-bottom, 0px))
+    max(var(--space-3xl), env(safe-area-inset-left, 0px));
+}
+
+.game-modal-card.game-end-card {
+  position: relative;
+  width: min(calc(var(--space-3xl) * 16), 100%);
+  min-height: min(calc(var(--space-3xl) * 20), 100%);
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  color: var(--color-gray-500);
+}
+
+.game-end-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  overflow: hidden;
+  padding: 0 var(--space-2xl);
+  background: var(--color-green);
+  color: var(--color-white);
+  text-align: center;
+}
+
+.game-end-header::before {
+  content: '';
+  position: absolute;
+  left: 5%;
+  bottom: 12%;
+  width: 44%;
+  aspect-ratio: 1;
+  background: url('/icons/win.svg') center / contain no-repeat;
+}
+
+.game-end-header.is-lost {
+  background: var(--color-red);
+}
+
+.game-end-header.is-lost::before {
+  background-image: url('/icons/lose.svg');
+}
+
+.game-end-header.is-game-over::before {
+  background-image: url('/icons/game-over.svg');
+}
+
+.game-end-header .game-end-close {
+  position: absolute;
+  top: var(--space-xl);
+  right: var(--space-xl);
+  filter: brightness(0) invert(1);
+}
+
+.game-end-heading {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.game-end-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-compact);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.game-end-message {
+  margin: 0;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-compact);
+}
+
+.game-end-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-2xl);
+  padding: var(--space-2xl);
+  background: var(--color-gray-100);
+}
+
+.game-end-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-m);
+  text-align: center;
+}
+
+.game-end-stat-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--control-size-large) + var(--control-height));
+  min-height: calc(var(--control-size-large) + var(--control-height));
+  padding: var(--space-m) var(--space-xl);
+  border-radius: var(--radius-2xl);
+  background: var(--color-yellow);
+  color: var(--color-black);
+  font: var(--font-weight-regular) var(--font-size-xxl) / var(--line-height-tight) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-end-stat-label,
+.game-end-section-title {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-compact);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.game-end-stat-label {
+  max-width: 8ch;
+}
+
+.game-end-answer {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  gap: var(--space-m);
+}
+
+.game-end-answer-letter {
+  display: grid;
+  place-items: center;
+  flex: 0 1 calc(var(--control-height) + var(--space-2xl));
+  min-width: 0;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  border: var(--border-width) solid var(--color-gray-200);
+  border-radius: var(--radius-sm);
+  background: var(--color-green);
+  color: var(--color-white);
+  font-size: clamp(var(--font-size-xs), 4vw, var(--font-size-xxl));
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+.game-end-answer-letter span {
+  font-size: min(var(--font-size-xxl), 65cqi);
+}
+
+.game-end-content {
+  padding: var(--space-3xl);
+}
+
+.game-end-section-title {
+  margin: 0 0 var(--space-m);
+}
+
+.game-end-words,
+.game-end-distribution {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-end-words li,
+.game-end-distribution li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  min-height: var(--control-size-large);
+  padding: var(--space-m) 0;
+  border-top: var(--border-width-thin) solid var(--color-separator-ink);
+}
+
+.game-end-index,
+.game-end-distribution-label,
+.game-end-distribution-bar {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-end-word {
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-l);
+  font-weight: var(--font-weight-bold);
+  text-transform: capitalize;
+}
+
+.game-end-distribution-label {
+  min-width: 2ch;
+  text-align: end;
+}
+
+.game-end-distribution-track {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-end-distribution-bar {
+  display: block;
+  min-width: 3ch;
+  padding: var(--space-xs) var(--space-m);
+  background: var(--color-gray-300);
+  color: var(--color-white);
+  text-align: end;
+}
+
+.game-end-distribution-bar.is-current {
+  background: var(--color-green);
+}
+
+.game-end-feedback {
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-body);
+}
+
+@media (max-width: 600px) {
+  .game-end-header {
+    padding-inline: var(--space-xl);
+  }
+
+  .game-end-eyebrow {
+    font-size: clamp(var(--font-size-xs), 2.8vw, var(--font-size-s));
+  }
+
+  .game-end-message {
+    font-size: clamp(var(--font-size-l), 7vw, var(--font-size-xxl));
+  }
+
+  .game-end-content {
+    padding: var(--space-2xl);
+  }
+
+  .game-end-answer {
+    gap: var(--space-xs);
+  }
+}
+
+@media (max-width: 430px) {
+  .game-end-header {
+    min-height: calc(var(--control-size-large) * 3 + var(--space-xl));
+  }
+
+  .game-end-header .game-end-close {
+    top: var(--space-xs);
+    right: var(--space-xs);
+  }
+
+  .game-end-heading {
+    transform: translateY(var(--space-m));
+  }
+
+  .game-end-eyebrow {
+    font-size: clamp(calc(var(--font-size-xs) * 0.875), 3vw, var(--font-size-s));
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+}

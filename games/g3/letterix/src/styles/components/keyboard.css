@@ -1,0 +1,85 @@
+.letterix-keys {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  background: var(--color-gray-500);
+  color: var(--color-gray-100);
+  padding: var(--space-l) var(--space-l) var(--space-xl);
+  border-top: var(--border-width-thin) solid var(--color-gray-400);
+}
+.letterix-keys--idle { display: none; }
+@media (min-width: 721px) {
+  .letterix-keys { display: none; }
+}
+@media (hover: none), (pointer: coarse) {
+  .letterix-keys { display: none; }
+}
+.letterix-run {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  flex: 0 0 auto;
+}
+.keys-speed {
+  display: flex;
+  align-items: center;
+}
+.keys-speed label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  color: var(--color-gray-500);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+.keys-speed input {
+  width: clamp(4.5rem, 16vw, 7.5rem);
+  height: 28px;
+  margin: 0;
+  accent-color: var(--color-gray-500);
+  cursor: pointer;
+}
+.keys-speed-value {
+  min-width: 2.6rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.keys-speed input:disabled { opacity: 0.55; cursor: default; }
+.keys-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-xl);
+}
+.letterix-keys .keys-center button {
+  height: 48px;
+  min-width: 64px;
+  padding: 0 var(--space-xl);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-gray-150);
+  color: var(--color-gray-500);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-l);
+}
+.letterix-keys .space { min-width: 148px; }
+.letterix-keys .keys-center button:disabled { opacity: 0.45; cursor: default; }
+.letterix-keys .text-btn {
+  height: 28px;
+  min-width: 0;
+  padding: 0 var(--space-m);
+  border: var(--border-width-thin) solid var(--color-gray-400);
+  border-radius: var(--radius);
+  background: var(--color-gray-500);
+  color: var(--color-gray-100);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+.letterix-keys .text-btn:disabled { opacity: 0.55; cursor: default; }
+.letterix-keys button.is-selected { animation: choice-flash 0.55s steps(2, end) infinite; }
+@keyframes choice-flash {
+  50% { background: var(--color-blue); color: var(--color-white); }
+}

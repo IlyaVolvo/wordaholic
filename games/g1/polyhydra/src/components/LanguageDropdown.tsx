@@ -7,6 +7,7 @@ interface LanguageDropdownProps {
   onChange: (code: string) => void;
   disabled?: boolean;
   id?: string;
+  triggerClassName?: string;
   /** When true, trigger shows flag + name (e.g. for Statistics); otherwise only flag. */
   showNameInTrigger?: boolean;
 }
@@ -17,6 +18,7 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({
   onChange,
   disabled = false,
   id = 'language-select',
+  triggerClassName,
   showNameInTrigger = false,
 }) => {
   const [open, setOpen] = useState(false);
@@ -41,13 +43,12 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({
     <div className="language-dropdown" ref={containerRef} id={id}>
       <button
         type="button"
-        className="language-dropdown-trigger"
+        className={`language-dropdown-trigger${triggerClassName ? ` ${triggerClassName}` : ''}`}
         onClick={() => !disabled && setOpen((o) => !o)}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Language: ${current?.name ?? value}`}
-        title="Language"
       >
         <span className="language-dropdown-flag" aria-hidden="true">
           {displayLabel}

@@ -17,7 +17,7 @@ export const GEO_GAME_LABELS = {
   polywordlot: 'PolyWordlot',
   transword: 'TransWord',
   polyhydra: 'Hydra',
-  letterix: 'Letterix',
+  letterix: 'Lettrix',
 };
 
 export const GEO_GAME_IDS = /** @type {const} */ (['polywordlot', 'transword', 'polyhydra', 'letterix']);

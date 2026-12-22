@@ -9,7 +9,7 @@ import { reportStats } from '@wordaholic/stats';
 import { setSessionActive } from '@wordaholic/updates';
 import type { Lexicon } from './lexicon.ts';
 import { contiguousColumnWord, contiguousRowWord, marksColumn, missingUnselect } from './marks.ts';
-import { fitCell, localCalendarDate, PARAMS, percentFromUnit, speedUnit } from './params.ts';
+import { fitCell, localCalendarDate, PARAMS, percentFromUnit, speedFactor, speedUnit, wallThickness } from './params.ts';
 import { Calendar } from './Calendar.tsx';
 import { drawField, drawReveal, pointerToCell, type RevealedLine } from './render.ts';
 import {
@@ -117,7 +117,7 @@ export const Game: React.FC<{
   const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => calendarMonthForSelection(localCalendarDate()));
   const [showStats, setShowStats] = useState(false);
-  const [openMenu, setOpenMenu] = useState<'language' | 'width' | 'height' | 'language-menu' | 'width-menu' | 'height-menu' | 'language-sheet' | 'width-sheet' | 'height-sheet' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'language' | 'language-menu' | 'language-sheet' | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
   const stickySpeedRef = useRef(0);
   const dragRef = useRef<{
@@ -132,6 +132,8 @@ export const Game: React.FC<{
   const [speedPref, setSpeedPref] = useState(0);
   const [speedExpanded, setSpeedExpanded] = useState(false);
   const speedStartRef = useRef<HTMLDivElement>(null);
+  const speedButtonRef = useRef<HTMLButtonElement>(null);
+  const speedMenuRef = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<{ language: string; W: number; H: number; rows: ScoreRecord[] } | null>(null);
   const [pausedRuns, setPausedRuns] = useState<{ language: string; W: number; H: number; runs: { date: string; score: number }[] } | null>(null);
   const [statsLanguage, setStatsLanguage] = useState(language);
@@ -139,9 +141,8 @@ export const Game: React.FC<{
   const [anchor, setAnchor] = useState<{ r: number; c: number } | null>(null);
   const anchorRef = useRef<{ r: number; c: number } | null>(null);
   const revealRef = useRef<RevealedLine | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  const endDragRef = useRef<{ pointerId: number; x: number; y: number; ox: number; oy: number } | null>(null);
-  const [endShift, setEndShift] = useState({ x: 0, y: 0 });
+  const [showEnd, setShowEnd] = useState(false);
+  const resultButtonRef = useRef<HTMLButtonElement>(null);
   const tapRef = useRef<{
     row: number;
     col: number;
@@ -251,6 +252,8 @@ export const Game: React.FC<{
           }
           canvas.style.width = `${width}px`;
           canvas.style.height = `${height}px`;
+          canvas.style.setProperty('--entry-height', `${sim.E * sim.A}px`);
+          canvas.style.setProperty('--field-wall', `${wallThickness(sim.A)}px`);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           drawField(ctx, sim, now, anchorRef.current, revealRef.current);
           if (revealCanvas && revealCtx) {
@@ -299,18 +302,14 @@ export const Game: React.FC<{
   useEffect(() => {
     const bar = headerBarRef.current;
     return bar ? mountHeaderChrome(bar) : undefined;
-  }, []);
+  }, [hud?.phase, hud?.paused, hud?.score, hud?.speedPct]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const sim = simRef.current;
       if (!sim) return;
       const target = event.target as HTMLElement | null;
-      if (target instanceof HTMLInputElement && target.type === 'range') {
-        if (notPlaying(sim) && event.key !== 'p' && event.key !== 'P') return;
-      } else if (target?.closest('.letterix-speedbar')) {
-        if (event.key !== 'p' && event.key !== 'P') return;
-      } else if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (!notPlaying(sim)) {
         if (event.key === 'ArrowLeft') {
           event.preventDefault();
@@ -335,11 +334,6 @@ export const Game: React.FC<{
   }, []);
 
   useEffect(() => {
-    const speedLabel = 'Falling speed increase';
-    const allowSpeedEdit = (target: EventTarget | null) =>
-      Boolean(simRef.current && notPlaying(simRef.current)) &&
-      target instanceof HTMLInputElement &&
-      target.getAttribute('aria-label') === speedLabel;
     const inWordReport = (target: EventTarget | null) =>
       target instanceof Element && Boolean(target.closest('[data-word-report]'));
     const hideKeyboard = () => {
@@ -347,14 +341,14 @@ export const Game: React.FC<{
       vk?.hide();
     };
     const onFocusIn = (event: FocusEvent) => {
-      if (allowSpeedEdit(event.target) || inWordReport(event.target)) return;
+      if (inWordReport(event.target)) return;
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
       target.blur();
       hideKeyboard();
     };
     const onTouchStart = (event: TouchEvent) => {
-      if (allowSpeedEdit(event.target) || inWordReport(event.target)) return;
+      if (inWordReport(event.target)) return;
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
       event.preventDefault();
@@ -372,25 +366,35 @@ export const Game: React.FC<{
   const locked = !paused && inProgress(hud?.phase);
   const configShown = configOpen && !locked;
   const playing = Boolean(hud && !notPlaying(hud));
-  const showTransport = Boolean(hud && inProgress(hud.phase));
+  const showTransport = Boolean(hud && !paused && inProgress(hud.phase));
   const beforeStart = !hud || hud.phase === 'ready';
   useEffect(() => {
     if (locked) setConfigOpen(false);
   }, [locked]);
 
   useEffect(() => {
-    if (!beforeStart) setSpeedExpanded(false);
-  }, [beforeStart]);
+    if (playing) setSpeedExpanded(false);
+  }, [playing]);
 
   useEffect(() => {
     if (!speedExpanded) return;
     const onPointer = (event: PointerEvent) => {
       const root = speedStartRef.current;
-      if (root && event.target instanceof Node && root.contains(event.target)) return;
+      const menu = speedMenuRef.current;
+      if (event.target instanceof Node && (root?.contains(event.target) || menu?.contains(event.target))) return;
       setSpeedExpanded(false);
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setSpeedExpanded(false);
+      speedButtonRef.current?.focus();
+    };
     document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [speedExpanded]);
 
   const dayResults = useMemo(() => {
@@ -566,32 +570,19 @@ export const Game: React.FC<{
   }
 
   useEffect(() => {
-    if (hud?.phase !== 'over') setEndShift({ x: 0, y: 0 });
-  }, [hud?.phase]);
+    setShowEnd(hud?.phase === 'over');
+  }, [hud?.phase, language, W, H, date]);
 
-  function onEndPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
-    endDragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, ox: endShift.x, oy: endShift.y };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function onEndPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const drag = endDragRef.current;
-    const stage = slotRef.current;
-    const popup = endRef.current;
-    if (!drag || !stage || !popup || drag.pointerId !== event.pointerId) return;
-    const stageRect = stage.getBoundingClientRect();
-    const box = popup.getBoundingClientRect();
-    const limitX = Math.max(0, stageRect.width / 2 - Math.min(28, box.width / 2));
-    const limitY = Math.max(0, stageRect.height / 2 - Math.min(28, box.height / 2));
-    const x = Math.min(limitX, Math.max(-limitX, drag.ox + event.clientX - drag.x));
-    const y = Math.min(limitY, Math.max(-limitY, drag.oy + event.clientY - drag.y));
-    setEndShift({ x, y });
-  }
-
-  function onEndPointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    if (endDragRef.current?.pointerId === event.pointerId) endDragRef.current = null;
-  }
+  useEffect(() => {
+    if (!showEnd || hud?.phase !== 'over') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setShowEnd(false);
+      resultButtonRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showEnd, hud?.phase]);
 
   function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
     const sim = simRef.current;
@@ -759,65 +750,70 @@ export const Game: React.FC<{
 
   const widths = sizeOptions(PARAMS.Wmin, PARAMS.Wmax, W);
   const heights = sizeOptions(PARAMS.Hmin, PARAMS.Hmax, H);
+  const sizeControl = (axis: 'W' | 'H') => (
+    <div className="setting-field">
+      <select
+        className="header-dropdown"
+        aria-label={axis === 'W' ? 'Width' : 'Height'}
+        value={axis === 'W' ? W : H}
+        disabled={locked}
+        onChange={(event) => setSize(axis, Number(event.target.value))}
+      >
+        {(axis === 'W' ? widths : heights).map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
   const canMove = hud?.phase === 'fall' && !hud.paused;
   const canDrop = !hud?.paused && hud?.phase === 'fall' && Boolean(hud.letter) && !hud.dropBlocked;
   const setup = !hud || notPlaying(hud);
+  const score = hud?.score ?? 0;
+  const scoreDigits = String(score);
+  const scorePadding = '0'.repeat(Math.max(0, 5 - scoreDigits.length));
   const speedShown = Math.round(hud?.phase === 'over' ? speedPref : hud?.speedPct ?? speedPref);
-  const speedLabel = speedShown > 0 ? `Speed +${speedShown}%` : 'Speed Normal';
+  const speedOptions = Array.from({ length: 11 }, (_, index) => index * 10);
+  if (!speedOptions.includes(speedShown)) speedOptions.push(speedShown);
+  speedOptions.sort((a, b) => a - b);
+  const speedMultiplier = (percent: number) => String(Number(speedFactor(percent).toFixed(2)));
   const isToday = !date || date === localCalendarDate();
-  const endWords = storedWords(scores);
+  const endWords = simRef.current?.phase === 'over' ? simRef.current.words : storedWords(scores);
 
   return (
-    <div className="letterix" data-phase={hud?.phase || 'ready'}>
+    <div className="letterix game-container" data-phase={hud?.phase || 'ready'} data-playing={playing || undefined}>
       <header className="header-section">
         <div className="game-header-bar" ref={headerBarRef} data-header-react="">
-          <div className="header-cluster">
+          <div className="header-cluster game-header-side game-header-left">
             <div className="header-cluster-fit" data-header-fit>
-            <Tip label="Wordaholic home">
               <a href="/" className="header-brand-home" aria-label="Wordaholic home">
                 <img className="header-brand-home-svg" src="/brand/wordaholic-mark.svg" width={34} height={34} alt="" />
               </a>
-            </Tip>
-            <Tip label="Letterix">
-              <span className="header-game-name" title="Letterix">
-                <span data-header-name="full">Letterix</span>
-                <span data-header-name="short">L..</span>
+              <span className="header-game-name">
+                Lettrix
               </span>
-            </Tip>
             <div className="header-icon-cluster" data-header-chrome="icons">
               {hud?.phase === 'over' ? (
-                <Tip label="Report words">
-                  <button
-                    type="button"
-                    className="help-trigger help-trigger--game header-report-button"
-                    aria-label="Report words"
-                    onClick={openReport}
-                  >
-                    <img src="/brand/word-report.png" alt="" />
-                  </button>
-                </Tip>
-              ) : (
-                <Tip label="Manual">
-                  <button type="button" className="help-trigger help-trigger--game" aria-label="Manual" disabled={playing} onClick={() => { if (playing) return; openHelp(helpTopic); }}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                    </svg>
-                  </button>
-                </Tip>
-              )}
-              <Tip label="Statistics">
-                <button type="button" className="header-icon-button" aria-label="Statistics" disabled={playing} onClick={() => { if (playing) return; setStatsLanguage(language); setShowStats(true); }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <line x1="18" y1="20" x2="18" y2="10" />
-                    <line x1="12" y1="20" x2="12" y2="4" />
-                    <line x1="6" y1="20" x2="6" y2="14" />
-                  </svg>
+                <button
+                  type="button"
+                  className="help-trigger help-trigger--game header-report-button"
+                  aria-label="Report words"
+                  onClick={openReport}
+                >
+                  <img src="/icons/alert.svg" alt="" />
                 </button>
-              </Tip>
+              ) : (
+                <button type="button" className="help-trigger help-trigger--game" aria-label="Manual" disabled={playing} onClick={() => { if (playing) return; openHelp(helpTopic); }}>
+                  <img src="/icons/help.svg" width={20} height={20} alt="" aria-hidden="true" />
+                </button>
+              )}
+              <button type="button" className="header-icon-button header-statistics-trigger" data-header-chrome="stat" aria-label="Statistics" disabled={playing} onClick={() => { if (playing) return; setStatsLanguage(language); setShowStats(true); }}>
+                <img src="/icons/statistics.svg" width={20} height={20} alt="" aria-hidden="true" />
+              </button>
             </div>
             <div className="header-more" data-header-chrome="more">
-              <button type="button" className="header-icon-button" title="Game menu" aria-label="Game menu" aria-haspopup="menu" aria-expanded="false" disabled={playing}>
+              <button type="button" className="header-icon-button" aria-label="Game menu" aria-haspopup="menu" aria-expanded="false" disabled={playing}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <circle cx="12" cy="5" r="2"></circle>
                   <circle cx="12" cy="12" r="2"></circle>
@@ -832,26 +828,19 @@ export const Game: React.FC<{
                       role="menuitem"
                       onClick={openReport}
                     >
-                      <img src="/brand/word-report.png" alt="" width={18} height={18} />
+                      <img src="/icons/alert.svg" alt="" width={18} height={18} />
                       <span>Report</span>
                     </button>
                   ) : (
                     <button type="button" role="menuitem" disabled={playing} onClick={() => { if (playing) return; openHelp(helpTopic); }}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                      </svg>
+                      <img src="/icons/help.svg" width={18} height={18} alt="" aria-hidden="true" />
                       <span>Manual</span>
                     </button>
                   )}
                 </li>
                 <li role="none">
                   <button type="button" role="menuitem" disabled={playing} onClick={() => { if (playing) return; setStatsLanguage(language); setShowStats(true); }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <line x1="18" y1="20" x2="18" y2="10" />
-                      <line x1="12" y1="20" x2="12" y2="4" />
-                      <line x1="6" y1="20" x2="6" y2="14" />
-                    </svg>
+                    <img src="/icons/statistics.svg" width={18} height={18} alt="" aria-hidden="true" />
                     <span>Statistics</span>
                   </button>
                 </li>
@@ -861,63 +850,81 @@ export const Game: React.FC<{
           </div>
           <div className="letterix-score-group">
           <div className="letterix-score-anchor">
-          {beforeStart ? (
-            <div className="letterix-speed-start" ref={speedStartRef}>
-              <span className="letterix-speed-start-label">{speedLabel}</span>
-              <button
-                type="button"
-                className={`letterix-speed-circle${speedExpanded ? ' is-open' : ''}`}
-                aria-expanded={speedExpanded}
-                aria-label={speedLabel}
-                onClick={() => setSpeedExpanded((open) => !open)}
-              />
-              {speedExpanded && <SpeedBar value={speedShown} onChange={changeSpeed} />}
-            </div>
-          ) : (
-            <>
-          {hud?.phase !== 'over' && (paused || speedShown > 0) && (
-            <div className="letterix-speed-adjust">
-              {speedShown > 0 && <span className="letterix-speed-bump" aria-hidden="true">bump</span>}
-              <span className="letterix-speed-readout" aria-label={speedShown > 0 ? `Speed bump ${speedShown}%` : 'Speed bump 0%'}>
-                {speedShown}%
-              </span>
-              {paused && <SpeedBar value={speedShown} onChange={changeSpeed} />}
+          <div className="letterix-score-lockup" data-header-fit ref={speedStartRef}>
+            {hud?.phase === 'over' ? (
+              <button ref={resultButtonRef} type="button" className="letterix-score letterix-score--results" aria-label={`Score ${score}. View game results`} onClick={() => setShowEnd(true)}>
+                <strong data-score={score}><span className="letterix-score-padding" aria-hidden="true">{scorePadding}</span>{scoreDigits}</strong>
+              </button>
+            ) : (
+              <div className="letterix-score" aria-label={`Score ${score}`}>
+                <strong data-score={score}><span className="letterix-score-padding" aria-hidden="true">{scorePadding}</span>{scoreDigits}</strong>
+              </div>
+            )}
+            <button
+              ref={speedButtonRef}
+              type="button"
+              className="letterix-speed-trigger"
+              aria-label={`Speed boost ${speedShown}%`}
+              aria-haspopup="dialog"
+              aria-expanded={speedExpanded}
+              disabled={!hud || playing}
+              onClick={() => setSpeedExpanded((open) => !open)}
+            >
+              <img src="/icons/lightning.svg" width={14} height={20} alt="" aria-hidden="true" />
+              <span>{speedShown}%</span>
+              <span className="letterix-speed-chevron" aria-hidden="true">▼</span>
+            </button>
+          </div>
+          {speedExpanded && !playing && (
+            <div ref={speedMenuRef} className="language-dropdown-list letterix-speed-menu" role="dialog" aria-labelledby="letterix-speed-heading">
+              <div className="letterix-speed-columns">
+                <span id="letterix-speed-heading">Speed Boost</span>
+                <span>Score Multiplier</span>
+              </div>
+              <div className="letterix-speed-options">
+                {speedOptions.map((percent) => (
+                  <button
+                    key={percent}
+                    type="button"
+                    className={`language-dropdown-option letterix-speed-option${percent === speedShown ? ' selected' : ''}`}
+                    aria-label={`${percent}% speed boost, ×${speedMultiplier(percent)} score multiplier`}
+                    aria-pressed={percent === speedShown}
+                    autoFocus={percent === speedShown}
+                    onClick={() => {
+                      changeSpeed(percent);
+                      setSpeedExpanded(false);
+                      speedButtonRef.current?.focus();
+                    }}
+                  >
+                    <span>{percent}%</span>
+                    <span>×{speedMultiplier(percent)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           {showTransport && (
-            <button
-              type="button"
-              className="letterix-playstop"
-              aria-label={paused ? 'Resume' : 'Stop'}
-              onClick={() => {
-                const sim = simRef.current;
-                if (!sim) return;
-                if (sim.paused) chooseReveal(null);
-                setPaused(sim, !sim.paused);
-              }}
-            >
-              {paused ? (
-                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <path d="M4 2.2v9.6l8-4.8-8-4.8z" fill="currentColor" />
-                </svg>
-              ) : (
+            <div className="letterix-pause-fit" data-header-fit>
+              <button
+                type="button"
+                className="letterix-playstop"
+                aria-label="Pause"
+                onClick={() => {
+                  const sim = simRef.current;
+                  if (!sim) return;
+                  setPaused(sim, true);
+                }}
+              >
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                   <rect x="2.4" y="2" width="3" height="10" rx="0.6" fill="currentColor" />
                   <rect x="8.6" y="2" width="3" height="10" rx="0.6" fill="currentColor" />
                 </svg>
-              )}
-            </button>
-          )}
-          <Tip label="Current score" className="letterix-score-tip">
-            <div className="letterix-score" data-header-fit>
-              <strong data-score={hud?.score ?? 0}>{(hud?.score ?? 0).toLocaleString('en-US')}</strong>
+              </button>
             </div>
-          </Tip>
-            </>
           )}
           </div>
           </div>
-          <div className="header-right">
+          <div className="header-right game-header-side game-header-right">
             <div className="header-right-fit" data-header-fit>
             <button
               type="button"
@@ -932,20 +939,14 @@ export const Game: React.FC<{
                 setConfigOpen((open) => !open);
               }}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <line x1="4" y1="8" x2="20" y2="8" />
-                <line x1="4" y1="16" x2="20" y2="16" />
-                <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-                <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-              </svg>
+              <img src="/icons/settings.svg" width={20} height={20} alt="" aria-hidden="true" />
             </button>
             <div className="settings header-def">
               <div className="header-def-inline">
                 <div data-header-def="date" className="toolbar-mode">
-                  <Tip label="Calendar">
                     <button
                       type="button"
-                      className={`date-picker-btn${isToday ? ' is-today' : ''}`}
+                      className={`date-picker-btn header-dropdown${isToday ? ' is-today' : ''}`}
                       aria-label="Choose daily date"
                       disabled={locked}
                       onClick={() => {
@@ -962,10 +963,8 @@ export const Game: React.FC<{
                       </svg>
                       <span className="date-display">{formatDateDisplay(date)}</span>
                     </button>
-                  </Tip>
                 </div>
                 <div data-header-def="language" className="toolbar-picks">
-                  <Tip label="Language">
                     <PickMenu
                       label={`Language: ${languages.find((lang) => lang.code === language)?.name || language}`}
                       open={openMenu === 'language'}
@@ -984,56 +983,30 @@ export const Game: React.FC<{
                       }))}
                       onPick={switchLanguage}
                     />
-                  </Tip>
                 </div>
-                <div data-header-def="other" className="toolbar-picks">
-                  <Tip label="Width">
-                    <PickMenu
-                      label="Width"
-                      open={openMenu === 'width'}
-                      disabled={locked}
-                      onToggle={() => setOpenMenu((menu) => (menu === 'width' ? null : 'width'))}
-                      trigger={<span className="letterix-config-value">{W}</span>}
-                      options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
-                      onPick={(value) => setSize('W', Number(value))}
-                    />
-                  </Tip>
-                  <Tip label="Height">
-                    <PickMenu
-                      label="Height"
-                      open={openMenu === 'height'}
-                      disabled={locked}
-                      onToggle={() => setOpenMenu((menu) => (menu === 'height' ? null : 'height'))}
-                      trigger={<span className="letterix-config-value">{H}</span>}
-                      options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
-                      onPick={(value) => setSize('H', Number(value))}
-                    />
-                  </Tip>
+                <div data-header-def="other" className="toolbar-picks letterix-grid-size">
+                  {sizeControl('W')}
+                  <span aria-hidden="true">×</span>
+                  {sizeControl('H')}
                 </div>
                 <div data-header-def="more">
                   <button
                     type="button"
                     className="header-icon-button header-def-trigger"
                     data-header-def-trigger=""
-                    title="Game settings"
                     aria-label="Game settings"
                     aria-haspopup="menu"
                     aria-expanded="false"
                     disabled={playing}
                   >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                      <line x1="4" y1="8" x2="20" y2="8" />
-                      <line x1="4" y1="16" x2="20" y2="16" />
-                      <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-                      <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-                    </svg>
+                    <img src="/icons/settings.svg" width={20} height={20} alt="" aria-hidden="true" />
                   </button>
                   <GameConfig
                     menu
                     date={(
                       <button
                         type="button"
-                        className={`date-picker-btn${isToday ? ' is-today' : ''}`}
+                        className={`date-picker-btn header-dropdown${isToday ? ' is-today' : ''}`}
                         aria-label="Choose daily date"
                         disabled={locked}
                         onClick={() => {
@@ -1079,31 +1052,11 @@ export const Game: React.FC<{
                     parameters={[
                       {
                         name: 'Width',
-                        value: (
-                          <PickMenu
-                            label="Width"
-                            open={openMenu === 'width-menu'}
-                            disabled={locked}
-                            onToggle={() => setOpenMenu((menu) => (menu === 'width-menu' ? null : 'width-menu'))}
-                            trigger={<span>{W}</span>}
-                            options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
-                            onPick={(value) => setSize('W', Number(value))}
-                          />
-                        ),
+                        value: sizeControl('W'),
                       },
                       {
                         name: 'Height',
-                        value: (
-                          <PickMenu
-                            label="Height"
-                            open={openMenu === 'height-menu'}
-                            disabled={locked}
-                            onToggle={() => setOpenMenu((menu) => (menu === 'height-menu' ? null : 'height-menu'))}
-                            trigger={<span>{H}</span>}
-                            options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
-                            onPick={(value) => setSize('H', Number(value))}
-                          />
-                        ),
+                        value: sizeControl('H'),
                       },
                     ]}
                   />
@@ -1115,11 +1068,11 @@ export const Game: React.FC<{
         </div>
         {configShown && (
           <GameConfig
-            className="letterix-config-sheet"
+            className="header-def-menu is-open letterix-config-sheet"
             date={(
               <button
                 type="button"
-                className={`date-picker-btn${isToday ? ' is-today' : ''}`}
+                className={`date-picker-btn header-dropdown${isToday ? ' is-today' : ''}`}
                 aria-label="Choose daily date"
                 onClick={() => {
                   setCalendarMonth(calendarMonthForSelection(date));
@@ -1162,29 +1115,11 @@ export const Game: React.FC<{
             parameters={[
               {
                 name: 'Width',
-                value: (
-                  <PickMenu
-                    label="Width"
-                    open={openMenu === 'width-sheet'}
-                    onToggle={() => setOpenMenu((menu) => (menu === 'width-sheet' ? null : 'width-sheet'))}
-                    trigger={<span className="letterix-config-value">{W}</span>}
-                    options={widths.map((n) => ({ value: String(n), selected: n === W, label: <span>{n}</span> }))}
-                    onPick={(value) => setSize('W', Number(value))}
-                  />
-                ),
+                value: sizeControl('W'),
               },
               {
                 name: 'Height',
-                value: (
-                  <PickMenu
-                    label="Height"
-                    open={openMenu === 'height-sheet'}
-                    onToggle={() => setOpenMenu((menu) => (menu === 'height-sheet' ? null : 'height-sheet'))}
-                    trigger={<span className="letterix-config-value">{H}</span>}
-                    options={heights.map((n) => ({ value: String(n), selected: n === H, label: <span>{n}</span> }))}
-                    onPick={(value) => setSize('H', Number(value))}
-                  />
-                ),
+                value: sizeControl('H'),
               },
             ]}
           />
@@ -1204,42 +1139,52 @@ export const Game: React.FC<{
           />
           <canvas ref={revealCanvasRef} className="field-reveal" aria-hidden="true" />
         </div>
-        {(!hud || hud.phase === 'ready') && (
-          <button type="button" className="letterix-start" onClick={() => { const sim = simRef.current; if (sim) begin(sim); }}>
-            Start
+        {(beforeStart || paused) && (
+          <button type="button" className="letterix-start" aria-label={paused ? 'Resume game' : 'Start game'} onClick={() => {
+            const sim = simRef.current;
+            if (!sim) return;
+            if (sim.paused) {
+              chooseReveal(null);
+              setPaused(sim, false);
+            } else if (sim.phase === 'ready') begin(sim);
+          }}>
+            <img src="/icons/play.svg" width={108} height={108} alt="" aria-hidden="true" />
           </button>
         )}
-        {hud?.phase === 'over' && (
-          <div
-            ref={endRef}
-            className="letterix-end"
-            role="status"
-            style={{ transform: `translate(calc(-50% + ${endShift.x}px), calc(-50% + ${endShift.y}px))` }}
-          >
-            <div
-              className="letterix-end-handle"
-              title="Drag to move"
-              onPointerDown={onEndPointerDown}
-              onPointerMove={onEndPointerMove}
-              onPointerUp={onEndPointerUp}
-              onPointerCancel={onEndPointerUp}
-            >
-              <span>Game over</span>
-              <strong>{hud.score}</strong>
+        {hud?.phase === 'over' && showEnd && (
+          <div className="game-modal-overlay game-end-overlay" role="presentation">
+            <div className="game-modal-card game-end-card" role="dialog" aria-modal="true" aria-labelledby="letterix-end-title">
+              <header className="game-end-header is-game-over">
+                <button type="button" className="game-modal-close game-end-close" onClick={() => { setShowEnd(false); resultButtonRef.current?.focus(); }} aria-label="Close" autoFocus />
+                <div className="game-end-heading">
+                  <span className="game-end-eyebrow">That's that</span>
+                  <h2 id="letterix-end-title" className="game-end-message">Game Over</h2>
+                </div>
+              </header>
+              <div className="game-end-summary">
+                <div className="game-end-stat">
+                  <span className="game-end-stat-value">{hud.score}</span>
+                  <span className="game-end-stat-label">Points</span>
+                </div>
+                <div className="game-end-stat">
+                  <span className="game-end-stat-value">{endWords.length}</span>
+                  <span className="game-end-stat-label">Words</span>
+                </div>
+              </div>
+              <section className="game-end-content">
+                <h3 className="game-end-section-title">Word list</h3>
+                {endWords.length > 0 ? (
+                  <ol className="game-end-words">
+                    {endWords.map((word, index) => (
+                      <li key={`${index}-${word}`}>
+                        <span className="game-end-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="game-end-word" dir="auto">{word}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="game-end-feedback">No words recorded.</p>}
+              </section>
             </div>
-            {endWords.length > 0 && (
-              <ol
-                className="letterix-end-words"
-                style={{ ['--end-digits' as string]: String(endWords.length).length }}
-              >
-                {endWords.map((word, index) => (
-                  <li key={`${index}-${word}`}>
-                    <span className="letterix-end-index" aria-hidden="true">{index + 1}.</span>
-                    <span className="letterix-end-word">{word}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
           </div>
         )}
       </div>
@@ -1259,32 +1204,24 @@ export const Game: React.FC<{
         </div>
       </div>
       {showCalendar && (
-        <div className="game-modal-overlay" onClick={() => setShowCalendar(false)} role="presentation">
-          <div className="game-modal-card calendar-modal-card" role="dialog" aria-modal="true" aria-label="Daily games" onClick={(event) => event.stopPropagation()}>
+        <div className="game-modal-overlay calendar-popup-overlay" onClick={() => setShowCalendar(false)} role="presentation">
+          <div className="game-modal-card calendar-modal-card" role="dialog" aria-modal="true" aria-labelledby="calendar-dialog-title" onClick={(event) => event.stopPropagation()}>
             <div className="game-modal-header">
-              <div className="calendar-heading">
-                <h2>Daily games</h2>
-                <p className="calendar-config">
-                  {languages.find((lang) => lang.code === language)?.flag || ''}{' '}
-                  {languages.find((lang) => lang.code === language)?.name || language}
-                  {' · '}
-                  {W} × {H}
-                </p>
-              </div>
+              <h2 id="calendar-dialog-title">Daily games</h2>
               <div className="game-modal-header-actions">
                 <button type="button" className="calendar-today-button" onClick={() => pickDate(localCalendarDate())}>Today</button>
                 <button type="button" className="game-modal-close" aria-label="Close calendar" onClick={() => setShowCalendar(false)}>×</button>
               </div>
             </div>
-            <Calendar results={dayResults} selected={date} month={calendarMonth} onMonthChange={setCalendarMonth} onDateClick={pickDate} />
+            <Calendar results={dayResults} month={calendarMonth} onMonthChange={setCalendarMonth} onDateClick={pickDate} />
           </div>
         </div>
       )}
       {showStats && (
         <div className="game-modal-overlay" onClick={() => setShowStats(false)} role="presentation">
-          <div className="game-modal-card stats-modal-card" role="dialog" aria-modal="true" aria-label="Statistics" onClick={(event) => event.stopPropagation()}>
+          <div className="game-modal-card stats-modal-card" role="dialog" aria-modal="true" aria-labelledby="letterix-stats-dialog-title" onClick={(event) => event.stopPropagation()}>
             <div className="game-modal-header">
-              <h2>Statistics</h2>
+              <h2 id="letterix-stats-dialog-title">Statistics</h2>
               <button type="button" className="game-modal-close" aria-label="Close statistics" onClick={() => setShowStats(false)}>×</button>
             </div>
             <div className="stats-lang">
@@ -1355,73 +1292,6 @@ export const Game: React.FC<{
 
 };
 
-function SpeedBar({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (percent: number) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  function percentAt(clientY: number) {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box || box.height <= 0) return null;
-    const ratio = (clientY - box.top) / box.height;
-    return Math.min(PARAMS.speedMax, Math.max(0, Math.round(ratio * PARAMS.speedMax)));
-  }
-  function apply(clientY: number) {
-    const next = percentAt(clientY);
-    if (next != null) onChange(next);
-  }
-  return (
-    <div
-      ref={ref}
-      className="letterix-speedbar"
-      style={{ ['--speed' as string]: `${Math.min(100, (value / PARAMS.speedMax) * 100)}%` }}
-      role="slider"
-      tabIndex={0}
-      aria-label="Falling speed increase"
-      aria-orientation="vertical"
-      aria-valuemin={0}
-      aria-valuemax={PARAMS.speedMax}
-      aria-valuenow={value}
-      aria-valuetext={value > 0 ? `${value}% bump` : 'Normal speed'}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        apply(event.clientY);
-      }}
-      onPointerMove={(event) => {
-        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-        apply(event.clientY);
-      }}
-      onKeyDown={(event) => {
-        const step = event.shiftKey ? 10 : 1;
-        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-          event.preventDefault();
-          event.stopPropagation();
-          onChange(Math.min(PARAMS.speedMax, value + step));
-        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-          event.preventDefault();
-          event.stopPropagation();
-          onChange(Math.max(0, value - step));
-        } else if (event.key === 'Home') {
-          event.preventDefault();
-          event.stopPropagation();
-          onChange(0);
-        } else if (event.key === 'End') {
-          event.preventDefault();
-          event.stopPropagation();
-          onChange(PARAMS.speedMax);
-        }
-      }}
-    >
-      <span className="letterix-speedbar-fill" />
-      <span className="letterix-speedbar-thumb" />
-    </div>
-  );
-}
-
 function PickMenu({
   label,
   open,
@@ -1443,7 +1313,7 @@ function PickMenu({
     <div className="language-dropdown">
       <button
         type="button"
-        className="language-dropdown-trigger"
+        className="language-dropdown-trigger header-dropdown"
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -1451,7 +1321,7 @@ function PickMenu({
         onClick={onToggle}
       >
         {trigger}
-        <span className="language-dropdown-chevron" aria-hidden="true">{open ? '▲' : '▼'}</span>
+        <span className="language-dropdown-chevron" aria-hidden="true">▼</span>
       </button>
       {open && !disabled && (
         <ul className="language-dropdown-list" role="listbox" aria-label={label}>

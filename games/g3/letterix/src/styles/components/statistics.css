@@ -1,0 +1,57 @@
+.stats-modal-card {
+  width: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(90vh, 720px);
+}
+.stats-scroll { overflow: auto; }
+.stats-lang { padding: 0 var(--space-xl) var(--space-m); }
+.stats-legend { margin: 0 var(--space-xl) var(--space-m); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-gray-300); }
+.stats-lang select {
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  height: 36px;
+  padding: 0 var(--space-m);
+  border: var(--border-width-thin) solid var(--color-gray-150);
+  border-radius: var(--radius);
+  background: var(--color-white);
+  color: var(--color-gray-500);
+}
+.stats-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; border-top: var(--border-width-thin) solid var(--color-gray-200); border-left: var(--border-width-thin) solid var(--color-gray-200); font-variant-numeric: tabular-nums; }
+.stats-table th, .stats-table td {
+  text-align: center;
+  padding: var(--space-xs) var(--space-s);
+  border-right: var(--border-width-thin) solid var(--color-gray-200);
+  border-bottom: var(--border-width-thin) solid var(--color-gray-200);
+  background: var(--color-white);
+  vertical-align: top;
+}
+.stats-table tbody tr:nth-child(even) td,
+.stats-table tbody tr:nth-child(even) th { background: var(--color-gray-100); }
+.stats-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-300);
+}
+.stats-table thead tr:nth-child(2) th { top: 1.65rem; }
+.stats-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-300);
+}
+.stats-table thead th:first-child { left: 0; z-index: 3; }
+.stats-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 2.2rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-compact);
+  color: var(--color-gray-500);
+}
+.stats-cell span { min-height: 1.2em; }

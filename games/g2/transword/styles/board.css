@@ -1,0 +1,310 @@
+/* ================================================================== */
+/*  Chain                                                              */
+/* ================================================================== */
+
+#chain-container {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem 1rem;
+}
+
+#chain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  max-width: 340px;
+}
+
+/* -- Word node ---------------------------------------------------- */
+
+.node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: nodeIn 0.3s ease-out both;
+}
+
+@keyframes nodeIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.word-slot {
+  width: 220px;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--color-gray-400);
+  border-radius: var(--radius);
+  background: var(--color-gray-500);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-white);
+  position: relative;
+}
+
+/* -- Letter highlights -------------------------------------------- */
+
+.letter-green  { color: color-mix(in srgb, var(--color-green) 50%, var(--color-white)); }
+.letter-yellow { color: var(--color-yellow); }
+.letter-red    { color: color-mix(in srgb, var(--color-red) 50%, var(--color-white)); }
+
+.word-slot.start-word {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 12px var(--color-blue-tint);
+}
+
+.word-slot.end-word {
+  border-color: var(--color-green);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-green) 35%, transparent);
+}
+
+.word-slot.deadend-word {
+  border-color: var(--color-red);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-red) 35%, transparent);
+}
+
+/* -- Undo X on last word ----------------------------------------- */
+
+.word-slot-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.advanced-star {
+  position: absolute;
+  z-index: 2;
+  left: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-yellow);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: help;
+}
+
+.missing-word-report {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.missing-word-report.is-above {
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+}
+
+.missing-word-report img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.missing-word-report[hidden] {
+  display: none;
+}
+
+.undo-x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-yellow);
+  border: 2px solid var(--color-gray-500);
+  color: var(--color-black);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+  z-index: 2;
+  padding: 0;
+  font-family: var(--font-body);
+}
+
+.undo-x:hover {
+  transform: scale(1.2);
+  background: var(--color-yellow-hover);
+  border-color: var(--color-gray-500);
+}
+
+.help-x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  border: 2px solid var(--color-gray-500);
+  color: var(--color-white);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s, opacity 0.15s;
+  z-index: 2;
+  padding: 0;
+  font-family: var(--font-body);
+}
+
+.help-x:hover:not(:disabled) {
+  transform: scale(1.2);
+}
+
+.help-x:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* -- Connector ---------------------------------------------------- */
+
+.connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 48px;
+  justify-content: center;
+  position: relative;
+  animation: nodeIn 0.3s ease-out both;
+}
+
+.connector-line {
+  width: 2px;
+  flex: 1;
+  background: var(--color-gray-400);
+}
+
+.op-badge {
+  position: absolute;
+  right: -90px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+
+.op-badge.substitute { background: var(--color-yellow); color: var(--color-black); }
+.op-badge.insert     { background: var(--color-green);  color: var(--color-white); }
+.op-badge.delete     { background: var(--color-red);    color: var(--color-white); }
+.op-badge.anagram    { background: var(--color-purple); color: var(--color-gray-500); }
+
+/* -- Input node --------------------------------------------------- */
+
+.input-slot {
+  width: 220px;
+  padding: 0.65rem 1rem;
+  border: 2px solid var(--color-blue);
+  border-radius: var(--radius);
+  background: var(--color-gray-500);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-white);
+  outline: none;
+  caret-color: var(--color-blue);
+  box-shadow: 0 0 16px var(--color-blue-tint);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input-slot::placeholder {
+  color: var(--color-gray-200);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.input-slot:focus {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 24px var(--color-blue-tint);
+}
+
+@media (pointer: coarse) {
+  .input-slot {
+    caret-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+/* -- Shake -------------------------------------------------------- */
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%  { transform: translateX(-8px); }
+  30%  { transform: translateX(7px); }
+  45%  { transform: translateX(-6px); }
+  60%  { transform: translateX(5px); }
+  75%  { transform: translateX(-3px); }
+  90%  { transform: translateX(2px); }
+}
+
+.shake {
+  animation: shake 0.45s ease-out;
+  border-color: var(--color-red) !important;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--color-red) 35%, transparent) !important;
+}
+
+/* -- Error hint --------------------------------------------------- */
+
+.error-hint {
+  /* The longest message must fit within the 220px input box. */
+  max-width: 220px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-red);
+  margin-top: 0.35rem;
+  min-height: 1.1rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.error-hint.visible { opacity: 1; }
+
+.deadend-banner {
+  flex-shrink: 0;
+  padding: 0.45rem 1rem;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--color-white);
+  background: var(--color-red);
+}
+
+
+/* ================================================================== */
+/*  Scrollbar                                                          */
+/* ================================================================== */
+
+#chain-container::-webkit-scrollbar { width: 5px; }
+#chain-container::-webkit-scrollbar-track { background: transparent; }
+#chain-container::-webkit-scrollbar-thumb { background: var(--color-gray-400); border-radius: var(--radius-sm); }
