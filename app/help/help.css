@@ -1,4 +1,9 @@
 .help-dialog {
+  --color-progress-dot: color-mix(in srgb, var(--color-gray-500) 60%, transparent);
+  --color-progress-dot-hover: color-mix(in srgb, var(--color-gray-500) 90%, transparent);
+  --color-progress-dot-active: var(--color-gray-500);
+  --color-progress-dot-complete: color-mix(in srgb, var(--color-gray-500) 80%, transparent);
+
   position: fixed;
   inset: 0;
   z-index: 2400;
@@ -11,7 +16,7 @@
 .help-dialog-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(8, 12, 22, 0.5);
+  background: var(--color-overlay, rgba(8, 12, 22, 0.5));
 }
 
 .help-dialog-card {
@@ -19,10 +24,10 @@
   width: min(920px, 100%);
   max-height: min(92vh, 900px);
   overflow: hidden;
-  background: #6fa8c9;
-  color: #14232b;
+  background: var(--color-light-blue, #6fa8c9);
+  color: var(--color-gray-500, #14232b);
   border-radius: 14px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 18px 50px var(--color-shadow, rgba(0, 0, 0, 0.28));
   padding: 0.55rem 0.75rem 0.65rem;
   display: flex;
   flex-direction: column;
@@ -46,19 +51,19 @@
   right: 0.3rem;
   z-index: 3;
   border: none;
-  background: transparent;
-  color: #c62828;
-  font-size: 1.7rem;
+  background: transparent url('/icons/close.svg') center / 20px 20px no-repeat;
+  width: 32px;
+  height: 32px;
+  font-size: 0;
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  padding: 0.1rem 0.35rem;
+  padding: 0;
 }
 
 .help-dialog-close:hover,
 .help-dialog-close:focus-visible {
-  color: #9b1c1c;
-  outline: none;
+  opacity: 0.7;
 }
 
 .help-dialog-stage {
@@ -108,7 +113,7 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #c45c26;
+  color: var(--color-blue, #c45c26);
   cursor: pointer;
   flex: 0 0 auto;
 }
@@ -121,12 +126,12 @@
 
 .help-dialog-arrow:hover:not(:disabled),
 .help-dialog-arrow:focus-visible:not(:disabled) {
-  background: rgba(196, 92, 38, 0.14);
+  background: color-mix(in srgb, var(--color-blue, #c45c26) 14%, transparent);
   outline: none;
 }
 
 .help-dialog-arrow:disabled {
-  color: #d7b8a6;
+  color: var(--color-gray-100, #d7b8a6);
   cursor: default;
 }
 
@@ -138,23 +143,23 @@
   margin: 0;
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--color-progress-dot, rgba(255, 255, 255, 0.4));
   background-clip: content-box;
   cursor: pointer;
 }
 
 .help-progress-dot:hover,
 .help-progress-dot:focus-visible {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: var(--color-progress-dot-hover, rgba(255, 255, 255, 0.85));
   outline: none;
 }
 
 .help-progress-dot.active {
-  background-color: #fff;
+  background-color: var(--color-progress-dot-active, #fff);
 }
 
 .help-progress-dot.completed {
-  background-color: rgba(255, 255, 255, 0.7);
+  background-color: var(--color-progress-dot-complete, rgba(255, 255, 255, 0.7));
 }
 
 .help-dialog-shot {
@@ -221,10 +226,10 @@
   z-index: 2;
   box-sizing: border-box;
   aspect-ratio: 1;
-  border: 3px solid #c45c26;
+  border: 3px solid var(--color-blue, #c45c26);
   border-radius: 50%;
-  background: rgba(196, 92, 38, 0.14);
-  box-shadow: 0 0 0 6px rgba(196, 92, 38, 0.18);
+  background: color-mix(in srgb, var(--color-blue, #c45c26) 14%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-blue, #c45c26) 18%, transparent);
   transform: translate(-50%, -50%);
   pointer-events: none;
   animation:
@@ -253,9 +258,9 @@
 }
 
 @keyframes help-click-pulse {
-  0% { box-shadow: 0 0 0 4px rgba(196, 92, 38, 0.28); }
-  70% { box-shadow: 0 0 0 14px rgba(196, 92, 38, 0); }
-  100% { box-shadow: 0 0 0 4px rgba(196, 92, 38, 0.28); }
+  0% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue, #c45c26) 28%, transparent); }
+  70% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--color-blue, #c45c26) 0%, transparent); }
+  100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue, #c45c26) 28%, transparent); }
 }
 
 @keyframes help-click-nudge {
@@ -272,13 +277,13 @@
   max-width: 13rem;
   padding: 0.4rem 0.55rem;
   border-radius: 10px;
-  background: #fff;
-  color: #14232b;
+  background: var(--color-white, #fff);
+  color: var(--color-gray-500, #14232b);
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.3;
   white-space: pre-line;
-  box-shadow: 0 6px 18px rgba(20, 35, 43, 0.22);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-gray-500, #14232b) 22%, transparent);
 }
 
 @media (max-width: 720px) {
@@ -305,7 +310,7 @@
   top: 100%;
   left: 50%;
   margin-left: -8px;
-  border-top-color: #fff;
+  border-top-color: var(--color-white, #fff);
 }
 
 .help-callout[data-place="bottom"] {
@@ -315,7 +320,7 @@
   bottom: 100%;
   left: 50%;
   margin-left: -8px;
-  border-bottom-color: #fff;
+  border-bottom-color: var(--color-white, #fff);
 }
 
 .help-callout[data-place="left"] {
@@ -325,7 +330,7 @@
   left: 100%;
   top: 50%;
   margin-top: -8px;
-  border-left-color: #fff;
+  border-left-color: var(--color-white, #fff);
 }
 
 .help-callout[data-place="right"] {
@@ -335,7 +340,7 @@
   right: 100%;
   top: 50%;
   margin-top: -8px;
-  border-right-color: #fff;
+  border-right-color: var(--color-white, #fff);
 }
 
 .help-dialog-text {
@@ -343,12 +348,12 @@
   max-width: 36rem;
   font-size: 0.95rem;
   line-height: 1.5;
-  color: #14232b;
+  color: var(--color-gray-500, #14232b);
   white-space: pre-wrap;
 }
 
 .help-dialog-text a {
-  color: #14232b;
+  color: var(--color-gray-500, #14232b);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -421,7 +426,7 @@
 
 .help-dialog-text a:hover,
 .help-dialog-text a:focus-visible {
-  color: #0c3340;
+  color: var(--color-gray-500, #0c3340);
 }
 
 .help-dialog-text[hidden],
@@ -444,7 +449,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(20, 35, 43, 0.72);
+  color: color-mix(in srgb, var(--color-gray-500, #14232b) 72%, transparent);
 }
 
 .help-dialog-menu-item {
@@ -458,7 +463,7 @@
   padding: 0.28rem 0.4rem;
   border: none;
   background: none;
-  color: #14232b;
+  color: var(--color-gray-500, #14232b);
   cursor: pointer;
   text-align: left;
 }
@@ -473,11 +478,11 @@
   height: 34px;
   flex: 0 0 34px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(20, 35, 43, 0.12);
+  background: color-mix(in srgb, var(--color-white, #fff) 98%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-gray-500, #14232b) 12%, transparent);
   display: grid;
   place-items: center;
-  color: #1a3a4a;
+  color: var(--color-gray-500, #1a3a4a);
 }
 
 .help-dialog-menu-icon svg {
@@ -488,7 +493,7 @@
 
 .help-dialog-menu-item:hover,
 .help-dialog-menu-item:focus-visible {
-  color: #0c3340;
+  color: var(--color-gray-500, #0c3340);
   outline: none;
 }
 
@@ -500,7 +505,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: #1a3a4a;
+  color: var(--color-gray-500, #1a3a4a);
   cursor: pointer;
   line-height: 0;
   flex: 0 0 auto;
@@ -518,7 +523,7 @@
   padding: 0.2rem 0;
   border-radius: 0;
   background: transparent;
-  color: #1a3a4a;
+  color: var(--color-gray-500, #1a3a4a);
   border: none;
   box-shadow: none;
   font-size: 0.75rem;
@@ -539,7 +544,7 @@
 .help-trigger--home {
   width: 24px;
   height: 24px;
-  color: #1a3a4a;
+  color: var(--color-gray-500, #1a3a4a);
 }
 
 .help-trigger--home svg {
@@ -548,21 +553,23 @@
 }
 
 .help-trigger--home svg path {
-  fill: #fff;
+  fill: var(--color-white, #fff);
 }
 
 .help-trigger--game {
+  --color-blue-glow: color-mix(in srgb, var(--color-blue) 25%, transparent);
+
   width: 34px;
   height: 34px;
   padding: 6px;
-  border: 2px solid var(--accent, #6c8cff);
+  border: 2px solid var(--color-blue, var(--accent, #6c8cff));
   border-radius: 8px;
-  color: var(--accent, #6c8cff);
+  color: var(--color-blue, var(--accent, #6c8cff));
 }
 
 .help-trigger--game:hover,
 .help-trigger--game:focus-visible {
-  background: var(--accent-glow, rgba(108, 140, 255, 0.25));
+  background: var(--color-blue-glow, var(--accent-glow, rgba(108, 140, 255, 0.25)));
   outline: none;
 }
 
@@ -573,7 +580,7 @@
 
 .help-trigger--game .help-trigger-tip {
   background: transparent;
-  color: var(--text, #e2e4ec);
+  color: var(--color-white, var(--text, #e2e4ec));
   border: none;
   box-shadow: none;
 }

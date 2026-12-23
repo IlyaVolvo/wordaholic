@@ -1,0 +1,86 @@
+.letterix .header-section {
+  position: relative;
+  z-index: 20;
+  overflow: visible;
+}
+
+.letterix .game-header-bar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-m);
+  padding-inline-start: var(--space-2xl);
+  padding-bottom: var(--space-xl);
+}
+
+.letterix .header-cluster {
+  flex: 0 1 auto;
+}
+
+.letterix .header-cluster-fit,
+.letterix .header-right-fit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  width: max-content;
+  max-width: 100%;
+}
+
+.letterix .header-right {
+  flex: 0 0 auto;
+}
+
+.letterix .header-def-inline > .letterix-grid-size {
+  gap: var(--space-xs);
+  margin-inline-end: var(--space-m);
+}
+
+.letterix .header-chrome-compact [data-header-chrome="stat"] {
+  display: inline-flex !important;
+}
+
+.letterix [data-header-chrome="more"] {
+  display: none !important;
+}
+
+.letterix .header-icon-button:disabled,
+.letterix .help-trigger--game:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.letterix.game-container .game-header-bar .letterix-config-toggle,
+.letterix .letterix-config-sheet {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .letterix .game-header-bar {
+    align-items: flex-start;
+    gap: var(--space-s);
+    padding-inline: var(--space-xl);
+    padding-bottom: var(--space-m);
+  }
+
+  .letterix .header-right-fit {
+    gap: 0;
+  }
+
+  .letterix .header-def-inline > [data-header-def="other"],
+  .letterix .header-def-inline > [data-header-def="language"],
+  .letterix .header-def-inline > [data-header-def="date"],
+  .letterix [data-header-def="more"] {
+    display: none !important;
+  }
+
+  .letterix.game-container .game-header-bar .letterix-config-toggle {
+    display: inline-flex;
+  }
+
+  .letterix .letterix-config-sheet.is-open {
+    position: absolute;
+    top: 100%;
+    display: flex;
+  }
+}

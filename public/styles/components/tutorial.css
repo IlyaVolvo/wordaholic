@@ -1,0 +1,184 @@
+.tutorial-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tutorial-board-area {
+  display: flex;
+  justify-content: center;
+}
+
+.icons-tutorial-container .icons-tutorial-card {
+  max-width: 420px;
+}
+
+.icons-tutorial-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.icons-tutorial-content .tutorial-explanation {
+  width: 100%;
+}
+
+.tutorial-container {
+  max-width: 500px;
+  width: 100%;
+  background: var(--color-white);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-3xl);
+  box-shadow: var(--shadow-card);
+}
+
+.tutorial-header h2 {
+  margin-bottom: var(--space-l);
+  color: var(--color-gray-400);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+.tutorial-progress {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-m);
+}
+
+.tutorial-progress-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-circle);
+  background: var(--color-gray-100);
+  transition: all var(--duration-slow);
+}
+
+.tutorial-progress-dot.active {
+  background: var(--color-blue);
+  transform: scale(1.2);
+}
+
+.tutorial-progress-dot.completed {
+  background: var(--color-green);
+}
+
+.tutorial-highlight-row {
+  padding: 2px;
+  box-shadow: var(--shadow-focus-strong);
+  border-radius: var(--radius);
+}
+
+.tutorial-explanation {
+  min-height: 80px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl) 20px;
+}
+
+.tutorial-explanation p {
+  margin: 0;
+  color: var(--color-gray-400);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-loose);
+  white-space: pre-line;
+}
+
+.tutorial-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-l);
+}
+
+.tutorial-nav-buttons {
+  display: flex;
+  gap: var(--space-m);
+}
+
+.tutorial-skip-button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: var(--space-m) var(--space-xl);
+  color: var(--color-gray-300);
+  border-radius: var(--radius);
+  font-size: var(--font-size-xs);
+  transition: color var(--duration-normal);
+}
+
+.tutorial-skip-button:hover {
+  color: var(--color-gray-300);
+}
+
+.tutorial-prev-button {
+  padding: 10px 20px;
+  cursor: pointer;
+  background: var(--color-white);
+  color: var(--color-blue);
+  border: var(--border-width) solid var(--color-blue);
+  border-radius: var(--radius);
+  font-size: var(--font-size-m);
+  font-weight: var(--font-weight-semibold);
+  transition: all var(--duration-normal);
+}
+
+.tutorial-prev-button:hover {
+  background: var(--color-blue-tint);
+}
+
+.tutorial-next-button {
+  border: none;
+  cursor: pointer;
+  padding: 10px var(--space-2xl);
+  background: var(--color-blue);
+  color: var(--color-white);
+  border-radius: var(--radius);
+  font-size: var(--font-size-m);
+  font-weight: var(--font-weight-semibold);
+  transition: all var(--duration-normal);
+}
+
+.tutorial-next-button:hover {
+  background: var(--color-blue-hover);
+}
+
+.icons-tutorial-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xl);
+  padding: var(--space-m) 0;
+}
+
+.icons-tutorial-icon {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-white);
+  border-radius: var(--radius-2xl);
+  color: var(--color-blue);
+}
+
+.icons-tutorial-title {
+  margin: 0;
+  font-size: var(--font-size-l);
+  color: var(--color-gray-400);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .tutorial-container {
+    padding: 20px;
+  }
+
+  .tutorial-board-area .cell {
+    width: 40px;
+    height: 40px;
+  }
+
+  .tutorial-header h2 {
+    font-size: var(--font-size-l);
+  }
+}

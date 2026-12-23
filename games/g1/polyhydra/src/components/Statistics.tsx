@@ -117,148 +117,155 @@ export const Statistics: React.FC<StatisticsProps> = ({
   const wins = games.filter((g) => isHydraWon(g)).length;
   const played = games.length;
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onViewChange('game');
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onViewChange]);
+
   return (
-    <div className="game-container hydra-stats">
-      <div className="header-section">
-        <div className="game-header-bar">
-          <div className="game-header-side game-header-left">
-            <a href="/" className="header-brand-home" title="Wordaholic home" aria-label="Wordaholic home">
-              <img className="header-brand-home-svg" src="/brand/wordaholic-mark.svg" width={34} height={34} alt="" />
-            </a>
-            <span className="header-game-name" title="Hydra">
-              <span data-header-name="full">Hydra</span>
-              <span data-header-name="short">H..</span>
-            </span>
-          </div>
-          <div className="game-header-side game-header-right">
-            <button type="button" className="header-icon-button" onClick={() => onViewChange('game')} aria-label="Back to game">
-              ×
-            </button>
-          </div>
+    <div className="game-modal-overlay" onClick={() => onViewChange('game')} role="presentation">
+      <div
+        className="game-modal-card hydra-stats-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hydra-stats-dialog-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="game-modal-header">
+          <h2 id="hydra-stats-dialog-title">Statistics</h2>
+          <button type="button" className="game-modal-close" onClick={() => onViewChange('game')} aria-label="Close statistics">
+            ×
+          </button>
         </div>
-      </div>
-      <div className="hydra-stats-body">
-        <div className="hydra-stats-head">
-          <div className="hydra-stats-title-row">
-            <h2>Statistics</h2>
-            {!loading ? (
-              <div className="hydra-stats-legend" aria-label="Win, loss, and extra-guess colors">
-                <span className="hydra-stats-swatch hydra-stats-seg-win">Win</span>
-                <span className="hydra-stats-swatch hydra-stats-seg-lost">Lost</span>
-                <span className="hydra-stats-tip-cell hydra-stats-legend-tip">
-                  <button type="button" className="hydra-stats-tip-trigger hydra-stats-legend-nums" aria-describedby="hydra-stats-numbers-tip">
-                    {BAR_SCORES.map((score) => (
-                      <span key={score} className={`hydra-stats-swatch extra-${score}`}>
-                        {extraLabel(score)}
-                      </span>
-                    ))}
-                  </button>
-                  <span id="hydra-stats-numbers-tip" className="hydra-stats-tip" role="tooltip">
-                    {NUMBERS_TIP}
+        <div className="hydra-stats-body">
+          <div className="hydra-stats-head">
+            <div className="hydra-stats-title-row">
+              {!loading ? (
+                <div className="hydra-stats-legend" aria-label="Win, loss, and extra-guess colors">
+                  <span className="hydra-stats-swatch hydra-stats-seg-win">Win</span>
+                  <span className="hydra-stats-swatch hydra-stats-seg-lost">Lost</span>
+                  <span className="hydra-stats-tip-cell hydra-stats-legend-tip">
+                    <button
+                      type="button"
+                      className="hydra-stats-tip-trigger hydra-stats-legend-nums"
+                      aria-describedby="hydra-stats-numbers-tip"
+                    >
+                      {BAR_SCORES.map((score) => (
+                        <span key={score} className={`hydra-stats-swatch extra-${score}`}>
+                          {extraLabel(score)}
+                        </span>
+                      ))}
+                    </button>
+                    <span id="hydra-stats-numbers-tip" className="hydra-stats-tip" role="tooltip">
+                      {NUMBERS_TIP}
+                    </span>
                   </span>
-                </span>
+                </div>
+              ) : null}
+            </div>
+            <div className="toolbar-picks hydra-stats-filters">
+              <LanguageDropdown
+                availableLanguages={availableLanguages}
+                value={language}
+                onChange={onLanguageChange}
+                showNameInTrigger
+              />
+            </div>
+            {!loading && played > 0 ? (
+              <div className="hydra-stats-row hydra-stats-row-all">
+                <div className="hydra-stats-row-label">All games</div>
+                <div
+                  className="hydra-stats-bar"
+                  role="img"
+                  aria-label={`${played ? Math.round((wins / played) * 100) : 0}% won, ${
+                    played ? 100 - Math.round((wins / played) * 100) : 0
+                  }% lost`}
+                >
+                  {wins > 0 ? (
+                    <div
+                      className="hydra-stats-seg hydra-stats-seg-win"
+                      style={{ flexGrow: wins, flexBasis: 0 }}
+                    >
+                      {Math.round((wins / played) * 100)}%
+                    </div>
+                  ) : null}
+                  {played - wins > 0 ? (
+                    <div
+                      className="hydra-stats-seg hydra-stats-seg-lost"
+                      style={{ flexGrow: played - wins, flexBasis: 0 }}
+                    >
+                      {100 - Math.round((wins / played) * 100)}%
+                    </div>
+                  ) : null}
+                </div>
+                <span className="hydra-stats-total">{played}</span>
               </div>
             ) : null}
+            {!loading && groups.length > 0 ? (
+              <>
+                <div className="hydra-stats-cols hydra-stats-cols-head">
+                  <span />
+                  <span />
+                  <span className="hydra-stats-total-head">Total</span>
+                </div>
+                <hr className="hydra-stats-rule" />
+              </>
+            ) : null}
           </div>
-          <div className="toolbar-picks hydra-stats-filters">
-            <LanguageDropdown
-              availableLanguages={availableLanguages}
-              value={language}
-              onChange={onLanguageChange}
-              showNameInTrigger
-            />
-          </div>
-          {!loading && played > 0 ? (
-            <div className="hydra-stats-row hydra-stats-row-all">
-              <div className="hydra-stats-row-label">All games</div>
-              <div
-                className="hydra-stats-bar"
-                role="img"
-                aria-label={`${played ? Math.round((wins / played) * 100) : 0}% won, ${
-                  played ? 100 - Math.round((wins / played) * 100) : 0
-                }% lost`}
-              >
-                {wins > 0 ? (
-                  <div
-                    className="hydra-stats-seg hydra-stats-seg-win"
-                    style={{ flexGrow: wins, flexBasis: 0 }}
-                  >
-                    {Math.round((wins / played) * 100)}%
-                  </div>
-                ) : null}
-                {played - wins > 0 ? (
-                  <div
-                    className="hydra-stats-seg hydra-stats-seg-lost"
-                    style={{ flexGrow: played - wins, flexBasis: 0 }}
-                  >
-                    {100 - Math.round((wins / played) * 100)}%
-                  </div>
-                ) : null}
-              </div>
-              <span className="hydra-stats-total">{played}</span>
-            </div>
-          ) : null}
-          {!loading && groups.length > 0 ? (
-            <>
-              <div className="hydra-stats-cols hydra-stats-cols-head">
-                <span />
-                <span />
-                <span className="hydra-stats-total-head">Total</span>
-              </div>
-              <hr className="hydra-stats-rule" />
-            </>
-          ) : null}
-        </div>
-        <div className="hydra-stats-scroll">
-          {loading ? (
-            <p>Loading…</p>
-          ) : groups.length === 0 ? (
-            <p>No finished games for this language yet.</p>
-          ) : (
-            groups.map((group) => (
-              <section key={group.boardCount} className="hydra-stats-group">
-                <h3>{group.boardCount} boards</h3>
-                {group.sizes.map((row) => {
-                  const rare = rareMention(row.counts);
-                  return (
-                    <div key={row.wordLength} className="hydra-stats-row">
-                      {rare ? <div className="hydra-stats-rare">{rare}</div> : null}
-                      <div className="hydra-stats-row-label">{row.wordLength} letters</div>
-                      <div
-                        className="hydra-stats-bar"
-                        role="img"
-                        aria-label={[
-                          rare,
-                          ...BAR_SCORES.filter((s) => row.counts[s] > 0).map(
-                            (s) => `${extraLabel(s)}: ${countWithPct(row.counts[s], row.total)}`
-                          ),
-                        ]
-                          .filter(Boolean)
-                          .join(', ')}
-                      >
-                        {BAR_SCORES.map((score) => {
-                          const count = row.counts[score] || 0;
-                          if (count <= 0) return null;
-                          const label = countWithPct(count, row.total);
-                          return (
-                            <div
-                              key={score}
-                              className={`hydra-stats-seg extra-${score}`}
-                              style={{ flexGrow: count, flexBasis: 0 }}
-                              title={`${extraLabel(score)}: ${label}`}
-                            >
-                              {label}
-                            </div>
-                          );
-                        })}
+          <div className="hydra-stats-scroll">
+            {loading ? (
+              <p>Loading…</p>
+            ) : groups.length === 0 ? (
+              <p>No finished games for this language yet.</p>
+            ) : (
+              groups.map((group) => (
+                <section key={group.boardCount} className="hydra-stats-group">
+                  <h3>{group.boardCount} boards</h3>
+                  {group.sizes.map((row) => {
+                    const rare = rareMention(row.counts);
+                    return (
+                      <div key={row.wordLength} className="hydra-stats-row">
+                        {rare ? <div className="hydra-stats-rare">{rare}</div> : null}
+                        <div className="hydra-stats-row-label">{row.wordLength} letters</div>
+                        <div
+                          className="hydra-stats-bar"
+                          role="img"
+                          aria-label={[
+                            rare,
+                            ...BAR_SCORES.filter((s) => row.counts[s] > 0).map(
+                              (s) => `${extraLabel(s)}: ${countWithPct(row.counts[s], row.total)}`
+                            ),
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
+                        >
+                          {BAR_SCORES.map((score) => {
+                            const count = row.counts[score] || 0;
+                            if (count <= 0) return null;
+                            const label = countWithPct(count, row.total);
+                            return (
+                              <div
+                                key={score}
+                                className={`hydra-stats-seg extra-${score}`}
+                                style={{ flexGrow: count, flexBasis: 0 }}
+                                title={`${extraLabel(score)}: ${label}`}
+                              >
+                                {label}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="hydra-stats-total">{row.total}</div>
                       </div>
-                      <div className="hydra-stats-total">{row.total}</div>
-                    </div>
-                  );
-                })}
-              </section>
-            ))
-          )}
+                    );
+                  })}
+                </section>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

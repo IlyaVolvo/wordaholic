@@ -30,6 +30,7 @@ import { SummaryBoard } from './SummaryBoard';
 import { Scoreboard, type ScoreboardCell } from './Scoreboard';
 import { Settings } from './Settings';
 import { Calendar } from './Calendar';
+import { ResultDistribution } from '../../../shared/ResultDistribution';
 import {
   GAME_ID,
   getStoredGame,
@@ -41,6 +42,7 @@ import {
   boardRows,
   collapseBoardGuesses,
   isHydraComplete,
+  isHydraWon,
   type StoredHydra,
 } from '../storage/platform';
 import {
@@ -329,6 +331,7 @@ export const Game: React.FC<GameProps> = ({
   const loseMessage = 'Out of guesses.';
   const [endFlash, setEndFlash] = useState(false);
   const [endNotice, setEndNotice] = useState(false);
+  const [lossPrompt, setLossPrompt] = useState(false);
   const dismissedEnd = useRef('');
   const allowEndFxRef = useRef(false);
   const completedAtRef = useRef<string | null>(null);
@@ -649,6 +652,10 @@ export const Game: React.FC<GameProps> = ({
   const doomed = progress.doomed;
 
   useEffect(() => {
+    setLossPrompt(false);
+  }, [language, wordLength, boardCount, selectedPlayDate, importTick]);
+
+  useEffect(() => {
     if (loading || !targets.length || !doomed || completedAtRef.current) return;
     void persist({
       targets,
@@ -878,7 +885,7 @@ export const Game: React.FC<GameProps> = ({
 
   const handleKeyPress = useCallback(
     (key: string) => {
-      if (isComplete || !dictionary) return;
+      if (isComplete || lossPrompt || !dictionary) return;
       if (invalidPending) {
         setInvalidPending(false);
         void persist({
@@ -908,6 +915,7 @@ export const Game: React.FC<GameProps> = ({
     },
     [
       isComplete,
+      lossPrompt,
       dictionary,
       language,
       currentGuess,
@@ -923,7 +931,7 @@ export const Game: React.FC<GameProps> = ({
   );
 
   const handleBackspace = useCallback(() => {
-    if (isComplete) return;
+    if (isComplete || lossPrompt) return;
     if (!currentGuess.length) return;
     const next = keyboardRtl ? currentGuess.slice(1) : currentGuess.slice(0, -1);
     setInvalidPending(false);
@@ -937,10 +945,10 @@ export const Game: React.FC<GameProps> = ({
       isWon,
       date: selectedPlayDate,
     });
-  }, [isComplete, currentGuess, keyboardRtl, persist, targets, boardGuesses, isWon, selectedPlayDate]);
+  }, [isComplete, lossPrompt, currentGuess, keyboardRtl, persist, targets, boardGuesses, isWon, selectedPlayDate]);
 
-  const handleEnter = useCallback(() => {
-    if (isComplete || !dictionary) return;
+  const handleEnter = useCallback((event?: KeyboardEvent) => {
+    if (isComplete || lossPrompt || !dictionary) return;
     const rawGuess = keyboardRtl ? [...currentGuess].reverse().join('') : currentGuess;
     const guess = rawGuess.toLowerCase().trim();
     if (guess.length !== wordLength) return;
@@ -973,6 +981,10 @@ export const Game: React.FC<GameProps> = ({
       if (nextStart !== windowStart) setWindowStart(nextStart);
     }
     const progress = hydraProgress(targets, nextGuesses, language, boardCount);
+    if (!doomed && progress.doomed && !progress.playFrozen) {
+      event?.preventDefault();
+      setLossPrompt(true);
+    }
     if (progress.playFrozen) {
       setDepartTo('end');
     } else if (viewed != null && born.includes(viewed)) {
@@ -987,6 +999,7 @@ export const Game: React.FC<GameProps> = ({
     }
   }, [
     isComplete,
+    lossPrompt,
     dictionary,
     keyboardRtl,
     currentGuess,
@@ -995,6 +1008,7 @@ export const Game: React.FC<GameProps> = ({
     targets,
     language,
     boardCount,
+    doomed,
     winMessageBase,
     commitState,
     exiting,
@@ -1019,10 +1033,13 @@ export const Game: React.FC<GameProps> = ({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (endNotice) {
+      if (endNotice || lossPrompt) {
         if (e.key === 'Escape') {
-          dismissedEnd.current = endNoticeKey;
-          setEndNotice(false);
+          if (lossPrompt) setLossPrompt(false);
+          else {
+            dismissedEnd.current = endNoticeKey;
+            setEndNotice(false);
+          }
         }
         return;
       }
@@ -1064,7 +1081,7 @@ export const Game: React.FC<GameProps> = ({
       }
 
       if (inField) return;
-      if (e.key === 'Enter') handleEnter();
+      if (e.key === 'Enter') handleEnter(e);
       else if (e.key === 'Backspace') handleBackspace();
       else if (e.key.length === 1 && /[a-zA-Zа-яА-ЯёЁ\u0590-\u05FF]/.test(e.key)) {
         handleKeyPress(e.key);
@@ -1077,6 +1094,7 @@ export const Game: React.FC<GameProps> = ({
     showCalendar,
     loading,
     endNotice,
+    lossPrompt,
     endNoticeKey,
     handleEnter,
     handleBackspace,
@@ -1140,10 +1158,13 @@ export const Game: React.FC<GameProps> = ({
         }
       }
 
-      // Full: width-only size + scroll. Never show the size gate.
+      // Keep mobile's chosen full view at summary size when summary can fit.
       if (mode === 'full') {
         setViewportTooSmall(false);
-        setBoardScale(Math.max(ABS_MIN_BOARD_SCALE, scaleW || ABS_MIN_BOARD_SCALE));
+        const matchSummary = phone && modeUserOverrideRef.current &&
+          (summaryScale >= rejectBelow || isCompleteRef.current);
+        const fullScale = matchSummary ? summaryScale : scaleW;
+        setBoardScale(Math.max(ABS_MIN_BOARD_SCALE, fullScale || ABS_MIN_BOARD_SCALE));
         return;
       }
 
@@ -1173,6 +1194,7 @@ export const Game: React.FC<GameProps> = ({
     importTick,
     boardMode,
     isComplete,
+    phone,
   ]);
 
   useEffect(() => {
@@ -1232,6 +1254,14 @@ export const Game: React.FC<GameProps> = ({
   if (loading) return <div className="loading">Loading...</div>;
   if (error) return <div className="error">Error: {error}</div>;
 
+  const resultAttempts = calendarGames
+    .filter((game) =>
+      game.language === language && game.word_length === wordLength && game.board_count === boardCount &&
+      game.game_date !== selectedPlayDate && isHydraWon(game)
+    )
+    .map((game) => Math.max(0, maxGuesses - game.guesses.length));
+  if (isWon) resultAttempts.push(attemptsLeft);
+
   return (
     <div className="game-container hydra-container">
       {endFlash ? <div className="hydra-end-flash" aria-hidden="true" /> : null}
@@ -1285,8 +1315,7 @@ export const Game: React.FC<GameProps> = ({
                     ),
                   })}
                 >
-                  <img src="/brand/word-report.png" alt="" />
-                  <span className="help-trigger-tip">Report questionable words</span>
+                  <img src="/icons/alert.svg" alt="" />
                 </button>
               ) : (
                 <button
@@ -1295,48 +1324,34 @@ export const Game: React.FC<GameProps> = ({
                   aria-label="How to play Hydra"
                   onClick={() => openHelp(helpTopic)}
                 >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                  </svg>
-                  <span className="help-trigger-tip">How to play Hydra</span>
+                  <img src="/icons/help.svg" width={20} height={20} alt="" aria-hidden="true" />
                 </button>
               )}
               {onViewChange && (
-                <span className="header-icon-with-tooltip" data-header-chrome="stat">
-                  <span className="header-icon-tooltip">Statistics</span>
-                  <button
-                    type="button"
-                    className="header-icon-button"
-                    onClick={() => onViewChange('statistics')}
-                    aria-label="Statistics"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="18" y1="20" x2="18" y2="10"></line>
-                      <line x1="12" y1="20" x2="12" y2="4"></line>
-                      <line x1="6" y1="20" x2="6" y2="14"></line>
-                    </svg>
-                  </button>
-                </span>
+                <button
+                  type="button"
+                  className="header-icon-button header-statistics-trigger"
+                  data-header-chrome="stat"
+                  onClick={() => onViewChange('statistics')}
+                  aria-label="Statistics"
+                >
+                  <img src="/icons/statistics.svg" width={20} height={20} alt="" aria-hidden="true" />
+                </button>
               )}
             </div>
             <div className="header-more" data-header-chrome="more">
-              <button type="button" className="header-icon-button" title="Statistics" aria-label="Statistics" aria-haspopup="menu" aria-expanded="false">
+              <button type="button" className="header-icon-button" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <circle cx="12" cy="5" r="2"></circle>
                   <circle cx="12" cy="12" r="2"></circle>
                   <circle cx="12" cy="19" r="2"></circle>
                 </svg>
               </button>
-              <ul className="header-more-menu hidden" role="menu" aria-label="Statistics">
+              <ul className="header-more-menu hidden" role="menu" aria-label="More options">
                 {onViewChange ? (
                   <li role="none">
                     <button type="button" role="menuitem" onClick={() => onViewChange('statistics')}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <line x1="18" y1="20" x2="18" y2="10"></line>
-                        <line x1="12" y1="20" x2="12" y2="4"></line>
-                        <line x1="6" y1="20" x2="6" y2="14"></line>
-                      </svg>
+                      <img src="/icons/statistics.svg" width={18} height={18} alt="" aria-hidden="true" />
                       <span>Statistics</span>
                     </button>
                   </li>
@@ -1349,24 +1364,12 @@ export const Game: React.FC<GameProps> = ({
             className={`hydra-attempts extra-${attemptsTone(progress.burned, doomed, isComplete, isWon)}${
               doomed && !isComplete ? ' is-lost' : ''
             }`}
-            title={
-              doomed && !isComplete
-                ? 'Lost — more words left than attempts. You can still play.'
-                : 'Words left to guess, attempts left'
-            }
             aria-label={
               doomed && !isComplete
                 ? `Lost. ${wordsLeft} words left, ${attemptsLeft} attempts left`
                 : `${wordsLeft} words left to guess, ${attemptsLeft} attempts left`
             }
           >
-            {!isComplete ? (
-              <span className="hydra-attempts-tip" role="tooltip">
-                {doomed
-                  ? 'Lost — more words left than attempts. You can still play.'
-                  : 'Words left to guess, attempts left'}
-              </span>
-            ) : null}
             <span className="hydra-attempts-stat">
               <span className="hydra-attempts-num">{wordsLeft}</span>
               <span className="hydra-attempts-label">Words</span>
@@ -1377,21 +1380,6 @@ export const Game: React.FC<GameProps> = ({
               <span className="hydra-attempts-label">Attempts</span>
             </span>
           </div>
-          {doomed && !progress.playFrozen ? (
-            isComplete ? (
-              <span className="hydra-resign" title="Resigned" aria-label="Resigned">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </span>
-            ) : (
-              <button type="button" className="hydra-resign" title="Resign" aria-label="Resign" onClick={resign}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            )
-          ) : null}
           </div>
           <div className="game-header-side game-header-right" data-header-fit>
             <Settings
@@ -1465,7 +1453,7 @@ export const Game: React.FC<GameProps> = ({
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => shiftWindow(-1)}
             >
-              ‹
+              <img src="/icons/arrow.svg" alt="" aria-hidden="true" />
             </button>
           ) : null}
           {viewStart < maxWindowStart ? (
@@ -1476,13 +1464,14 @@ export const Game: React.FC<GameProps> = ({
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => shiftWindow(1)}
             >
-              ›
+              <img src="/icons/arrow.svg" alt="" aria-hidden="true" />
             </button>
           ) : null}
           <button
             type="button"
-            className="hydra-mode-switch"
+            className={`hydra-mode-switch${boardMode === 'full' ? ' is-full-mode' : ''}`}
             aria-label={boardMode === 'summary' ? 'Show full board' : 'Show summary'}
+            aria-expanded={boardMode === 'full'}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => {
               if (boardMode === 'summary') {
@@ -1493,7 +1482,7 @@ export const Game: React.FC<GameProps> = ({
               selectBoardMode('summary', true);
             }}
           >
-            {boardMode === 'summary' ? '↓' : '↑'}
+           <img src="/icons/arrow.svg" alt="" aria-hidden="true" />
           </button>
           <div
             className={`hydra-board-entries${boardMode === 'full' ? ' is-full-mode' : ''}${
@@ -1580,41 +1569,71 @@ export const Game: React.FC<GameProps> = ({
           colorMode="used-unused"
         />
       </div>
-      {endNotice ? (
-        <div className="game-modal-overlay hydra-end-overlay" role="presentation">
+      {endNotice || lossPrompt ? (
+        <div className="game-modal-overlay game-end-overlay" role="presentation">
           <div
-            className="game-modal-card hydra-end-card"
+            className="game-modal-card game-end-card"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="hydra-end-title"
+            aria-labelledby="game-end-title"
           >
-            <button
-              type="button"
-              className="game-modal-close hydra-end-close"
-              onClick={closeEndNotice}
-              aria-label="Close"
-              autoFocus
-            >
-              ×
-            </button>
-            <p id="hydra-end-title" className={`hydra-end-message${isWon ? ' is-won' : ' is-lost'}`}>
-              {isWon ? winMessage : isComplete && doomed && !progress.playFrozen ? 'Resigned.' : loseMessage}
-            </p>
-            {!isWon ? (
-              <ul className="hydra-end-words">
-                {targets.map((word, i) => {
-                  const guesses = boardGuesses[i] || [];
-                  const last = guesses[guesses.length - 1];
-                  if (last && isWinningGuessForLanguage(last, word, language)) return null;
-                  return (
-                    <li key={i}>
-                      <span className="hydra-end-board">{i + 1}</span>
-                      <span>{word.toUpperCase()}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
+            <header className={`game-end-header${isWon && !lossPrompt ? '' : ' is-lost'}`}>
+              <button type="button" className="game-modal-close game-end-close" onClick={lossPrompt ? () => setLossPrompt(false) : closeEndNotice} aria-label="Close" autoFocus />
+              <div className="game-end-heading">
+                <span className="game-end-eyebrow">{isWon && !lossPrompt ? 'Congratulations' : 'Terribly sorry'}</span>
+                <h2
+                  id="game-end-title"
+                  className="game-end-message"
+                  aria-label={isWon && !lossPrompt ? `You won. ${winMessage}` : lossPrompt ? 'You lost.' : `You lost. ${isComplete && doomed && !progress.playFrozen ? 'Resigned.' : loseMessage}`}
+                >
+                  {isWon && !lossPrompt ? 'You Won' : 'You Lost'}
+                </h2>
+              </div>
+            </header>
+            <div className="game-end-summary">
+              <div className="game-end-stat">
+                <span className="game-end-stat-value">{wordsLeft}</span>
+                <span className="game-end-stat-label">Words left</span>
+              </div>
+              <div className="game-end-stat">
+                <span className="game-end-stat-value">{attemptsLeft}</span>
+                <span className="game-end-stat-label">Attempts left</span>
+              </div>
+            </div>
+            {lossPrompt ? (
+              <section className="game-end-content hydra-loss-prompt">
+                <p>You have more words remaining than guesses.<br />Would you like to keep playing anyway?</p>
+                <div className="hydra-loss-actions">
+                  <button type="button" onClick={() => setLossPrompt(false)}>Keep playing</button>
+                  <button type="button" onClick={() => { setLossPrompt(false); resign(); }}>Quit</button>
+                </div>
+              </section>
+            ) : isWon ? (
+              <ResultDistribution
+                title="Attempts distribution"
+                values={resultAttempts}
+                minimum={0}
+                maximum={Math.max(maxGuesses - boardCount, ...resultAttempts)}
+                current={attemptsLeft}
+              />
+            ) : (
+              <section className="game-end-content">
+                <h3 className="game-end-section-title">Remaining words</h3>
+                <ol className="game-end-words">
+                  {targets.map((word, i) => {
+                    const guesses = boardGuesses[i] || [];
+                    const last = guesses[guesses.length - 1];
+                    if (last && isWinningGuessForLanguage(last, word, language)) return null;
+                    return (
+                      <li key={i}>
+                        <span className="game-end-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                        <span className="game-end-word" dir="auto">{word}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
           </div>
         </div>
       ) : null}

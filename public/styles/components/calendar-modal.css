@@ -1,0 +1,248 @@
+.calendar-modal-card {
+  box-sizing: border-box;
+  width: min(516px, 100%);
+  max-width: 516px;
+  padding: var(--space-2xl);
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-white);
+  color: var(--color-black);
+  font-family: 'Roboto', system-ui, sans-serif;
+}
+
+.calendar-modal-card .game-modal-header {
+  position: static;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0;
+  margin: 0 0 var(--space-2xl);
+  background: transparent;
+}
+
+.calendar-modal-card .game-modal-header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.calendar-modal-card .game-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+}
+
+.calendar-modal-card .calendar-today-button {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-m) var(--space-l);
+  background: var(--color-water);
+  color: var(--color-white);
+  font-family: inherit;
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-compact);
+  cursor: pointer;
+}
+
+.calendar-modal-card .game-modal-close {
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 0;
+  background: transparent url('/icons/close.svg') center / var(--icon-size) var(--icon-size) no-repeat;
+  font-size: 0;
+  cursor: pointer;
+}
+
+.calendar-modal-card .calendar-container {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.calendar-modal-card .calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--space-3xl);
+}
+
+.calendar-modal-card .calendar-nav-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-size-large);
+  height: var(--control-size-large);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: var(--color-gray-150);
+  font-size: 0;
+  cursor: pointer;
+}
+
+.calendar-modal-card .calendar-nav-button::before {
+  content: '';
+  width: var(--icon-size);
+  height: var(--icon-size);
+  background: url('/icons/arrow.svg') center / contain no-repeat;
+}
+
+.calendar-modal-card .calendar-nav-button:first-child::before {
+  transform: rotate(180deg);
+}
+
+.calendar-modal-card .calendar-nav-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.calendar-modal-card .calendar-nav-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-gray-150) 90%, var(--color-gray-500));
+}
+
+.calendar-modal-card .calendar-month-year {
+  margin: 0;
+  color: var(--color-black);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-compact);
+}
+
+.calendar-modal-card .calendar-weekdays,
+.calendar-modal-card .calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: var(--space-m);
+}
+
+.calendar-modal-card .calendar-weekdays {
+  margin: 0 0 var(--space-m);
+  color: var(--color-black);
+  text-transform: none;
+}
+
+.calendar-modal-card .calendar-weekday {
+  padding: 0;
+  color: var(--color-black);
+  text-align: center;
+  font-size: var(--font-size-m);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-compact);
+}
+
+.calendar-modal-card .calendar-grid {
+  row-gap: var(--space-m);
+}
+
+.calendar-modal-card .calendar-day {
+  --calendar-wipe-flash: var(--color-yellow);
+  --calendar-wipe-finished: var(--color-gray-200);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-gray-100);
+  color: var(--color-black);
+  font-family: inherit;
+  font-size: var(--font-size-l);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+}
+
+.calendar-modal-card .calendar-day-other-month,
+.calendar-modal-card .calendar-day-hidden {
+  visibility: hidden;
+}
+
+.calendar-modal-card .calendar-day-today {
+  outline: var(--border-width) solid var(--color-water);
+  outline-offset: calc(-1 * var(--border-width));
+}
+
+.calendar-modal-card .calendar-day-won {
+  background: var(--color-green);
+  color: var(--color-white);
+}
+
+.calendar-modal-card .calendar-day-lost {
+  background: var(--color-red);
+  color: var(--color-white);
+}
+
+.calendar-modal-card .calendar-day-incomplete {
+  background: var(--color-yellow);
+  color: var(--color-black);
+}
+
+.calendar-modal-card .calendar-day-wiped {
+  background: var(--color-gray-200);
+  color: var(--color-black);
+}
+
+.calendar-modal-card .calendar-legend {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-l);
+  margin: var(--space-3xl) 0 0;
+}
+
+.calendar-modal-card .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-m);
+  color: var(--color-black);
+  font-size: var(--font-size-m);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-compact);
+  white-space: nowrap;
+}
+
+.calendar-modal-card .legend-color {
+  flex: 0 0 var(--space-xl);
+  width: var(--space-xl);
+  height: var(--space-xl);
+  border: 0;
+  border-radius: var(--radius-circle);
+}
+
+.calendar-modal-card .legend-won { background: var(--color-green); }
+.calendar-modal-card .legend-lost { background: var(--color-red); }
+.calendar-modal-card .legend-incomplete { background: var(--color-yellow); }
+.calendar-modal-card .legend-wiped { background: var(--color-gray-200); }
+.calendar-modal-card .legend-not-played { background: var(--color-gray-100); }
+
+@media (max-width: 480px) {
+  .calendar-modal-card {
+    padding: var(--space-xl);
+  }
+
+  .calendar-modal-card .calendar-weekdays,
+  .calendar-modal-card .calendar-grid {
+    column-gap: var(--space-s);
+  }
+
+  .calendar-modal-card .calendar-day {
+    font-size: clamp(var(--font-size-m), 5vw, var(--font-size-xl));
+  }
+
+  .calendar-modal-card .calendar-legend {
+    margin-top: var(--space-2xl);
+  }
+
+  .calendar-modal-card .legend-item {
+    font-size: var(--font-size-s);
+  }
+}

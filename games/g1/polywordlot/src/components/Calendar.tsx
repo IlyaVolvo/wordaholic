@@ -164,7 +164,7 @@ export const Calendar: React.FC<CalendarProps> = ({
 
   // Add empty cells for days after the last day of the month to complete the grid
   // But don't show future dates - only show dates up to today
-  const remainingCells = 42 - calendarDays.length; // 6 weeks * 7 days
+  const remainingCells = Math.ceil(calendarDays.length / 7) * 7 - calendarDays.length;
   for (let day = 1; day <= remainingCells; day++) {
     const date = new Date(year, month + 1, day);
     const dateString = formatLocalDate(date);

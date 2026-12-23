@@ -35,7 +35,7 @@ const ROOT = path.resolve(__dirname, '..');
  */
 const GAMES = {
   letterix: {
-    name: 'Letterix',
+    name: 'Lettrix',
     file: (languageName) => `games/${gameGroup('letterix')}/data/languages/${languageName}/corpus.txt`,
     /** Frequency is corpus.txt only. corpus2.txt words are playable and are not counted. */
     words: (text) => text.split(/\n/).map((line) => line.trim()).filter(Boolean),
@@ -201,7 +201,7 @@ function writeFrequencies(gameId, sources, removeCodes = [], options = {}) {
   for (const report of reports) {
     if (report.strays.length) {
       console.error(
-        `Warning: ${report.relFile} has characters that are not letters, and Letterix counts them as letters: ` +
+        `Warning: ${report.relFile} has characters that are not letters, and Lettrix counts them as letters: ` +
           report.strays.map(([ch, n]) => `${JSON.stringify(ch)} ×${n}`).join(', '),
       );
     }

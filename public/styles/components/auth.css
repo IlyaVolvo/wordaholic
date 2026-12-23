@@ -1,0 +1,260 @@
+h1 .logout-wrapper {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+h1 .logout-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.logout-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  padding-right: 44px;
+}
+
+.auth-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+
+  .logout-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .logout-icon {
+    width: 20px;
+    height: 20px;
+    padding: 3px;
+  }
+}
+
+.logout-icon {
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.auth-container {
+  max-width: 400px;
+  width: 100%;
+}
+
+.auth-container h2 {
+  text-align: center;
+}
+
+.form-group label {
+  display: block;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 10px;
+}
+
+.form-group input:focus {
+  outline: none;
+}
+
+.form-group small {
+  display: block;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.password-toggle:focus {
+  outline: none;
+}
+
+.auth-button {
+  width: 100%;
+  border: none;
+  cursor: pointer;
+}
+
+.auth-switch {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: inherit;
+  padding: 0;
+}
+
+h1 .logout-icon {
+  padding: var(--space-xs);
+}
+
+h1 .logout-tooltip {
+  margin-top: var(--space-m);
+  padding: var(--space-xs) var(--space-m);
+  background: var(--color-overlay-strong);
+  color: var(--color-white);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  transition: opacity var(--duration-normal) 1s;
+}
+
+h1 .logout-wrapper:hover .logout-tooltip {
+  transition: opacity var(--duration-normal) 1s;
+}
+
+.logout-icon {
+  border: var(--border-width) solid var(--color-blue);
+  border-radius: var(--radius);
+  color: var(--color-blue);
+  padding: var(--space-s);
+  transition: all var(--duration-normal);
+  margin-left: var(--space-xl);
+}
+
+.logout-icon:hover {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+.auth-container {
+  background: var(--color-white);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-3xl);
+  box-shadow: var(--shadow-card);
+}
+
+.auth-container h2 {
+  color: var(--color-gray-400);
+  margin-bottom: var(--space-2xl);
+  font-size: var(--font-size-xxl);
+}
+
+.form-group label {
+  margin-bottom: var(--space-m);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-300);
+}
+
+.form-group input {
+  border: var(--border-width) solid var(--color-gray-100);
+  border-radius: var(--radius);
+  font-size: var(--font-size-m);
+  transition: border-color var(--duration-normal);
+}
+
+.form-group input:focus {
+  border-color: var(--color-blue);
+}
+
+.form-group small {
+  margin-top: var(--space-xs);
+  color: var(--color-gray-300);
+  font-size: var(--font-size-xs);
+}
+
+.password-toggle {
+  padding: var(--space-s);
+  color: var(--color-gray-300);
+  border-radius: var(--radius-md);
+}
+
+.password-toggle:hover {
+  color: var(--color-gray-400);
+  background: var(--color-shadow-soft);
+}
+
+.password-toggle:focus {
+  color: var(--color-blue);
+}
+
+.auth-button {
+  padding: var(--space-l);
+  background: var(--color-blue);
+  color: var(--color-white);
+  border-radius: var(--radius);
+  font-size: var(--font-size-m);
+  font-weight: var(--font-weight-semibold);
+  transition: all var(--duration-normal);
+  margin-top: var(--space-m);
+}
+
+.auth-button:hover:not(:disabled) {
+  background: var(--color-blue-hover);
+}
+
+.auth-switch {
+  color: var(--color-gray-300);
+}
+
+.link-button {
+  color: var(--color-blue);
+}
+
+.link-button:hover {
+  color: var(--color-blue-hover);
+}
+
+.success-message {
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  padding: var(--space-l);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-xl);
+  border: var(--border-width-thin) solid var(--color-green-border);
+}
+
+.error-message {
+  background: var(--color-red-soft);
+  color: var(--color-red);
+  padding: var(--space-l);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-xl);
+  border: var(--border-width-thin) solid var(--color-red-border);
+}
+
+@media (max-width: 600px) {
+  .logout-icon {
+    margin-left: var(--space-m);
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-container {
+    padding: var(--space-2xl);
+  }
+}

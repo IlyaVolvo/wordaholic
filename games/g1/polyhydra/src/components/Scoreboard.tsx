@@ -23,16 +23,15 @@ function mixKnowledgeStyle(greens: number, yellows: number): React.CSSProperties
   const g = Math.min(INTENSITY_CAP, Math.max(0, greens)) / INTENSITY_CAP;
   const y = Math.min(INTENSITY_CAP, Math.max(0, yellows)) / INTENSITY_CAP;
   const sum = g + y;
-  if (sum <= 0) return { background: '#ffffff', color: '#111' };
+  if (sum <= 0) return { background: 'var(--color-white)', color: 'var(--color-gray-500)' };
   const yellowShare = Math.round((y / sum) * 100);
   const intensity = Math.round(Math.min(1, sum) * 100);
-  const background = `color-mix(in oklch, color-mix(in oklch, var(--present) ${yellowShare}%, var(--correct)) ${intensity}%, #ffffff)`;
-  const darkText = intensity < 48 || yellowShare > 55;
-  return { background, color: darkText ? '#111' : '#fff' };
+  const background = `color-mix(in oklch, color-mix(in oklch, var(--color-yellow) ${yellowShare}%, var(--color-green)) ${intensity}%, var(--color-white))`;
+  const color = greens >= INTENSITY_CAP ? 'var(--color-white)' : 'var(--color-gray-500)';
+  return { background, color };
 }
 
 const PHONE_QUERY = '(max-width: 720px)';
-const MARK_GAP = 6;
 
 function usePhoneLayout() {
   const [phone, setPhone] = useState(
@@ -48,14 +47,17 @@ function usePhoneLayout() {
   return phone;
 }
 
-function needsTwoRows(root: HTMLElement): boolean {
+function needsTwoRows(root: HTMLElement, phone: boolean): boolean {
   const cells = [...root.querySelectorAll<HTMLElement>('.hydra-scoreboard-cell')];
   if (cells.length <= 1) return false;
   const style = getComputedStyle(root);
   const available =
     root.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+  const row = root.querySelector<HTMLElement>('.hydra-scoreboard-row');
+  const gap = row ? parseFloat(getComputedStyle(row).columnGap) || 0 : 0;
   const needed =
-    cells.reduce((sum, cell) => sum + cell.offsetWidth, 0) + (cells.length - 1) * MARK_GAP;
+    cells.reduce((sum, cell) => sum + (phone ? parseFloat(getComputedStyle(cell).flexBasis) : cell.offsetWidth), 0) +
+    (cells.length - 1) * gap;
   return needed > available + 1;
 }
 
@@ -78,7 +80,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
       if (fitting) return;
       fitting = true;
       try {
-        const shouldSplit = needsTwoRows(root);
+        const shouldSplit = needsTwoRows(root, phone);
         setSplit((prev) => (prev === shouldSplit ? prev : shouldSplit));
       } finally {
         fitting = false;
@@ -105,25 +107,29 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
             <div className="hydra-scoreboard-row" key={rowIndex}>
               {row.map(({ cell, i }) => {
                 const guessedWord = cell.solved ? (cell.word || '').trim() : '';
-                const showWord = guessedWord.length > 0;
-                const showNm = !phone && !showWord;
+                const showWord = !phone && guessedWord.length > 0;
+                const showCheck = phone && cell.solved;
                 const marker = (
                   cell.solved
-                    ? { background: 'var(--correct)', color: '#fff' }
+                    ? { background: 'var(--color-green)', color: 'var(--color-white)' }
                     : revealed
-                      ? { background: '#c62828', color: '#fff' }
+                      ? { background: 'var(--color-red)', color: 'var(--color-white)' }
                       : mixKnowledgeStyle(cell.greens, cell.yellows)
                 ) as React.CSSProperties;
+                const scoreboardStyle = {
+                  '--score-state-background': marker.background,
+                  '--score-state-color': marker.color,
+                } as React.CSSProperties;
                 return (
                   <button
                     key={i}
                     type="button"
                     className={`hydra-scoreboard-cell${visible.has(i) ? ' in-view' : ''}${
-                      cell.solved ? ' guessed' : ''
-                    }${revealed && !cell.solved ? ' missed' : ''}${phone ? ' is-circle' : ''}`}
+                      showWord ? ' guessed' : ''
+                    }${revealed && !cell.solved ? ' missed' : ''}`}
                     aria-label={`Board ${i + 1}${
-                      showWord
-                        ? `, solved, ${guessedWord.toLocaleUpperCase()}`
+                      cell.solved
+                        ? `, solved${showWord ? `, ${guessedWord.toLocaleUpperCase()}` : ''}`
                         : revealed
                           ? ', missed'
                           : `, ${cell.greens} green, ${cell.yellows} yellow`
@@ -131,19 +137,26 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                     onClick={() => onSelect(i)}
                   >
                     <span className="hydra-scoreboard-top">
-                      <span className="hydra-scoreboard-mark" style={marker}>
+                      <span
+                        className={`hydra-scoreboard-mark${showWord ? ' guessed' : ''}${showCheck ? ' is-phone-solved' : ''}`}
+                        style={scoreboardStyle}
+                      >
                         {showWord ? (
                           <span className="hydra-scoreboard-guess">{guessedWord}</span>
+                        ) : showCheck ? (
+                          <img className="hydra-scoreboard-check" src="/icons/check.svg" alt="" aria-hidden="true" />
                         ) : (
-                          <span className="hydra-scoreboard-id">{i + 1}</span>
+                          <>
+                            <span className="hydra-scoreboard-column hydra-scoreboard-column--green">
+                              <span className="hydra-scoreboard-bar" aria-hidden="true" />
+                              <span className="hydra-scoreboard-count">{cell.greens}</span>
+                            </span>
+                            <span className="hydra-scoreboard-column hydra-scoreboard-column--yellow">
+                              <span className="hydra-scoreboard-bar" aria-hidden="true" />
+                              <span className="hydra-scoreboard-count">{cell.yellows}</span>
+                            </span>
+                          </>
                         )}
-                        {showNm ? (
-                          <span className="hydra-scoreboard-nm">
-                            {cell.greens}
-                            <span className="hydra-scoreboard-nm-slash" aria-hidden="true">/</span>
-                            {cell.yellows}
-                          </span>
-                        ) : null}
                       </span>
                     </span>
                   </button>

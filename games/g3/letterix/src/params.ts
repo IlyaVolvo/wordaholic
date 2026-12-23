@@ -13,7 +13,7 @@ export const PARAMS = {
   Cearly: 0.15,
   Trow: 1493,
   N: 2,
-  preferW: 8,
+  preferW: 7,
   preferH: 12,
   speedMax: 100,
   speedStep: 1,

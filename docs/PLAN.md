@@ -67,7 +67,7 @@ flowchart TB
 
 - Site root / `public/`: shell HTML/CSS/JS, SW, manifest
 - `app/shell/`, `app/storage/`, `app/updates/`, `app/i18n-prefs/`
-- `games/<group>/` — games that share word sets: `data/languages/…` (word sets), `shared/` (loader), and one folder per game. `g1` = PolyWordlot + Hydra, `g2` = TransWord, `g3` = Letterix (see README, Game groups)
+- `games/<group>/` — games that share word sets: `data/languages/…` (word sets), `shared/` (loader), and one folder per game. `g1` = PolyWordlot + Hydra, `g2` = TransWord, `g3` = Lettrix (see README, Game groups)
 - `scripts/` build: sync/copy helpers, language catalog from game trees, hash → `deployment-manifest.json`
 - Old repos (`mlw`, `transword`) remain **optional sources** for ports/sync; game trees in this repo are the deployable source of truth
 

@@ -1,0 +1,11 @@
+.letterix-calendar-day-with-score {
+  flex-direction: column;
+  line-height: var(--line-height-tight);
+}
+
+.letterix-calendar-day-score {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-regular);
+}
+

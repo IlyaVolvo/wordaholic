@@ -1,0 +1,207 @@
+.letterix-score-group {
+  position: absolute;
+  left: 50%;
+  top: var(--space-l);
+  bottom: var(--space-l);
+  transform: translateX(-50%);
+}
+
+.letterix-score-anchor {
+  position: relative;
+}
+
+.letterix-score-lockup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-inline: calc(-1 * var(--space-s));
+  padding-inline: var(--space-s);
+}
+
+.letterix-score,
+.letterix-speed-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-size-large);
+  padding: 0 var(--space-m);
+  border: none;
+  border-radius: var(--radius);
+  background: var(--color-gray-100);
+  color: var(--color-gray-500);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xl);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-tight);
+}
+.letterix-score {
+  background: var(--color-yellow);
+}
+
+.letterix-score--results {
+  cursor: pointer;
+}
+
+.letterix-score strong {
+  font-weight: var(--font-weight-regular);
+}
+
+.letterix-score-padding {
+  color: var(--color-gray-300);
+}
+
+.letterix-speed-trigger {
+  gap: var(--space-xs);
+  cursor: pointer;
+  font-size: var(--font-size-s);
+}
+
+.letterix-speed-trigger img {
+  flex: 0 0 auto;
+}
+
+.letterix-speed-trigger:hover:not(:disabled) {
+  background: var(--color-gray-150);
+}
+
+.letterix-speed-trigger:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.letterix-speed-chevron {
+  font-family: var(--font-body);
+  font-size: 0.55rem;
+}
+
+.letterix-pause-fit {
+  position: absolute;
+  left: calc(100% + var(--space-s));
+  top: 50%;
+  padding-inline-end: var(--space-s);
+  transform: translateY(-50%);
+}
+
+.letterix-playstop {
+  width: var(--control-size-icon);
+  height: var(--control-size-icon);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-circle);
+  background: var(--color-gray-500);
+  color: var(--color-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.letterix-playstop:hover {
+  background: var(--color-gray-400);
+}
+
+.letterix-speed-menu {
+  top: calc(100% + var(--space-m));
+  left: auto;
+  right: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(14rem, calc(100vw - 2 * var(--space-xl)));
+  max-height: calc(100dvh - 5rem);
+  padding: var(--space-m) var(--space-l);
+  border-radius: var(--radius);
+  background: var(--color-gray-150);
+  overflow: hidden;
+}
+
+.letterix-speed-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--space-m) var(--space-xs);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.letterix-speed-options {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.letterix-speed-option {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-xs) 0;
+  border: 0;
+  border-top: var(--border-width-thin) solid var(--color-gray-200);
+  border-radius: 0;
+  background-color: transparent;
+  background-clip: content-box;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-s);
+  text-align: left;
+}
+
+.letterix-speed-option span {
+  padding-inline: var(--space-m);
+}
+
+@media (max-width: 720px) {
+  .letterix-score-group {
+    position: static;
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+    transform: none;
+  }
+
+  .letterix-playstop {
+    width: var(--control-height-compact);
+    height: var(--control-height-compact);
+  }
+
+  .letterix-speed-menu {
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+
+@media (max-width: 430px) {
+  .letterix-score,
+  .letterix-speed-trigger {
+    min-height: var(--control-size-icon);
+    padding-inline: var(--space-s);
+    font-size: var(--font-size-m);
+  }
+}
+
+@media (max-width: 480px) {
+  .letterix[data-playing="true"] .header-right {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 350px) {
+  .letterix-score-lockup,
+  .letterix-speed-trigger {
+    gap: 2px;
+  }
+
+  .letterix-score,
+  .letterix-speed-trigger {
+    padding-inline: var(--space-xs);
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 370px) {
+  .letterix .header-brand-home {
+    display: none;
+  }
+}

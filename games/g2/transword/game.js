@@ -25,6 +25,7 @@ import { openHelp } from '../../../app/help/dialog.js';
 import helpTopic from './help/topic.js';
 import { mountPortraitGate } from '../../../app/play/portrait-gate.js';
 import { mountHeaderChrome } from '../../../app/play/header-chrome.js';
+import { keyboardSizing } from '../../../app/play/keyboard-layout.js';
 import { defineGameConfig } from '../../../app/play/game-config.js';
 import { reportStats } from '../../../app/stats/report.js';
 import {
@@ -1251,14 +1252,12 @@ function renderKeyboard() {
     row: Number.isInteger(actions?.backspace?.row) ? actions.backspace.row : lastRow,
   };
 
-  let maxRowKeys = 1;
-  for (let rowIndex = 0; rowIndex < layout.length; rowIndex++) {
-    let count = layout[rowIndex].length;
-    if (enterCfg.row === rowIndex) count += 1;
-    if (backCfg.row === rowIndex) count += 1;
-    if (count > maxRowKeys) maxRowKeys = count;
-  }
+  const { maxRowKeys, mobileKeyWidth } = keyboardSizing(layout, {
+    enter: enterCfg,
+    backspace: backCfg,
+  });
   root.style.setProperty('--kb-max-keys', String(maxRowKeys));
+  root.style.setProperty('--kb-mobile-key-width', mobileKeyWidth);
 
   for (let rowIndex = 0; rowIndex < layout.length; rowIndex++) {
     const rowEl = document.createElement('div');
@@ -1267,8 +1266,10 @@ function renderKeyboard() {
       if (cfg.row !== rowIndex || cfg.position !== pos) return;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'key key-action';
-      btn.textContent = cfg.label;
+      btn.className = `key key-action${type === 'enter' ? ' key-enter' : ''}`;
+      const label = document.createElement('span');
+      label.textContent = cfg.label;
+      btn.appendChild(label);
       btn.addEventListener('click', () => {
         const input = $('#word-input');
         if (!input || solved || readOnly) return;
@@ -1280,6 +1281,15 @@ function renderKeyboard() {
     maybe(enterCfg, 'enter', 'start');
     maybe(backCfg, 'backspace', 'start');
     for (const key of layout[rowIndex]) {
+      if (key === '') {
+        const spacer = document.createElement('div');
+        spacer.className = 'keyboard-spacer';
+        spacer.setAttribute('aria-hidden', 'true');
+        rowEl.appendChild(spacer);
+        continue;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.className = 'key-wrapper';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'key';
@@ -1289,7 +1299,8 @@ function renderKeyboard() {
         if (!input || solved || readOnly) return;
         typeIntoWordInput(String(key));
       });
-      rowEl.appendChild(btn);
+      wrapper.appendChild(btn);
+      rowEl.appendChild(wrapper);
     }
     maybe(enterCfg, 'enter', 'end');
     maybe(backCfg, 'backspace', 'end');
@@ -1383,6 +1394,16 @@ function closeHistory() {
   overlay.classList.add('hidden');
 }
 
+async function selectCalendarDate(dateStr) {
+  closeHistory();
+  await pauseAndPersist();
+  selectedGameDate = await selectVariantDate(GAME_ID, dailyVariantParts(), dateStr);
+  displayPrefs.mode = 'daily';
+  saveDisplayPrefs();
+  applyModeChrome();
+  await loadDailyForSelection();
+}
+
 async function renderCalendar() {
   const label = $('#cal-month-label');
   const grid = $('#calendar-grid');
@@ -1407,7 +1428,7 @@ async function renderCalendar() {
   grid.innerHTML = '';
   for (let i = 0; i < startPad; i++) {
     const cell = document.createElement('div');
-    cell.className = 'calendar-day other';
+    cell.className = 'calendar-day calendar-day-other-month';
     grid.appendChild(cell);
   }
   for (let day = 1; day <= daysInMonth; day++) {
@@ -1416,23 +1437,16 @@ async function renderCalendar() {
     cell.type = 'button';
     cell.className = 'calendar-day';
     cell.textContent = String(day);
-    if (dateStr === today) cell.classList.add('today');
+    if (dateStr === today) cell.classList.add('calendar-day-today');
     if (dateStr > today) {
-      cell.classList.add('future');
+      cell.classList.add('calendar-day-future');
       cell.disabled = true;
     } else {
       const rec = byDate.get(dateStr);
-      if (rec?.isComplete) cell.classList.add('won');
-      else if (rec && (rec.path?.length || 0) > 1) cell.classList.add('incomplete');
-      cell.addEventListener('click', async () => {
-        closeHistory();
-        await pauseAndPersist();
-        selectedGameDate = await selectVariantDate(GAME_ID, dailyVariantParts(), dateStr);
-        displayPrefs.mode = 'daily';
-        saveDisplayPrefs();
-        applyModeChrome();
-        await loadDailyForSelection();
-      });
+      cell.classList.add('calendar-day-clickable');
+      if (rec?.isComplete) cell.classList.add('calendar-day-won');
+      else if (rec && (rec.path?.length || 0) > 1) cell.classList.add('calendar-day-incomplete');
+      cell.addEventListener('click', () => void selectCalendarDate(dateStr));
     }
     grid.appendChild(cell);
   }
@@ -1727,6 +1741,7 @@ async function init() {
     calendarMonth.setMonth(calendarMonth.getMonth() + 1);
     void renderCalendar();
   });
+  $('#cal-today')?.addEventListener('click', () => void selectCalendarDate(formatLocalDate()));
   ['stats-lang', 'stats-vocab', 'stats-diff'].forEach((id) => {
     $(`#${id}`)?.addEventListener('change', () => void refreshStats());
   });

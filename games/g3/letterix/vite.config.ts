@@ -48,7 +48,17 @@ function proxyDevUpgrade(req: import('node:http').IncomingMessage, socket: impor
     method: req.method || 'GET',
     headers,
   });
+  socket.on('error', (error) => {
+    console.warn('Development proxy client socket error:', error.message);
+    proxyReq.destroy();
+  });
   proxyReq.on('upgrade', (proxyRes, proxySocket, proxyHead) => {
+    proxySocket.on('error', (error) => {
+      console.warn('Development proxy upstream socket error:', error.message);
+      socket.destroy();
+    });
+    socket.once('close', () => proxySocket.destroy());
+    proxySocket.once('close', () => socket.destroy());
     const lines = [`HTTP/1.1 ${proxyRes.statusCode} ${proxyRes.statusMessage || ''}`.trimEnd()];
     for (const [key, value] of Object.entries(proxyRes.headers)) {
       if (value == null) continue;
@@ -60,7 +70,10 @@ function proxyDevUpgrade(req: import('node:http').IncomingMessage, socket: impor
     socket.pipe(proxySocket);
     if (head.length) proxySocket.write(head);
   });
-  proxyReq.on('error', () => socket.destroy());
+  proxyReq.on('error', (error) => {
+    console.warn('Development proxy upgrade error:', error.message);
+    socket.destroy();
+  });
   proxyReq.end();
 }
 

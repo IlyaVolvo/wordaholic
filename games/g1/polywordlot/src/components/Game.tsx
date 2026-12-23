@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { GameState, DictionaryEntry, LetterState, LanguageConfig } from '../types';
 import { GameBoard } from './GameBoard';
 import { Keyboard } from './Keyboard';
 import { Settings } from './Settings';
 import { Calendar } from './Calendar';
+import { ResultDistribution } from '../../../shared/ResultDistribution';
 import { loadDictionary, loadKeyboard, getKeyboardRtl, loadWinMessage, loadLoseMessage } from '../data/languageLoader';
 import { typedLetter } from '../utils/inputPlugins';
 import { getDailyWord, formatDate } from '../utils/dailyWord';
@@ -22,78 +23,16 @@ import { reportStats } from '@wordaholic/stats';
 
 const MAX_GUESSES = 6;
 
-/** Extra width (in letter tiles) required before the end-of-game message may sit to the right. */
-const RESULT_SIDE_MIN_LETTERS = 10;
+type ResultHistoryGame = { gameDate: string; isWon: boolean; guessesCount: number };
 
-function boardNaturalSize(board: HTMLElement) {
-  const cs = getComputedStyle(board);
-  const cols = Number.parseFloat(cs.getPropertyValue('--board-cols')) || 5;
-  const rows = Number.parseFloat(cs.getPropertyValue('--board-rows')) || 6;
-  const cell = Number.parseFloat(cs.getPropertyValue('--cell-natural')) || 60;
-  const gap = Number.parseFloat(cs.getPropertyValue('--gap-natural')) || 8;
-  return {
-    natW: cols * cell + (cols - 1) * gap,
-    natH: rows * cell + (rows - 1) * gap,
-    cell,
-    gap,
-  };
-}
-
-/**
- * Bottom if the message fits under a full-size board.
- * Right if leftover width can hold at least 10 letter tiles.
- * Otherwise shrink the board and keep the message under it.
- */
-function syncEndgameMessagePlacement(pane: HTMLElement) {
-  const board = pane.querySelector<HTMLElement>('.game-board');
-  const result = pane.querySelector<HTMLElement>('.game-result');
-  pane.classList.remove('game-play-area--result-side');
-  if (result) {
-    result.style.left = '';
-    result.style.top = '';
-    result.style.removeProperty('--result-side-max');
-  }
-  if (!board || !result) {
-    pane.style.removeProperty('--result-reserve');
-    return;
-  }
-
-  const paneCs = getComputedStyle(pane);
-  const innerW =
-    pane.clientWidth - parseFloat(paneCs.paddingLeft) - parseFloat(paneCs.paddingRight);
-  const innerH =
-    pane.clientHeight - parseFloat(paneCs.paddingTop) - parseFloat(paneCs.paddingBottom);
-  const { natW, natH, cell, gap } = boardNaturalSize(board);
-  const scale0 = Math.min(1, innerW / natW, innerH / natH);
-  const boardW0 = natW * scale0;
-  const boardH0 = natH * scale0;
-  const cell0 = cell * scale0;
-  const gap0 = gap * scale0;
-  const resultGap = parseFloat(getComputedStyle(result).marginTop) || 0;
-  const resultH = result.offsetHeight;
-
-  if (boardH0 + resultGap + resultH <= innerH + 0.5) {
-    pane.style.removeProperty('--result-reserve');
-    return;
-  }
-
-  const tenLetterRow = RESULT_SIDE_MIN_LETTERS * cell0 + (RESULT_SIDE_MIN_LETTERS - 1) * gap0;
-  if (innerW - boardW0 >= tenLetterRow) {
-    pane.style.removeProperty('--result-reserve');
-    pane.classList.add('game-play-area--result-side');
-    const host = (result.offsetParent as HTMLElement) || pane;
-    const hostRect = host.getBoundingClientRect();
-    const boardRect = board.getBoundingClientRect();
-    const gapX = 12;
-    const room =
-      pane.getBoundingClientRect().right - parseFloat(paneCs.paddingRight) - boardRect.right - gapX;
-    result.style.left = `${boardRect.right - hostRect.left + gapX}px`;
-    result.style.top = `${(boardRect.top + boardRect.bottom) / 2 - hostRect.top}px`;
-    result.style.setProperty('--result-side-max', `${Math.max(room, 0)}px`);
-    return;
-  }
-
-  pane.style.setProperty('--result-reserve', `${resultGap + resultH}px`);
+function resultHistoryGame(game: unknown): ResultHistoryGame {
+  if (
+    typeof game !== 'object' || game === null ||
+    !('gameDate' in game) || typeof game.gameDate !== 'string' ||
+    !('isWon' in game) || typeof game.isWon !== 'boolean' ||
+    !('guessesCount' in game) || typeof game.guessesCount !== 'number'
+  ) throw new Error('Invalid game in result history');
+  return { gameDate: game.gameDate, isWon: game.isWon, guessesCount: game.guessesCount };
 }
 
 function guessWord(g: { word?: string } | string | null | undefined): string {
@@ -163,10 +102,14 @@ export const Game: React.FC<GameProps> = ({
   const initializedRef = useRef<boolean>(false);
   /** Ref set when dictionary is loaded so load effect only runs for current language/wordLength */
   const dictionaryForRef = useRef<{ language: string; wordLength: number } | null>(null);
-  const playAreaRef = useRef<HTMLDivElement>(null);
   const [selectedPlayDate, setSelectedPlayDate] = useState<string>('');
   const [keyboardRtl, setKeyboardRtl] = useState<boolean>(false);
   const [showCalendar, setShowCalendar] = useState(false);
+  const [endNotice, setEndNotice] = useState(false);
+  const [resultHistory, setResultHistory] = useState<ResultHistoryGame[] | null>(null);
+  const [resultHistoryError, setResultHistoryError] = useState(false);
+  const dismissedEnd = useRef('');
+  const endNoticeKey = `${selectedPlayDate}|${language}|${wordLength}|${gameState?.isWon ? 'won' : 'lost'}`;
   const headerBarRef = useRef<HTMLDivElement>(null);
   const [calendarGames, setCalendarGames] = useState<any[]>([]);
   const [calendarBlinkingDates, setCalendarBlinkingDates] = useState<Set<string>>(new Set());
@@ -281,17 +224,35 @@ export const Game: React.FC<GameProps> = ({
     return () => { cancelled = true; };
   }, [language]);
 
-  useLayoutEffect(() => {
-    const pane = playAreaRef.current;
-    if (!pane) return;
-    const sync = () => syncEndgameMessagePlacement(pane);
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(pane);
-    const board = pane.querySelector('.game-board');
-    if (board) ro.observe(board);
-    return () => ro.disconnect();
-  }, [gameState?.isComplete, gameState?.isWon, winMessage, loseMessage, targetWord, wordLength]);
+  useEffect(() => {
+    if (!gameState?.isComplete) {
+      dismissedEnd.current = '';
+      setEndNotice(false);
+      return;
+    }
+    if (loading || dismissedEnd.current === endNoticeKey) return;
+    setEndNotice(true);
+  }, [endNoticeKey, gameState?.isComplete, loading]);
+
+  const closeEndNotice = () => {
+    dismissedEnd.current = endNoticeKey;
+    setEndNotice(false);
+  };
+
+  useEffect(() => {
+    if (!endNotice) return;
+    let cancelled = false;
+    setResultHistory(null);
+    setResultHistoryError(false);
+    void apiClient.getHistory(language, wordLength, 10000).then((response) => {
+      const history = response.games.map(resultHistoryGame);
+      if (!cancelled) setResultHistory(history);
+    }).catch((err) => {
+      console.error('Failed to load result history:', err);
+      if (!cancelled) setResultHistoryError(true);
+    });
+    return () => { cancelled = true; };
+  }, [endNotice, language, wordLength, selectedPlayDate]);
 
   // Initialize component - just load dictionary and normalization, don't create game
   useEffect(() => {
@@ -1017,6 +978,14 @@ export const Game: React.FC<GameProps> = ({
   // Handle keyboard events
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
+      if (endNotice) {
+        if (e.key === 'Escape') {
+          dismissedEnd.current = endNoticeKey;
+          setEndNotice(false);
+        }
+        return;
+      }
+
       if (showCalendar && e.key === 'Escape') {
         e.preventDefault();
         setShowCalendar(false);
@@ -1062,7 +1031,7 @@ export const Game: React.FC<GameProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [loading, gameState, dictionary, wordLength, language, keyboardRtl, handleEnter, handleBackspace, handleKeyPress, handleStartGame, showCalendar, view]);
+  }, [loading, gameState, dictionary, wordLength, language, keyboardRtl, handleEnter, handleBackspace, handleKeyPress, handleStartGame, showCalendar, view, endNotice, endNoticeKey]);
 
   useEffect(() => {
     const bar = headerBarRef.current;
@@ -1079,6 +1048,10 @@ export const Game: React.FC<GameProps> = ({
 
   const calendarOpen = showCalendar;
   const showKeyboard = Boolean(dictionary);
+  const resultGuesses = (resultHistory || [])
+    .filter((game) => game.gameDate !== gameState?.date && game.isWon)
+    .map((game) => game.guessesCount);
+  if (gameState?.isWon) resultGuesses.push(gameState.guesses.length);
 
   return (
     <div 
@@ -1093,7 +1066,6 @@ export const Game: React.FC<GameProps> = ({
             <a
               href="/"
               className="header-brand-home"
-              title="Wordaholic home"
               aria-label="Wordaholic home"
             >
               <img
@@ -1104,7 +1076,7 @@ export const Game: React.FC<GameProps> = ({
                 alt=""
               />
             </a>
-            <a href="/" className="header-home-link header-game-name" title="PolyWordlot">
+            <a href="/" className="header-home-link header-game-name">
               <span data-header-name="full">PolyWordlot</span>
               <span data-header-name="short">PW</span>
             </a>
@@ -1120,8 +1092,7 @@ export const Game: React.FC<GameProps> = ({
                     questionable: questionableWords(gameState.guesses, !gameState.isWon, [targetWord]),
                   })}
                 >
-                  <img src="/brand/word-report.png" alt="" />
-                  <span className="help-trigger-tip">Report questionable words</span>
+                  <img src="/icons/alert.svg" alt="" />
                 </button>
               ) : (
                 <button
@@ -1130,73 +1101,55 @@ export const Game: React.FC<GameProps> = ({
                   aria-label="How to play PolyWordlot"
                   onClick={() => openHelp(helpTopic)}
                 >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                  </svg>
-                  <span className="help-trigger-tip">How to play PolyWordlot</span>
+                  <img src="/icons/help.svg" width={20} height={20} alt="" aria-hidden="true" />
                 </button>
               )}
               {onViewChange && (
-                <div className="header-stats-pair" data-header-chrome="stat" data-header-pair-left="">
-                  <span className="header-icon-with-tooltip">
-                    <span className="header-icon-tooltip">Language statistics</span>
-                    <button
-                      type="button"
-                      className="header-icon-button"
-                      onClick={() => {
-                        setShowCalendar(false);
-                        onViewChange('statistics');
-                      }}
-                      aria-label="Language statistics"
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="20" x2="18" y2="10"></line>
-                        <line x1="12" y1="20" x2="12" y2="4"></line>
-                        <line x1="6" y1="20" x2="6" y2="14"></line>
-                      </svg>
-                    </button>
-                  </span>
-                  <span className="header-icon-with-tooltip">
-                    <span className="header-icon-tooltip">Language comparison</span>
-                    <button
-                      type="button"
-                      className="header-icon-button"
-                      onClick={() => {
-                        setShowCalendar(false);
-                        onViewChange('statistics', 'cross-language');
-                      }}
-                      aria-label="Language comparison"
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                      </svg>
-                    </button>
-                  </span>
+                <div className="header-stats-pair" data-header-pair-left="">
+                  <button
+                    type="button"
+                    className="header-icon-button header-statistics-trigger"
+                    onClick={() => {
+                      setShowCalendar(false);
+                      onViewChange('statistics');
+                    }}
+                    aria-label="Language statistics"
+                  >
+                    <img src="/icons/statistics.svg" width={20} height={20} alt="" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="header-icon-button header-comparison-trigger"
+                    onClick={() => {
+                      setShowCalendar(false);
+                      onViewChange('statistics', 'cross-language');
+                    }}
+                    aria-label="Language comparison"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                      <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                      <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                      <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    </svg>
+                  </button>
                 </div>
               )}
             </div>
             <div className="header-more" data-header-chrome="more">
-              <button type="button" className="header-icon-button" title="Statistics" aria-label="Statistics" aria-haspopup="menu" aria-expanded="false">
+              <button type="button" className="header-icon-button" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <circle cx="12" cy="5" r="2"></circle>
                   <circle cx="12" cy="12" r="2"></circle>
                   <circle cx="12" cy="19" r="2"></circle>
                 </svg>
               </button>
-              <ul className="header-more-menu hidden" role="menu" aria-label="Statistics">
+              <ul className="header-more-menu hidden" role="menu" aria-label="More options">
                 {onViewChange ? (
                   <>
                     <li role="none">
                       <button type="button" role="menuitem" onClick={() => { setShowCalendar(false); onViewChange('statistics'); }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <line x1="18" y1="20" x2="18" y2="10"></line>
-                          <line x1="12" y1="20" x2="12" y2="4"></line>
-                          <line x1="6" y1="20" x2="6" y2="14"></line>
-                        </svg>
+                        <img src="/icons/statistics.svg" width={18} height={18} alt="" aria-hidden="true" />
                         <span>Language statistics</span>
                       </button>
                     </li>
@@ -1239,10 +1192,7 @@ export const Game: React.FC<GameProps> = ({
           </div>
         </div>
       </div>
-      <div
-        ref={playAreaRef}
-        className={`game-play-area${gameState?.isComplete ? ' game-play-area--complete' : ''}`}
-      >
+      <div className={`game-play-area${gameState?.isComplete ? ' game-play-area--complete' : ''}`}>
         <div className="game-play-area__content">
           {!dictionary && !loading && (
             <GameBoard
@@ -1274,19 +1224,6 @@ export const Game: React.FC<GameProps> = ({
                   word: currentGuessWord,
                 }) : undefined}
               />
-              {gameState.isComplete && (
-                <div className="game-result">
-                  {gameState.isWon ? (
-                    <div className="result-message success">
-                      {winMessage}
-                    </div>
-                  ) : (
-                    <div className="result-message failure">
-                      {loseMessage.replace('{word}', targetWord)}
-                    </div>
-                  )}
-                </div>
-              )}
             </>
           )}
           {!gameState && dictionary && (
@@ -1312,6 +1249,57 @@ export const Game: React.FC<GameProps> = ({
         />
       ) : (
         <div className="keyboard-placeholder"></div>
+      )}
+      {endNotice && gameState?.isComplete && (
+        <div className="game-modal-overlay game-end-overlay" role="presentation">
+          <div
+            className="game-modal-card game-end-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="game-end-title"
+          >
+            <header className={`game-end-header${gameState.isWon ? '' : ' is-lost'}`}>
+              <button type="button" className="game-modal-close game-end-close" onClick={closeEndNotice} aria-label="Close" autoFocus />
+              <div className="game-end-heading">
+                <span className="game-end-eyebrow">{gameState.isWon ? 'Congratulations' : 'Terribly sorry'}</span>
+                <h2
+                  id="game-end-title"
+                  className="game-end-message"
+                  aria-label={gameState.isWon ? `You won. ${winMessage}` : `You lost. ${loseMessage.replace('{word}', targetWord)}`}
+                >
+                  {gameState.isWon ? 'You Won' : 'You Lost'}
+                </h2>
+              </div>
+            </header>
+            <div className="game-end-summary">
+              {gameState.isWon ? (
+                <div className="game-end-stat">
+                  <span className="game-end-stat-value">{gameState.guesses.length}</span>
+                  <span className="game-end-stat-label">Guesses</span>
+                </div>
+              ) : (
+                <div className="game-end-answer" aria-label={`Answer: ${targetWord}`} dir={keyboardRtl ? 'rtl' : 'ltr'}>
+                  {Array.from(targetWord).map((letter, index) => (
+                    <span className="game-end-answer-letter" aria-hidden="true" key={index}><span>{letter}</span></span>
+                  ))}
+                </div>
+              )}
+            </div>
+            {resultHistoryError ? (
+              <section className="game-end-content"><p className="game-end-feedback" role="alert">Could not load guess distribution.</p></section>
+            ) : resultHistory ? (
+              <ResultDistribution
+                title="Guess distribution"
+                values={resultGuesses}
+                minimum={1}
+                maximum={MAX_GUESSES}
+                current={gameState.isWon ? gameState.guesses.length : undefined}
+              />
+            ) : (
+              <section className="game-end-content"><p className="game-end-feedback" role="status">Loading guess distribution...</p></section>
+            )}
+          </div>
+        </div>
       )}
       {calendarOpen && (
         <div

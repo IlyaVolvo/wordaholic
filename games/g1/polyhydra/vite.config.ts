@@ -38,6 +38,8 @@ function shellDataPlugin(): Plugin {
         }
         const staticRoots = [
           ['/brand/', path.join(repoRoot, 'public/brand')],
+          ['/icons/', path.join(repoRoot, 'public/icons')],
+          ['/styles/', path.join(repoRoot, 'public/styles')],
           ['/app/', path.join(repoRoot, 'app')],
           ['/help/', path.join(repoRoot, 'public/help')],
         ];

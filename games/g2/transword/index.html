@@ -6,7 +6,8 @@
   <link rel="icon" href="/brand/wordaholic-mark.svg" type="image/svg+xml">
   <title>TransWord</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles/index.css">
   <link rel="stylesheet" href="./game.css">
   <link rel="stylesheet" href="/app/help/help.css">
   <link rel="stylesheet" href="/app/play/portrait-gate.css">
@@ -21,9 +22,9 @@
     </div>
   </div>
 
-  <div id="game" class="hidden">
+  <div id="game" class="game-container hidden">
 
-    <header id="header" data-def-collapse="all">
+    <header id="header" class="header-section game-header-bar" data-def-collapse="all">
       <div class="header-left" data-header-fit>
         <a href="/" class="header-brand-home" title="Wordaholic home" aria-label="Wordaholic home">
           <img class="header-brand-home-svg" src="/brand/wordaholic-mark.svg" width="34" height="34" alt="" />
@@ -38,22 +39,15 @@
             <span class="help-trigger-tip">Report questionable words</span>
           </button>
           <button type="button" id="btn-howto" class="help-trigger help-trigger--game" aria-label="How to play TransWord">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-            </svg>
+            <img src="/icons/help.svg" width="20" height="20" alt="" aria-hidden="true">
             <span class="help-trigger-tip">How to play TransWord</span>
           </button>
-          <button type="button" id="btn-stats" class="icon-btn" data-header-chrome="stat" title="Statistics" aria-label="Statistics">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="20" x2="18" y2="10"></line>
-              <line x1="12" y1="20" x2="12" y2="4"></line>
-              <line x1="6" y1="20" x2="6" y2="14"></line>
-            </svg>
+          <button type="button" id="btn-stats" class="header-icon-button" data-header-chrome="stat" title="Statistics" aria-label="Statistics">
+            <img src="/icons/statistics.svg" width="20" height="20" alt="" aria-hidden="true">
           </button>
         </div>
         <div class="header-more" id="header-more" data-header-chrome="more">
-          <button type="button" id="header-more-trigger" class="icon-btn" title="Statistics" aria-label="Statistics" aria-haspopup="menu" aria-expanded="false">
+          <button type="button" id="header-more-trigger" class="header-icon-button" title="Statistics" aria-label="Statistics" aria-haspopup="menu" aria-expanded="false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="12" cy="5" r="2"></circle>
               <circle cx="12" cy="12" r="2"></circle>
@@ -63,11 +57,7 @@
           <ul class="header-more-menu hidden" id="header-more-menu" role="menu" aria-label="Statistics">
             <li role="none">
               <button type="button" role="menuitem" data-header-action="stats">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="18" y1="20" x2="18" y2="10"></line>
-                  <line x1="12" y1="20" x2="12" y2="4"></line>
-                  <line x1="6" y1="20" x2="6" y2="14"></line>
-                </svg>
+                <img src="/icons/statistics.svg" width="18" height="18" alt="" aria-hidden="true">
                 <span>Statistics</span>
               </button>
             </li>
@@ -76,11 +66,8 @@
       </div>
       <div class="header-center">
         <div class="header-optional-cluster" data-header-fit>
-          <button type="button" id="btn-display" class="icon-btn" title="Display settings" aria-label="Display settings">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09A1.65 1.65 0 0 0 19.4 15z"></path>
-            </svg>
+          <button type="button" id="btn-display" class="header-icon-button" title="Display settings" aria-label="Display settings">
+            <img src="/icons/settings.svg" width="20" height="20" alt="" aria-hidden="true">
           </button>
           <div data-header-live-home="optional">
             <div class="header-optional" data-header-live="optional">
@@ -122,14 +109,14 @@
       <div class="header-right header-def" data-header-fit>
         <div class="header-def-inline">
           <div data-header-def="date" data-header-def-home="date" class="toolbar-mode">
-            <button type="button" id="btn-calendar" class="date-picker-btn is-today" title="Calendar" aria-label="Choose daily date">
+            <button type="button" id="btn-calendar" class="date-picker-btn header-dropdown is-today" title="Calendar" aria-label="Choose daily date">
               <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/>
                 <line x1="3" y1="8" x2="17" y2="8" stroke="currentColor" stroke-width="1.5"/>
                 <line x1="7" y1="4" x2="7" y2="8" stroke="currentColor" stroke-width="1.5"/>
                 <line x1="13" y1="4" x2="13" y2="8" stroke="currentColor" stroke-width="1.5"/>
               </svg>
-              <span id="date-display">today</span>
+              <span id="date-display" class="date-display">today</span>
             </button>
           </div>
           <div data-header-def="language" data-header-def-home="language">
@@ -143,14 +130,14 @@
           </div>
           <div data-header-def="other" class="toolbar-picks">
             <div data-config-home="difficulty">
-              <select id="difficulty" title="Difficulty" aria-label="Difficulty">
+              <select id="difficulty" class="header-dropdown" title="Difficulty" aria-label="Difficulty">
                 <option value="3" title="2–3 steps">Easy</option>
                 <option value="4" selected title="4–5 steps">Medium</option>
                 <option value="6" title="6–8 steps">Hard</option>
               </select>
             </div>
             <div data-config-home="vocabulary">
-              <select id="level-select" title="Vocabulary" aria-label="Vocabulary">
+              <select id="level-select" class="header-dropdown" title="Vocabulary" aria-label="Vocabulary">
                 <option value="1">Basic</option>
                 <option value="2" selected>Standard</option>
                 <option value="3">Expert</option>
@@ -158,13 +145,8 @@
             </div>
           </div>
           <div data-header-def="more">
-            <button type="button" class="icon-btn" data-header-def-trigger title="Game settings" aria-label="Game settings" aria-haspopup="menu" aria-expanded="false">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                <line x1="4" y1="8" x2="20" y2="8" />
-                <line x1="4" y1="16" x2="20" y2="16" />
-                <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-                <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-              </svg>
+            <button type="button" class="header-icon-button header-def-trigger" data-header-def-trigger title="Game settings" aria-label="Game settings" aria-haspopup="menu" aria-expanded="false">
+              <img src="/icons/settings.svg" width="20" height="20" alt="" aria-hidden="true">
             </button>
             <div class="header-def-menu" data-header-def-menu></div>
           </div>
@@ -182,55 +164,63 @@
 
   </div>
 
-  <div id="win-overlay" class="hidden">
-    <div class="win-card">
-      <div class="win-title">Solved!</div>
-      <div class="win-stats">
-        <div class="win-stat"><span class="win-num" id="win-steps">0</span><span class="win-label">steps</span></div>
-        <div class="win-stat" id="win-stat-optimal"><span class="win-num" id="win-optimal">0</span><span class="win-label">optimal</span></div>
-        <div class="win-stat" id="win-stat-time"><span class="win-num" id="win-time">0:00</span><span class="win-label">time</span></div>
-        <div class="win-stat"><span class="win-num" id="win-deadends">0</span><span class="win-label">dead ends</span></div>
-        <div class="win-stat"><span class="win-num" id="win-helps">0</span><span class="win-label">helps</span></div>
+  <div id="win-overlay" class="game-modal-overlay game-end-overlay hidden">
+    <div class="game-modal-card game-end-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <header class="game-end-header">
+        <button type="button" id="win-close-btn" class="game-modal-close game-end-close" aria-label="Close"></button>
+        <div class="game-end-heading">
+          <span class="game-end-eyebrow">TransWord</span>
+          <h2 id="win-title" class="game-end-message">Solved!</h2>
+        </div>
+      </header>
+      <div class="game-end-summary">
+        <div class="game-end-stat"><span class="game-end-stat-value" id="win-steps">0</span><span class="game-end-stat-label">steps</span></div>
+        <div class="game-end-stat" id="win-stat-optimal"><span class="game-end-stat-value" id="win-optimal">0</span><span class="game-end-stat-label">optimal</span></div>
+        <div class="game-end-stat" id="win-stat-time"><span class="game-end-stat-value" id="win-time">0:00</span><span class="game-end-stat-label">time</span></div>
+        <div class="game-end-stat"><span class="game-end-stat-value" id="win-deadends">0</span><span class="game-end-stat-label">dead ends</span></div>
+        <div class="game-end-stat"><span class="game-end-stat-value" id="win-helps">0</span><span class="game-end-stat-label">helps</span></div>
       </div>
-      <div id="win-solution" class="win-solution hidden">
-        <span class="win-label">Shortest</span>
+      <div id="win-solution" class="game-end-content hidden">
+        <h3 class="game-end-section-title">Shortest</h3>
         <div id="win-path" class="win-path"></div>
       </div>
-      <div class="win-actions">
-        <button type="button" id="win-close-btn">Close</button>
-      </div>
     </div>
   </div>
 
-  <div id="history-overlay" class="panel-overlay hidden" hidden>
-    <div class="panel-card history-card" role="dialog" aria-modal="true" aria-labelledby="history-title">
-      <div class="panel-header">
+  <div id="history-overlay" class="game-modal-overlay hidden" hidden>
+    <div class="game-modal-card calendar-modal-card" role="dialog" aria-modal="true" aria-labelledby="history-title">
+      <div class="game-modal-header">
         <h2 id="history-title">Daily history</h2>
-        <button type="button" class="panel-close" data-history-close aria-label="Close">×</button>
+        <div class="game-modal-header-actions">
+          <button type="button" class="calendar-today-button" id="cal-today">Today</button>
+          <button type="button" class="game-modal-close" data-history-close aria-label="Close"></button>
+        </div>
       </div>
       <p class="panel-sub" id="history-combo-label"></p>
-      <div class="calendar-nav">
-        <button type="button" id="cal-prev" aria-label="Previous month">‹</button>
-        <div id="cal-month-label" class="calendar-month-label"></div>
-        <button type="button" id="cal-next" aria-label="Next month">›</button>
-      </div>
-      <div class="calendar-weekdays" aria-hidden="true">
-        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
-      </div>
-      <div id="calendar-grid" class="calendar-grid"></div>
-      <div class="calendar-legend">
-        <span><i class="leg won"></i> Solved</span>
-        <span><i class="leg incomplete"></i> In progress</span>
-        <span><i class="leg today"></i> Today</span>
+      <div class="calendar-container">
+        <div class="calendar-header">
+          <button type="button" id="cal-prev" class="calendar-nav-button" aria-label="Previous month"></button>
+          <h3 id="cal-month-label" class="calendar-month-year"></h3>
+          <button type="button" id="cal-next" class="calendar-nav-button" aria-label="Next month"></button>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span class="calendar-weekday">Sun</span><span class="calendar-weekday">Mon</span><span class="calendar-weekday">Tue</span><span class="calendar-weekday">Wed</span><span class="calendar-weekday">Thu</span><span class="calendar-weekday">Fri</span><span class="calendar-weekday">Sat</span>
+        </div>
+        <div id="calendar-grid" class="calendar-grid"></div>
+        <div class="calendar-legend">
+          <span class="legend-item"><i class="legend-color legend-won"></i> Solved</span>
+          <span class="legend-item"><i class="legend-color legend-incomplete"></i> In progress</span>
+          <span class="legend-item"><i class="legend-color legend-not-played"></i> Not played</span>
+        </div>
       </div>
     </div>
   </div>
 
-  <div id="stats-overlay" class="panel-overlay hidden" hidden>
-    <div class="panel-card stats-card" role="dialog" aria-modal="true" aria-labelledby="stats-title">
-      <div class="panel-header">
+  <div id="stats-overlay" class="game-modal-overlay hidden" hidden>
+    <div class="game-modal-card stats-card" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <div class="game-modal-header">
         <h2 id="stats-title">Statistics</h2>
-        <button type="button" class="panel-close" data-stats-close aria-label="Close">×</button>
+        <button type="button" class="game-modal-close" data-stats-close aria-label="Close"></button>
       </div>
       <div class="stats-filters">
         <label>Language
@@ -268,9 +258,9 @@
   </div>
 
   <div id="display-popover" class="display-popover hidden" hidden role="dialog" aria-labelledby="display-title">
-    <div class="panel-header">
+    <div class="game-modal-header">
       <h2 id="display-title">Display</h2>
-      <button type="button" class="panel-close" data-display-close aria-label="Close">×</button>
+      <button type="button" class="game-modal-close" data-display-close aria-label="Close"></button>
     </div>
     <div class="display-prefs" role="group" aria-label="Display options">
       <label class="pref-toggle" title="Show timer while playing">

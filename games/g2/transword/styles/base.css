@@ -1,0 +1,52 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.hidden,
+[hidden] { display: none !important; }
+
+#game {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-light-blue);
+}
+
+/* ================================================================== */
+/*  Loading                                                            */
+/* ================================================================== */
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-light-blue);
+  z-index: 100;
+  transition: opacity 0.4s;
+}
+
+#loading.fade-out { opacity: 0; pointer-events: none; }
+
+.loader-content { text-align: center; }
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--color-gray-200);
+  border-top-color: var(--color-blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#loading-msg {
+  color: var(--color-gray-500);
+  font-size: 0.85rem;
+}

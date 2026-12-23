@@ -147,8 +147,7 @@ export const Settings: React.FC<SettingsProps> = ({
   }, [selectedDate]); // Removed setCalendarMonth from dependencies - it's recreated on every render
 
   const languageControl = (id: string, showName = false) => (
-    <div className="language-select-wrapper toolbar-tip">
-      <span className="toolbar-tip-label">Language</span>
+    <div className="language-select-wrapper">
       <LanguageDropdown
         id={id}
         availableLanguages={availableLanguages}
@@ -160,11 +159,11 @@ export const Settings: React.FC<SettingsProps> = ({
     </div>
   );
 
-  const lengthControl = (id?: string) => (
-    <div className="toolbar-tip">
-      <span className="toolbar-tip-label">Number of letters</span>
+  const lengthControl = (id?: string, compact = false) => (
+    <div className="setting-field">
       <select
         id={id}
+        className="header-dropdown"
         value={wordLength}
         onChange={(e) => onWordLengthChange(Number(e.target.value))}
         disabled={disabled}
@@ -173,7 +172,7 @@ export const Settings: React.FC<SettingsProps> = ({
       >
         {currentLangConfig?.supportedLengths.map((length) => (
           <option key={length} value={length}>
-            {length}
+            {length}{compact ? '' : ' letters'}
           </option>
         ))}
       </select>
@@ -184,10 +183,9 @@ export const Settings: React.FC<SettingsProps> = ({
   const dateControl = (
     <button
       type="button"
-      className={`date-picker-btn${isToday ? ' is-today' : ''}`}
+      className={`date-picker-btn header-dropdown${isToday ? ' is-today' : ''}`}
       onClick={() => !disabled && setShowCalendar(true)}
       disabled={disabled}
-      title="Calendar"
       aria-label="Choose daily date"
     >
       <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -215,25 +213,19 @@ export const Settings: React.FC<SettingsProps> = ({
         <div data-header-def="more">
         <button
           type="button"
-          className="icon-btn header-icon-btn header-def-trigger"
+          className="header-icon-button header-settings-trigger"
           data-header-def-trigger=""
-          title="Game settings"
           aria-label="Game settings"
           aria-haspopup="menu"
           aria-expanded="false"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <line x1="4" y1="8" x2="20" y2="8" />
-            <line x1="4" y1="16" x2="20" y2="16" />
-            <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-            <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-          </svg>
+          <img src="/icons/settings.svg" width={20} height={20} alt="" aria-hidden="true" />
         </button>
         <GameConfig
           menu
           date={dateControl}
           language={languageControl('language-select-overflow', true)}
-          parameters={[{ name: 'Letters', value: lengthControl() }]}
+          parameters={[{ name: 'Letters', value: lengthControl(undefined, true) }]}
         />
         </div>
       </div>

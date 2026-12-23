@@ -42,6 +42,62 @@ function shellDataPlugin(): Plugin {
           fs.createReadStream(file).pipe(res);
           return;
         }
+        if (url.startsWith('/brand/')) {
+          const brandRoot = path.resolve(repoRoot, 'public/brand');
+          const rel = decodeURIComponent(url.slice('/brand/'.length));
+          const file = path.resolve(brandRoot, rel);
+          const fromRoot = path.relative(brandRoot, file);
+          if (
+            fromRoot.startsWith('..') ||
+            path.isAbsolute(fromRoot) ||
+            !fs.existsSync(file) ||
+            !fs.statSync(file).isFile()
+          ) {
+            res.statusCode = 404;
+            res.end('Not found');
+            return;
+          }
+          const contentTypes: Record<string, string> = {
+            '.png': 'image/png',
+            '.svg': 'image/svg+xml',
+          };
+          res.setHeader('Content-Type', contentTypes[path.extname(file)] || 'application/octet-stream');
+          fs.createReadStream(file).pipe(res);
+          return;
+        }
+        if (url.startsWith('/icons/')) {
+          const iconRoot = path.resolve(repoRoot, 'public/icons');
+          const rel = decodeURIComponent(url.slice('/icons/'.length));
+          const file = path.resolve(iconRoot, rel);
+          const fromRoot = path.relative(iconRoot, file);
+          if (
+            fromRoot.startsWith('..') ||
+            path.isAbsolute(fromRoot) ||
+            !fs.existsSync(file) ||
+            !fs.statSync(file).isFile()
+          ) {
+            res.statusCode = 404;
+            res.end('Not found');
+            return;
+          }
+          res.setHeader('Content-Type', path.extname(file) === '.svg' ? 'image/svg+xml' : 'application/octet-stream');
+          fs.createReadStream(file).pipe(res);
+          return;
+        }
+        if (url.startsWith('/styles/')) {
+          const stylesRoot = path.resolve(repoRoot, 'public/styles');
+          const rel = decodeURIComponent(url.slice('/styles/'.length));
+          const file = path.resolve(stylesRoot, rel);
+          const fromRoot = path.relative(stylesRoot, file);
+          if (fromRoot.startsWith('..') || path.isAbsolute(fromRoot) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+            res.statusCode = 404;
+            res.end('Not found');
+            return;
+          }
+          res.setHeader('Content-Type', 'text/css');
+          fs.createReadStream(file).pipe(res);
+          return;
+        }
         next();
       });
     },

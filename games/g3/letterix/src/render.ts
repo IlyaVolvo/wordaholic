@@ -38,22 +38,8 @@ function paintField(
   const floor = height - wall;
   const bucketTop = floor - sim.H * sim.A;
 
-  ctx.fillStyle = '#243044';
-  ctx.fillRect(0, 0, width, bucketTop);
-  ctx.fillStyle = '#121826';
+  ctx.fillStyle = '#2d394c';
   ctx.fillRect(wall, bucketTop, sim.W * sim.A, floor - bucketTop);
-
-  ctx.fillStyle = '#5c6b86';
-  ctx.fillRect(0, 0, wall, floor);
-  ctx.fillRect(width - wall, 0, wall, floor);
-  ctx.fillRect(0, floor, width, wall);
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(wall, bucketTop);
-  ctx.lineTo(width - wall, bucketTop);
-  ctx.stroke();
 
   const wordOn = sim.phase === 'flush' || (sim.phase === 'decide' && Math.floor(now / 280) % 2 === 0);
   const words = new Map<string, string | null>();
@@ -77,10 +63,10 @@ function paintField(
     });
   }
 
-  ctx.strokeStyle = 'rgba(230, 232, 236, 0.45)';
+  ctx.strokeStyle = '#878787';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let c = 1; c < sim.W; c++) {
+  for (let c = 0; c <= sim.W; c++) {
     const x = wall + c * sim.A + 0.5;
     ctx.moveTo(x, 0);
     ctx.lineTo(x, floor);
@@ -104,7 +90,7 @@ function paintField(
   if (!sim.paused) {
     for (const piece of sim.falling) {
       const blocked = piece.selected && dropBlocked(sim);
-      paintTile(ctx, wall + piece.col * sim.A, floor - (piece.yPx + sim.A), sim.A, piece.letter, piece.selected, false, blocked, Boolean(piece.missing));
+      paintTile(ctx, wall + piece.col * sim.A, floor - (piece.yPx + sim.A), sim.A, piece.letter, piece.selected, false, blocked, Boolean(piece.missing), true);
     }
   }
 
@@ -113,7 +99,7 @@ function paintField(
     ctx.fillStyle = '#f0c400';
     ctx.fillRect(wall, 8, (width - wall * 2) * frac, 8);
     ctx.fillStyle = '#fff';
-    ctx.font = `700 ${Math.max(16, Math.round(sim.A * 0.7))}px "DM Sans", sans-serif`;
+    ctx.font = `700 ${Math.max(16, Math.round(sim.A * 0.7))}px Roboto, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`+${offerPoints(sim)}`, width / 2, 28 + sim.A * 0.35);
@@ -152,21 +138,22 @@ function paintTile(
   word: boolean,
   blocked: boolean,
   pink: boolean,
+  falling = false,
 ) {
-  const pad = Math.max(1, Math.round(A * 0.06));
-  ctx.fillStyle = word ? '#f0c400' : pink ? '#f7b0c8' : selected ? '#1a5f86' : '#f4f0e6';
-  roundRect(ctx, x + pad, y + pad, A - pad * 2, A - pad * 2, Math.max(3, A * 0.12));
+  const pad = Math.max(1, A * 0.04);
+  ctx.fillStyle = word ? '#f0c400' : pink ? '#f7b0c8' : selected ? '#1a5f86' : '#ededed';
+  roundRect(ctx, x + pad, y + pad, A - pad * 2, A - pad * 2, Math.max(3, A * 0.1));
   ctx.fill();
-  if (selected || word || pink) {
-    ctx.strokeStyle = word ? '#8a6a00' : pink ? '#a8486a' : '#134864';
-    ctx.lineWidth = Math.max(2, A * 0.08);
-    ctx.stroke();
-  }
-  ctx.fillStyle = blocked ? '#f0c400' : word || !selected ? '#1a1d27' : '#fff';
-  ctx.font = `700 ${Math.round(A * 0.58)}px "DM Sans", sans-serif`;
+  ctx.strokeStyle = word ? '#8a6a00' : pink ? '#a8486a' : falling && !selected ? '#000111' : '#243044';
+  ctx.lineWidth = Math.max(1, A * 0.035);
+  ctx.stroke();
+  ctx.fillStyle = blocked ? '#f0c400' : word || !selected ? '#000111' : '#fff';
+  ctx.font = `700 ${Math.round(A * 0.58)}px Roboto, system-ui, sans-serif`;
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(letter.toUpperCase(), x + A / 2, y + A / 2 + 1);
+  ctx.textBaseline = 'alphabetic';
+  const text = letter.toUpperCase();
+  const metrics = ctx.measureText(text);
+  ctx.fillText(text, x + A / 2, y + A / 2 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2);
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
