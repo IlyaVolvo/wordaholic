@@ -222,10 +222,6 @@
     --kb-key-width: var(--kb-mobile-key-width);
   }
 
-  .keyboard .key,
-  .keyboard .keyboard-spacer {
-    height: calc(var(--key-height, 42px) * 1.1);
-  }
 
   .keyboard .key.key-action {
     flex-grow: 1;

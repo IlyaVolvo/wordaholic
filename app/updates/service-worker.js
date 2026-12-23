@@ -1,5 +1,5 @@
 /* Wordaholic service worker — cache shell + requested wordsets */
-const CACHE_SHELL = 'wordaholic-shell-v79';
+const CACHE_SHELL = 'wordaholic-shell-v80';
 const CACHE_DATA = 'wordaholic-data-v4';
 
 const PRECACHE = [
@@ -46,6 +46,7 @@ const PRECACHE = [
   '/icons/alert.svg',
   '/icons/arrow.svg',
   '/icons/close.svg',
+  '/icons/check.svg',
   '/icons/win.svg',
   '/icons/play.svg',
   '/styles/index.css',
