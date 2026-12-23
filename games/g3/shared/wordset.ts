@@ -1,11 +1,19 @@
 /**
  * Group g3 word sets: games/g3/data/languages/<Language>/corpus.txt (+ optional corpus2.txt).
- * One word per line.
+ * One word per line. A `#` note may follow the word.
  */
 export const LANGUAGES_BASE = '/games/g3/data/languages';
 
 export function wordLines(text: string): string[] {
-  return text.split(/\n/).map((line) => line.trim()).filter(Boolean);
+  const words: string[] = [];
+  for (const line of text.split(/\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const hash = trimmed.indexOf('#');
+    const word = (hash === -1 ? trimmed : trimmed.slice(0, hash)).trim();
+    if (word) words.push(word);
+  }
+  return words;
 }
 
 /** `words` is required; `extraWords` comes from the optional corpus2.txt. */

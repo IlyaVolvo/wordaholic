@@ -183,200 +183,200 @@
       "language": "Russian",
       "code": "ru",
       "source": "games/g3/data/languages/Russian/corpus.txt",
-      "words": 8534,
-      "letters": 49405,
+      "words": 18269,
+      "letters": 146528,
       "distinct": 32,
       "byFrequency": [
         {
           "letter": "а",
-          "count": 5984,
-          "share": 12.11,
+          "count": 14401,
+          "share": 9.83,
           "value": 1
         },
         {
           "letter": "о",
-          "count": 4221,
-          "share": 8.54,
-          "value": 3.7
-        },
-        {
-          "letter": "к",
-          "count": 3426,
-          "share": 6.93,
-          "value": 4.9
-        },
-        {
-          "letter": "р",
-          "count": 3377,
-          "share": 6.84,
-          "value": 4.9
+          "count": 14011,
+          "share": 9.56,
+          "value": 1.2
         },
         {
           "letter": "е",
-          "count": 3334,
-          "share": 6.75,
-          "value": 5
+          "count": 12489,
+          "share": 8.52,
+          "value": 2.2
         },
         {
           "letter": "и",
-          "count": 2910,
-          "share": 5.89,
-          "value": 5.6
+          "count": 11371,
+          "share": 7.76,
+          "value": 2.9
         },
         {
-          "letter": "т",
-          "count": 2706,
-          "share": 5.48,
-          "value": 5.9
+          "letter": "р",
+          "count": 9665,
+          "share": 6.6,
+          "value": 4
         },
         {
           "letter": "н",
-          "count": 2541,
-          "share": 5.14,
-          "value": 6.2
+          "count": 9595,
+          "share": 6.55,
+          "value": 4
         },
         {
-          "letter": "л",
-          "count": 2382,
-          "share": 4.82,
-          "value": 6.4
+          "letter": "т",
+          "count": 9218,
+          "share": 6.29,
+          "value": 4.3
+        },
+        {
+          "letter": "к",
+          "count": 7658,
+          "share": 5.23,
+          "value": 5.2
         },
         {
           "letter": "с",
-          "count": 2212,
-          "share": 4.48,
-          "value": 6.7
+          "count": 7479,
+          "share": 5.1,
+          "value": 5.3
         },
         {
-          "letter": "п",
-          "count": 1724,
-          "share": 3.49,
-          "value": 7.4
-        },
-        {
-          "letter": "у",
-          "count": 1533,
-          "share": 3.1,
-          "value": 7.7
-        },
-        {
-          "letter": "д",
-          "count": 1400,
-          "share": 2.83,
-          "value": 7.9
-        },
-        {
-          "letter": "м",
-          "count": 1370,
-          "share": 2.77,
-          "value": 8
+          "letter": "л",
+          "count": 6454,
+          "share": 4.4,
+          "value": 6
         },
         {
           "letter": "в",
-          "count": 1305,
-          "share": 2.64,
-          "value": 8.1
+          "count": 4798,
+          "share": 3.27,
+          "value": 7
         },
         {
-          "letter": "б",
-          "count": 1167,
-          "share": 2.36,
-          "value": 8.3
+          "letter": "п",
+          "count": 4784,
+          "share": 3.26,
+          "value": 7
         },
         {
-          "letter": "г",
-          "count": 950,
-          "share": 1.92,
-          "value": 8.6
+          "letter": "м",
+          "count": 3920,
+          "share": 2.68,
+          "value": 7.6
         },
         {
-          "letter": "з",
-          "count": 907,
-          "share": 1.84,
-          "value": 8.7
+          "letter": "д",
+          "count": 3919,
+          "share": 2.67,
+          "value": 7.6
+        },
+        {
+          "letter": "у",
+          "count": 3346,
+          "share": 2.28,
+          "value": 7.9
         },
         {
           "letter": "ь",
-          "count": 896,
-          "share": 1.81,
-          "value": 8.7
+          "count": 2942,
+          "share": 2.01,
+          "value": 8.2
+        },
+        {
+          "letter": "б",
+          "count": 2707,
+          "share": 1.85,
+          "value": 8.3
+        },
+        {
+          "letter": "з",
+          "count": 2615,
+          "share": 1.78,
+          "value": 8.4
+        },
+        {
+          "letter": "г",
+          "count": 2443,
+          "share": 1.67,
+          "value": 8.5
         },
         {
           "letter": "я",
-          "count": 775,
-          "share": 1.57,
-          "value": 8.9
+          "count": 2253,
+          "share": 1.54,
+          "value": 8.6
         },
         {
           "letter": "ч",
-          "count": 638,
-          "share": 1.29,
+          "count": 1513,
+          "share": 1.03,
+          "value": 9.1
+        },
+        {
+          "letter": "ц",
+          "count": 1463,
+          "share": 1,
           "value": 9.1
         },
         {
           "letter": "ш",
-          "count": 622,
-          "share": 1.26,
-          "value": 9.1
-        },
-        {
-          "letter": "ы",
-          "count": 480,
-          "share": 0.97,
+          "count": 1168,
+          "share": 0.8,
           "value": 9.3
-        },
-        {
-          "letter": "х",
-          "count": 460,
-          "share": 0.93,
-          "value": 9.3
-        },
-        {
-          "letter": "ц",
-          "count": 437,
-          "share": 0.88,
-          "value": 9.4
-        },
-        {
-          "letter": "ф",
-          "count": 413,
-          "share": 0.84,
-          "value": 9.4
         },
         {
           "letter": "ж",
-          "count": 410,
-          "share": 0.83,
+          "count": 1136,
+          "share": 0.78,
+          "value": 9.3
+        },
+        {
+          "letter": "ф",
+          "count": 1069,
+          "share": 0.73,
           "value": 9.4
         },
         {
-          "letter": "й",
-          "count": 349,
-          "share": 0.71,
+          "letter": "ы",
+          "count": 966,
+          "share": 0.66,
+          "value": 9.4
+        },
+        {
+          "letter": "х",
+          "count": 921,
+          "share": 0.63,
           "value": 9.5
         },
         {
-          "letter": "ю",
-          "count": 199,
-          "share": 0.4,
-          "value": 9.7
+          "letter": "й",
+          "count": 904,
+          "share": 0.62,
+          "value": 9.5
         },
         {
           "letter": "щ",
-          "count": 151,
-          "share": 0.31,
+          "count": 536,
+          "share": 0.37,
+          "value": 9.7
+        },
+        {
+          "letter": "ю",
+          "count": 397,
+          "share": 0.27,
           "value": 9.8
         },
         {
           "letter": "э",
-          "count": 107,
-          "share": 0.22,
-          "value": 9.9
+          "count": 338,
+          "share": 0.23,
+          "value": 9.8
         },
         {
           "letter": "ъ",
-          "count": 19,
-          "share": 0.04,
+          "count": 49,
+          "share": 0.03,
           "value": 10
         }
       ]
