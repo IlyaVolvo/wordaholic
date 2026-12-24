@@ -183,6 +183,20 @@
   clip: rect(0, 0, 0, 0);
 }
 
+.hydra-container .game-header-bar.header-chrome-stack-stats .hydra-attempts-stat,
+.hydra-container .game-header-bar.header-chrome-tight .hydra-attempts-stat {
+  flex-direction: column;
+  gap: 0;
+}
+
+.hydra-container .game-header-bar.header-chrome-tight .hydra-attempts-label {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+
 .hydra-attempts-sep {
   width: 1px;
   align-self: stretch;

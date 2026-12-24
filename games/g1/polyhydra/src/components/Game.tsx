@@ -1378,7 +1378,7 @@ export const Game: React.FC<GameProps> = ({
               </ul>
             </div>
           </div>
-          <div className="hydra-score">
+          <div className="hydra-score" data-header-fit>
           <div
             className={`hydra-attempts extra-${attemptsTone(progress.burned, doomed, isComplete, isWon)}${
               doomed && !isComplete ? ' is-lost' : ''

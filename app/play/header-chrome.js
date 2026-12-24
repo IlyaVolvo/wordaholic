@@ -5,6 +5,8 @@
  * 2. `header-chrome-short-name` — game title uses its short label
  * 3. `header-chrome-tight` — live-stat titles clip; date is icon-only (today brighter)
  * 4. `header-chrome-stats-tip` — live play stats move into a target tooltip
+ * Hydra also uses `header-chrome-stack-stats` when the centered score overlaps
+ * the letter-count control: Words/Attempts labels move under the numbers.
  * 5. `data-def-overflow` — definition controls fold into a dropdown,
  *    least important first: other settings → language → date
  *
@@ -51,6 +53,10 @@ function overlaps(a, b) {
   return a.left < b.right - 6 && b.left < a.right - 6 && a.top < b.bottom - 4 && b.top < a.bottom - 4;
 }
 
+function overlapsStrict(a, b) {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
 function isDefPiece(el) {
   return el.matches('.header-right, .game-header-right')
     || !!el.closest('.header-right, .game-header-right');
@@ -58,6 +64,22 @@ function isDefPiece(el) {
 
 function isLivePiece(el) {
   return el.matches('[data-header-live]') || !!el.closest('[data-header-live]');
+}
+
+function scoreCollides(bar) {
+  const scoreEl = bar.querySelector('.hydra-score');
+  const score = box(scoreEl);
+  if (!score) return false;
+  return [...bar.querySelectorAll('[data-header-fit]')]
+    .filter((el) => el !== scoreEl)
+    .map((el) => box(el))
+    .filter(Boolean)
+    .some((piece) => overlapsStrict(score, piece));
+}
+
+function headerCrowded(bar, mode = 'all') {
+  if (rowCollides(bar, mode)) return true;
+  return mode === 'all' && scoreCollides(bar);
 }
 
 function rowCollides(bar, mode = 'all') {
@@ -219,27 +241,29 @@ export function mountHeaderChrome(bar) {
       'header-chrome-compact',
       'header-chrome-short-name',
       'header-chrome-tight',
-      'header-chrome-stats-tip'
+      'header-chrome-stats-tip',
+      'header-chrome-stack-stats'
     );
     setMoreOpen(bar, false);
     setDefOpen(bar, false);
     setDefOverflow(bar, '');
     syncLiveTip(bar);
+    if (scoreCollides(bar)) bar.classList.add('header-chrome-stack-stats');
     if (bar.hasAttribute('data-header-pair')) {
       applyPaired(bar);
       return;
     }
     const min = bar.getAttribute('data-def-min') || '';
     const collapseAll = bar.getAttribute('data-def-collapse') === 'all';
-    if (!rowCollides(bar, 'all')) {
+    if (!headerCrowded(bar, 'all')) {
       if (min) setDefOverflow(bar, min);
       return;
     }
     bar.classList.add('header-chrome-compact');
-    if (rowCollides(bar, 'all') && bar.querySelector('[data-header-name="short"]')) {
+    if (headerCrowded(bar, 'all') && bar.querySelector('[data-header-name="short"]')) {
       bar.classList.add('header-chrome-short-name');
     }
-    if (rowCollides(bar, 'all')) bar.classList.add('header-chrome-tight');
+    if (headerCrowded(bar, 'all')) bar.classList.add('header-chrome-tight');
     const toolbar = bar.ownerDocument.getElementById('toolbar');
     if (toolbar) toolbar.classList.toggle('header-chrome-tight', rowCollides(toolbar, 'all'));
     if (
