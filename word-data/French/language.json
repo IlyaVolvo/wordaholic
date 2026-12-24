@@ -28,6 +28,10 @@
     "ç": "c"
   },
   "winMessage": "Félicitations ! Vous avez gagné !",
+  "wonTitle": "Vous avez gagné",
+  "lostTitle": "Vous avez perdu",
+  "wonEyebrow": "Félicitations",
+  "lostEyebrow": "Désolé",
   "helpTip": "Les détails arrivent...",
   "loseMessage": "La réponse était : {word}",
   "about": {

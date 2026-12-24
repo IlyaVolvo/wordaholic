@@ -20,6 +20,10 @@
   },
   "normalization": {},
   "winMessage": "Congratulations! You won!",
+  "wonTitle": "You Won",
+  "lostTitle": "You Lost",
+  "wonEyebrow": "Congratulations",
+  "lostEyebrow": "Terribly sorry",
   "helpTip": "Frequently used in the language singular nouns, present form verbs, adjectives and adverbs are used for answers - much more could be used to guess a word",
   "loseMessage": "Answer was: {word}",
   "about": {

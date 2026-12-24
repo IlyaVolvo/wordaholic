@@ -25,6 +25,10 @@
     "ß": "ss"
   },
   "winMessage": "Herzlichen Glückwunsch! Du hast gewonnen!",
+  "wonTitle": "Du hast gewonnen",
+  "lostTitle": "Du hast verloren",
+  "wonEyebrow": "Herzlichen Glückwunsch",
+  "lostEyebrow": "Es tut uns leid",
   "helpTip": "Details kommen bald...",
   "loseMessage": "Die Antwort war: {word}",
   "about": {

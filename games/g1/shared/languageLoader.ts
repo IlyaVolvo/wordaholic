@@ -44,6 +44,14 @@ interface KeyboardConfig {
   normalization?: Record<string, string>;
   /** Localized message shown on win. */
   winMessage?: string;
+  /** Localized end-dialog title shown on win. */
+  wonTitle?: string;
+  /** Localized end-dialog title shown on loss. */
+  lostTitle?: string;
+  /** Localized end-dialog eyebrow shown on win. */
+  wonEyebrow?: string;
+  /** Localized end-dialog eyebrow shown on loss. */
+  lostEyebrow?: string;
   /** Localized help tip text. */
   helpTip?: string;
   /** Localized lose message template, with {word} placeholder. */
@@ -61,6 +69,10 @@ const keyboardRtlCache = new Map<string, boolean>();
 const keyboardMenuCache = new Map<string, string>();
 const normalizationCache = new Map<string, Record<string, string>>();
 const winMessageCache = new Map<string, string>();
+const wonTitleCache = new Map<string, string>();
+const lostTitleCache = new Map<string, string>();
+const wonEyebrowCache = new Map<string, string>();
+const lostEyebrowCache = new Map<string, string>();
 const helpTipCache = new Map<string, string>();
 const loseMessageCache = new Map<string, string>();
 const aboutCache = new Map<string, { contributorLabel?: string; rulesLabel?: string; contributor?: string }>();
@@ -164,6 +176,38 @@ export async function loadWinMessage(language: string): Promise<string | null> {
   }
   await loadKeyboard(language);
   return winMessageCache.get(language) || null;
+}
+
+export async function loadWonTitle(language: string): Promise<string | null> {
+  if (wonTitleCache.has(language)) {
+    return wonTitleCache.get(language)!;
+  }
+  await loadKeyboard(language);
+  return wonTitleCache.get(language) || null;
+}
+
+export async function loadLostTitle(language: string): Promise<string | null> {
+  if (lostTitleCache.has(language)) {
+    return lostTitleCache.get(language)!;
+  }
+  await loadKeyboard(language);
+  return lostTitleCache.get(language) || null;
+}
+
+export async function loadWonEyebrow(language: string): Promise<string | null> {
+  if (wonEyebrowCache.has(language)) {
+    return wonEyebrowCache.get(language)!;
+  }
+  await loadKeyboard(language);
+  return wonEyebrowCache.get(language) || null;
+}
+
+export async function loadLostEyebrow(language: string): Promise<string | null> {
+  if (lostEyebrowCache.has(language)) {
+    return lostEyebrowCache.get(language)!;
+  }
+  await loadKeyboard(language);
+  return lostEyebrowCache.get(language) || null;
 }
 
 export async function loadHelpTip(language: string): Promise<string | null> {
@@ -315,6 +359,18 @@ export async function loadKeyboard(language: string): Promise<string[][] | null>
         }
         if (typeof config.winMessage === 'string' && config.winMessage.trim()) {
           winMessageCache.set(language, config.winMessage.trim());
+        }
+        if (typeof config.wonTitle === 'string' && config.wonTitle.trim()) {
+          wonTitleCache.set(language, config.wonTitle.trim());
+        }
+        if (typeof config.lostTitle === 'string' && config.lostTitle.trim()) {
+          lostTitleCache.set(language, config.lostTitle.trim());
+        }
+        if (typeof config.wonEyebrow === 'string' && config.wonEyebrow.trim()) {
+          wonEyebrowCache.set(language, config.wonEyebrow.trim());
+        }
+        if (typeof config.lostEyebrow === 'string' && config.lostEyebrow.trim()) {
+          lostEyebrowCache.set(language, config.lostEyebrow.trim());
         }
         if (typeof config.helpTip === 'string' && config.helpTip.trim()) {
           helpTipCache.set(language, config.helpTip.trim());

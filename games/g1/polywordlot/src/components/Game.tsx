@@ -5,7 +5,7 @@ import { Keyboard } from './Keyboard';
 import { Settings } from './Settings';
 import { Calendar } from './Calendar';
 import { ResultDistribution } from '../../../shared/ResultDistribution';
-import { loadDictionary, loadKeyboard, getKeyboardRtl, loadWinMessage, loadLoseMessage } from '../data/languageLoader';
+import { loadDictionary, loadKeyboard, getKeyboardRtl, loadWinMessage, loadWonTitle, loadLostTitle, loadWonEyebrow, loadLostEyebrow, loadLoseMessage } from '../data/languageLoader';
 import { typedLetter } from '../utils/inputPlugins';
 import { getDailyWord, formatDate } from '../utils/dailyWord';
 import { evaluateGuess, isValidWord } from '../utils/gameLogic';
@@ -114,6 +114,10 @@ export const Game: React.FC<GameProps> = ({
   const [calendarGames, setCalendarGames] = useState<any[]>([]);
   const [calendarBlinkingDates, setCalendarBlinkingDates] = useState<Set<string>>(new Set());
   const [winMessage, setWinMessage] = useState<string>('Congratulations! You won!');
+  const [wonTitle, setWonTitle] = useState<string>('You Won');
+  const [lostTitle, setLostTitle] = useState<string>('You Lost');
+  const [wonEyebrow, setWonEyebrow] = useState<string>('Congratulations');
+  const [lostEyebrow, setLostEyebrow] = useState<string>('Terribly sorry');
   const [loseMessage, setLoseMessage] = useState<string>('Answer was: {word}');
   const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
     const today = formatDate();
@@ -211,6 +215,24 @@ export const Game: React.FC<GameProps> = ({
     let cancelled = false;
     loadWinMessage(language).then((msg) => {
       if (!cancelled) setWinMessage(msg || 'Congratulations! You won!');
+    });
+    return () => { cancelled = true; };
+  }, [language]);
+
+  // Load end-dialog titles for the current language
+  useEffect(() => {
+    let cancelled = false;
+    loadWonTitle(language).then((title) => {
+      if (!cancelled) setWonTitle(title || 'You Won');
+    });
+    loadLostTitle(language).then((title) => {
+      if (!cancelled) setLostTitle(title || 'You Lost');
+    });
+    loadWonEyebrow(language).then((eyebrow) => {
+      if (!cancelled) setWonEyebrow(eyebrow || 'Congratulations');
+    });
+    loadLostEyebrow(language).then((eyebrow) => {
+      if (!cancelled) setLostEyebrow(eyebrow || 'Terribly sorry');
     });
     return () => { cancelled = true; };
   }, [language]);
@@ -1048,10 +1070,11 @@ export const Game: React.FC<GameProps> = ({
 
   const calendarOpen = showCalendar;
   const showKeyboard = Boolean(dictionary);
-  const resultGuesses = (resultHistory || [])
-    .filter((game) => game.gameDate !== gameState?.date && game.isWon)
-    .map((game) => game.guessesCount);
+  const priorResults = (resultHistory || []).filter((game) => game.gameDate !== gameState?.date);
+  const resultGuesses = priorResults.filter((game) => game.isWon).map((game) => game.guessesCount);
+  let resultLosses = priorResults.filter((game) => !game.isWon).length;
   if (gameState?.isWon) resultGuesses.push(gameState.guesses.length);
+  else if (gameState?.isComplete) resultLosses += 1;
 
   return (
     <div 
@@ -1261,13 +1284,13 @@ export const Game: React.FC<GameProps> = ({
             <header className={`game-end-header${gameState.isWon ? '' : ' is-lost'}`}>
               <button type="button" className="game-modal-close game-end-close" onClick={closeEndNotice} aria-label="Close" autoFocus />
               <div className="game-end-heading">
-                <span className="game-end-eyebrow">{gameState.isWon ? 'Congratulations' : 'Terribly sorry'}</span>
+                <span className="game-end-eyebrow">{gameState.isWon ? wonEyebrow : lostEyebrow}</span>
                 <h2
                   id="game-end-title"
                   className="game-end-message"
-                  aria-label={gameState.isWon ? `You won. ${winMessage}` : `You lost. ${loseMessage.replace('{word}', targetWord)}`}
+                  aria-label={gameState.isWon ? `${wonTitle}. ${winMessage}` : `${lostTitle}. ${loseMessage.replace('{word}', targetWord)}`}
                 >
-                  {gameState.isWon ? 'You Won' : 'You Lost'}
+                  {gameState.isWon ? wonTitle : lostTitle}
                 </h2>
               </div>
             </header>
@@ -1294,6 +1317,8 @@ export const Game: React.FC<GameProps> = ({
                 minimum={1}
                 maximum={MAX_GUESSES}
                 current={gameState.isWon ? gameState.guesses.length : undefined}
+                losses={resultLosses}
+                lossCurrent={!gameState.isWon}
               />
             ) : (
               <section className="game-end-content"><p className="game-end-feedback" role="status">Loading guess distribution...</p></section>

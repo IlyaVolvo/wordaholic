@@ -205,7 +205,7 @@
 }
 
 .game-end-distribution-label {
-  min-width: 2ch;
+  min-width: 4ch;
   text-align: end;
 }
 
@@ -225,6 +225,10 @@
 
 .game-end-distribution-bar.is-current {
   background: var(--color-green);
+}
+
+.game-end-distribution-bar.is-current.is-loss {
+  background: var(--color-red);
 }
 
 .game-end-feedback {

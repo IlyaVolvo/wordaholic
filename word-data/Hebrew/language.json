@@ -27,6 +27,10 @@
     "ך": "כ"
   },
   "winMessage": "מזל טוב! ניצחת!",
+  "wonTitle": "ניצחת",
+  "lostTitle": "הפסדת",
+  "wonEyebrow": "מזל טוב",
+  "lostEyebrow": "מצטערים",
   "helpTip": "Words are entered right-to-left. Only valid Hebrew words are accepted.",
   "loseMessage": "התשובה הייתה: {word}",
   "about": {

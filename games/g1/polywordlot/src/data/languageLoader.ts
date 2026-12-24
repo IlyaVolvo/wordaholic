@@ -1,6 +1,10 @@
 export {
   getLanguageDir,
   loadWinMessage,
+  loadWonTitle,
+  loadLostTitle,
+  loadWonEyebrow,
+  loadLostEyebrow,
   loadHelpTip,
   loadLoseMessage,
   loadAbout,

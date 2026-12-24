@@ -12,6 +12,10 @@ import {
   loadDictionary,
   loadKeyboard,
   loadWinMessage,
+  loadWonTitle,
+  loadLostTitle,
+  loadWonEyebrow,
+  loadLostEyebrow,
   maxGuessesForBoardCount,
   normalizeForLanguage,
   summaryKnownRows,
@@ -328,6 +332,10 @@ export const Game: React.FC<GameProps> = ({
   const [keyboardRtl, setKeyboardRtl] = useState(false);
   const [winMessage, setWinMessage] = useState('Well done!');
   const [winMessageBase, setWinMessageBase] = useState('Well done!');
+  const [wonTitle, setWonTitle] = useState('You Won');
+  const [lostTitle, setLostTitle] = useState('You Lost');
+  const [wonEyebrow, setWonEyebrow] = useState('Congratulations');
+  const [lostEyebrow, setLostEyebrow] = useState('Terribly sorry');
   const loseMessage = 'Out of guesses.';
   const [endFlash, setEndFlash] = useState(false);
   const [endNotice, setEndNotice] = useState(false);
@@ -554,10 +562,18 @@ export const Game: React.FC<GameProps> = ({
         await loadKeyboard(language);
         const rtl = await getKeyboardRtl(language);
         const win = (await loadWinMessage(language)) || 'Well done!';
+        const nextWonTitle = (await loadWonTitle(language)) || 'You Won';
+        const nextLostTitle = (await loadLostTitle(language)) || 'You Lost';
+        const nextWonEyebrow = (await loadWonEyebrow(language)) || 'Congratulations';
+        const nextLostEyebrow = (await loadLostEyebrow(language)) || 'Terribly sorry';
         if (cancelled) return;
         setKeyboardRtl(rtl);
         setWinMessageBase(win);
         setWinMessage(win);
+        setWonTitle(nextWonTitle);
+        setLostTitle(nextLostTitle);
+        setWonEyebrow(nextWonEyebrow);
+        setLostEyebrow(nextLostEyebrow);
         const stored = await getStoredGame({
           language,
           word_length: wordLength,
@@ -1254,13 +1270,16 @@ export const Game: React.FC<GameProps> = ({
   if (loading) return <div className="loading">Loading...</div>;
   if (error) return <div className="error">Error: {error}</div>;
 
-  const resultAttempts = calendarGames
-    .filter((game) =>
-      game.language === language && game.word_length === wordLength && game.board_count === boardCount &&
-      game.game_date !== selectedPlayDate && isHydraWon(game)
-    )
+  const priorResults = calendarGames.filter((game) =>
+    game.language === language && game.word_length === wordLength && game.board_count === boardCount &&
+    game.game_date !== selectedPlayDate && isHydraComplete(game)
+  );
+  const resultAttempts = priorResults
+    .filter((game) => isHydraWon(game))
     .map((game) => Math.max(0, maxGuesses - game.guesses.length));
+  let resultLosses = priorResults.filter((game) => !isHydraWon(game)).length;
   if (isWon) resultAttempts.push(attemptsLeft);
+  else if (isComplete) resultLosses += 1;
 
   return (
     <div className="game-container hydra-container">
@@ -1580,13 +1599,13 @@ export const Game: React.FC<GameProps> = ({
             <header className={`game-end-header${isWon && !lossPrompt ? '' : ' is-lost'}`}>
               <button type="button" className="game-modal-close game-end-close" onClick={lossPrompt ? () => setLossPrompt(false) : closeEndNotice} aria-label="Close" autoFocus />
               <div className="game-end-heading">
-                <span className="game-end-eyebrow">{isWon && !lossPrompt ? 'Congratulations' : 'Terribly sorry'}</span>
+                <span className="game-end-eyebrow">{isWon && !lossPrompt ? wonEyebrow : lostEyebrow}</span>
                 <h2
                   id="game-end-title"
                   className="game-end-message"
-                  aria-label={isWon && !lossPrompt ? `You won. ${winMessage}` : lossPrompt ? 'You lost.' : `You lost. ${isComplete && doomed && !progress.playFrozen ? 'Resigned.' : loseMessage}`}
+                  aria-label={isWon && !lossPrompt ? `${wonTitle}. ${winMessage}` : lossPrompt ? `${lostTitle}.` : `${lostTitle}. ${isComplete && doomed && !progress.playFrozen ? 'Resigned.' : loseMessage}`}
                 >
-                  {isWon && !lossPrompt ? 'You Won' : 'You Lost'}
+                  {isWon && !lossPrompt ? wonTitle : lostTitle}
                 </h2>
               </div>
             </header>
@@ -1608,31 +1627,38 @@ export const Game: React.FC<GameProps> = ({
                   <button type="button" onClick={() => { setLossPrompt(false); resign(); }}>Quit</button>
                 </div>
               </section>
-            ) : isWon ? (
-              <ResultDistribution
-                title="Attempts distribution"
-                values={resultAttempts}
-                minimum={0}
-                maximum={Math.max(maxGuesses - boardCount, ...resultAttempts)}
-                current={attemptsLeft}
-              />
             ) : (
-              <section className="game-end-content">
-                <h3 className="game-end-section-title">Remaining words</h3>
-                <ol className="game-end-words">
-                  {targets.map((word, i) => {
-                    const guesses = boardGuesses[i] || [];
-                    const last = guesses[guesses.length - 1];
-                    if (last && isWinningGuessForLanguage(last, word, language)) return null;
-                    return (
-                      <li key={i}>
-                        <span className="game-end-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                        <span className="game-end-word" dir="auto">{word}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
+              <>
+                <ResultDistribution
+                  title="Attempts Left distribution"
+                  values={resultAttempts}
+                  minimum={0}
+                  maximum={Math.max(maxGuesses - boardCount, ...resultAttempts)}
+                  current={isWon ? attemptsLeft : undefined}
+                  losses={resultLosses}
+                  lossCurrent={!isWon}
+                  higherIsBetter
+                  hideEmptyAbove={2}
+                />
+                {isWon ? null : (
+                  <section className="game-end-content">
+                    <h3 className="game-end-section-title">Remaining words</h3>
+                    <ol className="game-end-words">
+                      {targets.map((word, i) => {
+                        const guesses = boardGuesses[i] || [];
+                        const last = guesses[guesses.length - 1];
+                        if (last && isWinningGuessForLanguage(last, word, language)) return null;
+                        return (
+                          <li key={i}>
+                            <span className="game-end-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                            <span className="game-end-word" dir="auto">{word}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </section>
+                )}
+              </>
             )}
           </div>
         </div>

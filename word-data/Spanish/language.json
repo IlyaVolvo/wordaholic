@@ -27,6 +27,10 @@
     "ñ": "n"
   },
   "winMessage": "¡Felicitaciones! ¡Has ganado!",
+  "wonTitle": "Has ganado",
+  "lostTitle": "Has perdido",
+  "wonEyebrow": "Felicitaciones",
+  "lostEyebrow": "Lo sentimos",
   "helpTip": "Los detalles están llegando...",
   "loseMessage": "La respuesta era: {word}",
   "about": {
