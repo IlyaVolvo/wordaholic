@@ -3065,3 +3065,4 @@ errai 25,VERB
 arité 25,NOUN
 tapon 24,NOUN
 lugol 24,NOUN
+madam 24, NOUN

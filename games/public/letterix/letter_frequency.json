@@ -5,67 +5,67 @@
       "language": "English",
       "code": "en",
       "source": "games/g3/data/languages/English/corpus.txt",
-      "words": 31497,
-      "letters": 223982,
+      "words": 31501,
+      "letters": 224042,
       "distinct": 28,
       "byFrequency": [
         {
           "letter": "e",
-          "count": 27585,
+          "count": 27600,
           "share": 12.32,
           "value": 1
         },
         {
           "letter": "a",
-          "count": 18837,
+          "count": 18839,
           "share": 8.41,
           "value": 3.9
         },
         {
           "letter": "r",
-          "count": 16926,
+          "count": 16930,
           "share": 7.56,
           "value": 4.5
         },
         {
           "letter": "i",
-          "count": 16399,
+          "count": 16400,
           "share": 7.32,
-          "value": 4.6
+          "value": 4.7
         },
         {
           "letter": "t",
-          "count": 14951,
+          "count": 14957,
           "share": 6.68,
           "value": 5.1
         },
         {
           "letter": "o",
-          "count": 14389,
+          "count": 14391,
           "share": 6.42,
           "value": 5.3
         },
         {
           "letter": "s",
-          "count": 13741,
-          "share": 6.13,
+          "count": 13745,
+          "share": 6.14,
           "value": 5.5
         },
         {
           "letter": "n",
-          "count": 13458,
+          "count": 13459,
           "share": 6.01,
           "value": 5.6
         },
         {
           "letter": "l",
-          "count": 12883,
+          "count": 12884,
           "share": 5.75,
           "value": 5.8
         },
         {
           "letter": "d",
-          "count": 10519,
+          "count": 10524,
           "share": 4.7,
           "value": 6.6
         },
@@ -77,7 +77,7 @@
         },
         {
           "letter": "u",
-          "count": 8335,
+          "count": 8339,
           "share": 3.72,
           "value": 7.3
         },
@@ -89,7 +89,7 @@
         },
         {
           "letter": "m",
-          "count": 6616,
+          "count": 6617,
           "share": 2.95,
           "value": 7.8
         },
@@ -101,7 +101,7 @@
         },
         {
           "letter": "g",
-          "count": 4857,
+          "count": 4858,
           "share": 2.17,
           "value": 8.4
         },
@@ -137,7 +137,7 @@
         },
         {
           "letter": "w",
-          "count": 2451,
+          "count": 2452,
           "share": 1.09,
           "value": 9.2
         },
@@ -161,19 +161,19 @@
         },
         {
           "letter": "q",
-          "count": 423,
+          "count": 427,
           "share": 0.19,
           "value": 9.9
         },
         {
           "letter": " ",
-          "count": 3,
+          "count": 7,
           "share": 0,
           "value": 10
         },
         {
           "letter": "#",
-          "count": 3,
+          "count": 7,
           "share": 0,
           "value": 10
         }
