@@ -39,6 +39,7 @@ const PRECACHE = [
   '/app/updates/reload-latest.js',
   '/app/stats/report.js',
   '/brand/wordaholic-mark.svg',
+  '/brand/wordaholic-logo.png',
   '/brand/word-report.png',
   '/icons/help.svg',
   '/icons/statistics.svg',

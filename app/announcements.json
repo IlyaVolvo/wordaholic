@@ -1,5 +1,28 @@
 [
   {
+    "commit": "HEAD",
+    "intro": true,
+    "logo": "/brand/wordaholic-logo.png",
+    "body": [
+      "These are word games in multiple languages.",
+      "",
+      "The map is for favorite languages selection and education.",
+      "",
+      "Every game has a manual.",
+      "",
+      "Press any button to continue the announcements, or ESC to stop."
+    ],
+    "points": [
+      {
+        "target": ".help-trigger--game:not(.header-report-button)",
+        "fallback": "#btn-howto",
+        "fallbackText": "Every game has a manual. Open it from the book icon.",
+        "text": "This is the manual. Every game has one.",
+        "place": "bottom"
+      }
+    ]
+  },
+  {
     "commit": "45ebf22",
     "body": [
       "This type of message will appear when you upgrade to a new version and it has something that you could be interested to know"

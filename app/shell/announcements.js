@@ -4,7 +4,8 @@
  * revision is at or past theirs and newer than the revision already
  * acknowledged. A permanent note plays once on first installation, and once
  * when an upgrade moves from a commit strictly before that note to a commit
- * at or after it. Order comes from git history (oldest first).
+ * at or after it. An intro note plays once, the first time this browser
+ * opens the site or a game. Order comes from git history (oldest first).
  */
 import { getLocalManifest } from '../updates/manifest.js';
 
@@ -12,6 +13,7 @@ const CURSOR_KEY = 'wordaholic.lastAnnouncementCommit';
 const SEEN_KEY = 'wordaholic.announcementSeen';
 const ACK_KEY = 'wordaholic.announcementAck';
 const REVISION_KEY = 'wordaholic.announcementRevision';
+const INTRO_PENDING_KEY = 'wordaholic.introPending';
 const CATALOG_URL = '/app/announcements.json';
 const ORDER_URL = '/app/commit-order.json';
 const PLACES = new Set(['top', 'bottom', 'left', 'right']);
@@ -71,19 +73,36 @@ function parsePoints(raw) {
 
 /**
  * @param {unknown} raw
- * @returns {{ commit: string, body: string, permanent: boolean, points: { targets: string[], fallback: string, fallbackText: string, place: string, text: string }[] }[]}
+ * @returns {string}
+ */
+function announcementLogo(raw) {
+  const value = String(raw || '').trim();
+  return value.startsWith('/') ? value : '';
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ commit: string, body: string, logo: string, intro: boolean, permanent: boolean, points: { targets: string[], fallback: string, fallbackText: string, place: string, text: string }[] }[]}
  */
 export function parseCatalog(raw) {
   if (!Array.isArray(raw)) return [];
-  /** @type {{ commit: string, body: string, permanent: boolean, points: { targets: string[], fallback: string, fallbackText: string, place: string, text: string }[] }[]} */
+  /** @type {{ commit: string, body: string, logo: string, intro: boolean, permanent: boolean, points: { targets: string[], fallback: string, fallbackText: string, place: string, text: string }[] }[]} */
   const notes = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue;
     const body = announcementBody(entry.body);
     const points = parsePoints(entry.points);
-    if (!body && !points.length) continue;
+    const logo = announcementLogo(entry.logo);
+    if (!body && !points.length && !logo) continue;
     const commit = String(entry.commit || 'HEAD').trim() || 'HEAD';
-    notes.push({ commit, body, permanent: entry.permanent === true, points });
+    notes.push({
+      commit,
+      body,
+      logo,
+      intro: entry.intro === true,
+      permanent: entry.permanent === true,
+      points,
+    });
   }
   return notes;
 }
@@ -388,6 +407,38 @@ function markAcknowledged(ids) {
   storeIdSet(ACK_KEY, new Set([...ackAnnouncements(), ...ids]));
 }
 
+function introPending() {
+  try {
+    return localStorage.getItem(INTRO_PENDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setIntroPending() {
+  try {
+    localStorage.setItem(INTRO_PENDING_KEY, '1');
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function clearIntroPending() {
+  try {
+    localStorage.removeItem(INTRO_PENDING_KEY);
+  } catch {
+    /* ignore quota */
+  }
+}
+
+/**
+ * A browser with no announcement history has never started Wordaholic here.
+ * The intro stays pending until a page that can show it actually plays it.
+ */
+function browserLooksNew() {
+  return !getCursor() && ackAnnouncements().size === 0 && seenAnnouncements().size === 0 && !getRevision();
+}
+
 /**
  * @param {string} selector
  * @returns {HTMLElement | null}
@@ -413,17 +464,20 @@ function findVisible(selector) {
 }
 
 /**
- * @param {{ body: string, points: { targets: string[], fallback: string, fallbackText: string, place: string, text: string }[] }} note
- * @returns {{ els: HTMLElement[], text: string, place: string }[]}
+ * @param {{ body: string, logo?: string, points: { targets: string[], fallback: string, fallbackText: string, place: string, text: string }[] }} note
+ * @returns {{ els: HTMLElement[], text: string, place: string, logo: string }[]}
  */
 function stepsFor(note) {
+  /** @type {{ els: HTMLElement[], text: string, place: string, logo: string }[]} */
+  const steps = [];
+  if (note.body || note.logo) {
+    steps.push({ els: [], text: note.body || '', place: 'bottom', logo: note.logo || '' });
+  }
   if (note.points?.length) {
-    /** @type {{ els: HTMLElement[], text: string, place: string }[]} */
-    const steps = [];
     for (const point of note.points) {
       const els = point.targets.map((selector) => findVisible(selector)).filter((el) => el instanceof HTMLElement);
       if (els.length) {
-        steps.push({ els, text: point.text, place: point.place || 'bottom' });
+        steps.push({ els, text: point.text, place: point.place || 'bottom', logo: '' });
         continue;
       }
       const fallback = findVisible(point.fallback);
@@ -432,26 +486,43 @@ function stepsFor(note) {
         els: [fallback],
         text: point.fallbackText || point.text,
         place: point.place || 'bottom',
+        logo: '',
       });
     }
-    return steps;
   }
-  if (note.body) return [{ els: [], text: note.body, place: 'bottom' }];
-  return [];
+  return steps;
 }
 
 /**
  * One explanation. A step with several controls draws a circle on each of them.
- * @param {{ els: HTMLElement[], text: string, place: string }} step
+ * Click or any key except Escape advances. The corner cross or Escape stops the rest.
+ * @param {{ els: HTMLElement[], text: string, place: string, logo?: string }} step
+ * @returns {Promise<'next' | 'skip'>}
  */
 function showStep(step) {
   document.querySelector('[data-upgrade-announcement]')?.remove();
   const host = document.createElement('div');
   host.className = 'announce-layer';
   host.dataset.upgradeAnnouncement = '';
-  host.innerHTML = `<div class="help-callout" role="dialog" aria-modal="true"></div>`;
+  host.innerHTML = `
+    <div class="announce-backdrop" hidden></div>
+    <div class="help-callout" role="dialog" aria-modal="true">
+      <button type="button" class="announce-close" data-announce-skip aria-label="Stop announcements">×</button>
+    </div>
+  `;
   const bubble = /** @type {HTMLElement} */ (host.querySelector('.help-callout'));
-  appendLinkedText(bubble, step.text);
+  const backdrop = /** @type {HTMLElement} */ (host.querySelector('.announce-backdrop'));
+  const skip = /** @type {HTMLButtonElement} */ (host.querySelector('[data-announce-skip]'));
+  if (step.logo) {
+    const logo = document.createElement('img');
+    logo.className = 'announce-logo';
+    logo.src = step.logo;
+    logo.alt = 'Wordaholic';
+    bubble.append(logo);
+    bubble.classList.add('help-callout--intro');
+    backdrop.hidden = false;
+  }
+  if (step.text) appendLinkedText(bubble, step.text);
   document.body.appendChild(host);
 
   /** @type {HTMLElement[]} */
@@ -506,23 +577,29 @@ function showStep(step) {
   }
 
   return new Promise((resolve) => {
-    const done = () => {
+    const done = (action) => {
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('keydown', onKey, true);
       host.remove();
-      resolve();
+      resolve(action);
     };
     const onKey = (event) => {
-      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta') return;
       event.preventDefault();
       event.stopPropagation();
-      done();
+      done(event.key === 'Escape' ? 'skip' : 'next');
     };
-    host.addEventListener('click', (event) => {
+    skip.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      done();
+      done('skip');
+    });
+    host.addEventListener('click', (event) => {
+      if (event.target.closest('[data-announce-skip]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      done('next');
     });
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
@@ -603,13 +680,17 @@ function fitBubble(bubble) {
 
 /**
  * `absent` means the note points at controls that are not on this page, so it stays unread.
- * @param {{ body: string, points: { targets: string[] }[] }} note
- * @returns {Promise<'shown' | 'skip' | 'absent'>}
+ * `skipped` means the player asked to leave the rest of this announcement.
+ * @param {{ body: string, logo?: string, points: { targets: string[] }[] }} note
+ * @returns {Promise<'shown' | 'skipped' | 'skip' | 'absent'>}
  */
 async function showNote(note) {
   const steps = stepsFor(note);
   if (!steps.length) return note.points?.length ? 'absent' : 'skip';
-  for (const step of steps) await showStep(step);
+  for (const step of steps) {
+    const action = await showStep(step);
+    if (action === 'skip') return 'skipped';
+  }
   return 'shown';
 }
 
@@ -639,6 +720,7 @@ async function runAnnouncements() {
   const currentCommit = getLocalManifest()?.commit || '';
   const cursor = getCursor();
   const seen = seenAnnouncements();
+  if (browserLooksNew()) setIntroPending();
   let order = [];
   try {
     const orderRes = await fetch(ORDER_URL, { cache: 'no-store' });
@@ -649,8 +731,9 @@ async function runAnnouncements() {
   } catch {
     order = [];
   }
-  const { queue, stamp, acknowledge } = planAnnouncements(
-    notes,
+  const catalogNotes = notes.filter((note) => !note.intro);
+  const { queue: planned, stamp, acknowledge } = planAnnouncements(
+    catalogNotes,
     cursor,
     currentCommit,
     seen,
@@ -658,14 +741,42 @@ async function runAnnouncements() {
     order,
     getRevision(),
   );
+  /** @type {typeof notes} */
+  const queue = [];
+  if (introPending()) {
+    for (const note of notes) {
+      if (!note.intro) continue;
+      const id = announcementId(note, currentCommit, notes);
+      if (seen.has(id) || seen.has(note.commit)) continue;
+      queue.push(note);
+    }
+    if (!queue.length) clearIntroPending();
+  }
+  queue.push(...planned);
   if (currentCommit) setRevision(currentCommit);
   if (stamp) setCursor(stamp);
   if (acknowledge.length) markAcknowledged(acknowledge);
+  let skipRest = false;
   for (const note of queue) {
-    const outcome = await showNote(note);
-    if (outcome !== 'shown') continue;
     const ids = [note.commit, announcementId(note, currentCommit, notes)];
+    if (skipRest) {
+      if (!stepsFor(note).length) continue;
+      markAnnouncementSeen(ids);
+      markAcknowledged(ids);
+      if (note.intro) clearIntroPending();
+      continue;
+    }
+    const outcome = await showNote(note);
+    if (outcome === 'skipped') {
+      markAnnouncementSeen(ids);
+      markAcknowledged(ids);
+      if (note.intro) clearIntroPending();
+      skipRest = true;
+      continue;
+    }
+    if (outcome !== 'shown') continue;
     markAnnouncementSeen(ids);
     markAcknowledged(ids);
+    if (note.intro) clearIntroPending();
   }
 }
