@@ -98,7 +98,7 @@ export const Game: React.FC<{
   endTitle: string;
   endEyebrow: string;
   completedWord: string;
-  playedWord: string;
+  durationWord: string;
 }> = ({
   lex,
   language,
@@ -109,7 +109,7 @@ export const Game: React.FC<{
   endTitle,
   endEyebrow,
   completedWord,
-  playedWord,
+  durationWord,
 }) => {
   const headerBarRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -822,7 +822,9 @@ export const Game: React.FC<{
   const bestThree = ranked.slice(0, 3);
   const playMs = storedPlayMs(scores) ?? (simRef.current?.playMs && simRef.current.playMs > 0 ? simRef.current.playMs : null);
   const completedLabel = formatCompletedAt(scores?.completed_at);
-  const showPastMeta = hud?.phase === 'over' && !justFinished && Boolean(completedLabel || playMs);
+  const showCompleted = hud?.phase === 'over' && !justFinished && Boolean(completedLabel);
+  const showDuration = hud?.phase === 'over' && Boolean(playMs);
+  const showPastMeta = showCompleted || showDuration;
 
   return (
     <div className="letterix game-container" data-phase={hud?.phase || 'ready'} data-playing={playing || undefined}>
@@ -1204,9 +1206,9 @@ export const Game: React.FC<{
                   <h2 id="letterix-end-title" className="game-end-message" dir="auto">{endTitle}</h2>
                   {showPastMeta && (
                     <p className="letterix-end-meta" dir="auto">
-                      {completedLabel ? `${completedWord} ${completedLabel}` : ''}
-                      {completedLabel && playMs ? ' · ' : ''}
-                      {playMs ? `${playedWord} ${formatPlayDuration(playMs)}` : ''}
+                      {showCompleted ? `${completedWord} ${completedLabel}` : ''}
+                      {showCompleted && showDuration ? ' · ' : ''}
+                      {showDuration ? `${durationWord} ${formatPlayDuration(playMs)}` : ''}
                     </p>
                   )}
                 </div>

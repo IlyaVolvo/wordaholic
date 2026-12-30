@@ -35,7 +35,7 @@
   "overEyebrow": "C'est tout",
   "overTitle": "Partie terminée",
   "completed": "Terminée",
-  "played": "Joué",
+  "duration": "Durée",
   "solvedTitle": "Résolu !",
   "helpTip": "Les détails arrivent...",
   "loseMessage": "La réponse était : {word}",

@@ -32,7 +32,7 @@
   "overEyebrow": "Das war's",
   "overTitle": "Spiel vorbei",
   "completed": "Beendet",
-  "played": "Gespielt",
+  "duration": "Dauer",
   "solvedTitle": "Gelöst!",
   "helpTip": "Details kommen bald...",
   "loseMessage": "Die Antwort war: {word}",

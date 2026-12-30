@@ -60,7 +60,7 @@ async function loadPlayableLanguages(): Promise<LetterixLanguage[]> {
   return playable.length ? playable : [ENGLISH];
 }
 
-const ENGLISH_END = { title: 'Game Over', eyebrow: "That's that", completed: 'Completed', played: 'Played' };
+const ENGLISH_END = { title: 'Game Over', eyebrow: "That's that", completed: 'Completed', duration: 'Duration' };
 
 function localizedLine(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback;
@@ -71,7 +71,7 @@ async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDi
   endTitle: string;
   endEyebrow: string;
   completedWord: string;
-  playedWord: string;
+  durationWord: string;
 }> {
   const [{ words, extraWords }, langRes] = await Promise.all([
     loadWordLists(lang.dir),
@@ -90,7 +90,7 @@ async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDi
     endTitle: localizedLine(config.overTitle, ENGLISH_END.title),
     endEyebrow: localizedLine(config.overEyebrow, ENGLISH_END.eyebrow),
     completedWord: localizedLine(config.completed, ENGLISH_END.completed),
-    playedWord: localizedLine(config.played, ENGLISH_END.played),
+    durationWord: localizedLine(config.duration, localizedLine(config.played, ENGLISH_END.duration)),
   };
 }
 
@@ -99,7 +99,7 @@ export const App: React.FC = () => {
   const [endTitle, setEndTitle] = useState(ENGLISH_END.title);
   const [endEyebrow, setEndEyebrow] = useState(ENGLISH_END.eyebrow);
   const [completedWord, setCompletedWord] = useState(ENGLISH_END.completed);
-  const [playedWord, setPlayedWord] = useState(ENGLISH_END.played);
+  const [durationWord, setDurationWord] = useState(ENGLISH_END.duration);
   const [size, setSize] = useState<{ W: number; H: number } | null>(null);
   const [languages, setLanguages] = useState<LetterixLanguage[]>([ENGLISH]);
   const [favorites, setFavorites] = useState<string[]>(['en']);
@@ -135,7 +135,7 @@ export const App: React.FC = () => {
         setEndTitle(built.endTitle);
         setEndEyebrow(built.endEyebrow);
         setCompletedWord(built.completedWord);
-        setPlayedWord(built.playedWord);
+        setDurationWord(built.durationWord);
         setSize({ W, H });
       } catch (err) {
         if (!cancel) setError(err instanceof Error ? err.message : 'Could not start Lettrix');
@@ -159,7 +159,7 @@ export const App: React.FC = () => {
       setEndTitle(built.endTitle);
       setEndEyebrow(built.endEyebrow);
       setCompletedWord(built.completedWord);
-      setPlayedWord(built.playedWord);
+      setDurationWord(built.durationWord);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load that language');
     }
@@ -178,7 +178,7 @@ export const App: React.FC = () => {
       endTitle={endTitle}
       endEyebrow={endEyebrow}
       completedWord={completedWord}
-      playedWord={playedWord}
+      durationWord={durationWord}
     />
   );
 };
