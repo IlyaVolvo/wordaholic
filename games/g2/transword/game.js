@@ -1322,6 +1322,12 @@ function showWin(freshSolve = true) {
   if (winHelp) winHelp.textContent = formatStepShare(helpCount, steps);
   renderMinimalSolution();
 
+  const winTitle = $('#win-title');
+  if (winTitle) {
+    const solvedTitle = typeof languageConfig?.solvedTitle === 'string' ? languageConfig.solvedTitle.trim() : '';
+    winTitle.textContent = solvedTitle || 'Solved!';
+  }
+
   $('#win-overlay').classList.remove('hidden');
   syncQuestionableReport();
   void freshSolve;

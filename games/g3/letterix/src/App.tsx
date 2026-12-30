@@ -60,7 +60,17 @@ async function loadPlayableLanguages(): Promise<LetterixLanguage[]> {
   return playable.length ? playable : [ENGLISH];
 }
 
-async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDir'>): Promise<Lexicon> {
+const ENGLISH_END = { title: 'Game Over', eyebrow: "That's that" };
+
+function localizedLine(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
+}
+
+async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDir'>): Promise<{
+  lex: Lexicon;
+  endTitle: string;
+  endEyebrow: string;
+}> {
   const [{ words, extraWords }, langRes] = await Promise.all([
     loadWordLists(lang.dir),
     fetch(`/word-data/${lang.wordDir}/language.json`),
@@ -68,16 +78,22 @@ async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDi
   const config = langRes.ok ? await langRes.json() : {};
   const mappings = config.normalization && typeof config.normalization === 'object' ? config.normalization : {};
   const hooks = languageHooks(lang.code);
-  return buildLexicon(words, (word) => normalizeWithMappings(word, mappings), {
-    baseLetter: hooks.baseLetter,
-    spell: (word) => spellInPlace(word, hooks),
-    rtl: config.rtl === true,
-    extraWords,
-  });
+  return {
+    lex: buildLexicon(words, (word) => normalizeWithMappings(word, mappings), {
+      baseLetter: hooks.baseLetter,
+      spell: (word) => spellInPlace(word, hooks),
+      rtl: config.rtl === true,
+      extraWords,
+    }),
+    endTitle: localizedLine(config.overTitle, ENGLISH_END.title),
+    endEyebrow: localizedLine(config.overEyebrow, ENGLISH_END.eyebrow),
+  };
 }
 
 export const App: React.FC = () => {
   const [lex, setLex] = useState<Lexicon | null>(null);
+  const [endTitle, setEndTitle] = useState(ENGLISH_END.title);
+  const [endEyebrow, setEndEyebrow] = useState(ENGLISH_END.eyebrow);
   const [size, setSize] = useState<{ W: number; H: number } | null>(null);
   const [languages, setLanguages] = useState<LetterixLanguage[]>([ENGLISH]);
   const [favorites, setFavorites] = useState<string[]>(['en']);
@@ -109,7 +125,9 @@ export const App: React.FC = () => {
         setLanguages(shown.length ? shown : [chosen]);
         setFavorites(favoriteCodes);
         setLanguage(chosen.code);
-        setLex(built);
+        setLex(built.lex);
+        setEndTitle(built.endTitle);
+        setEndEyebrow(built.endEyebrow);
         setSize({ W, H });
       } catch (err) {
         if (!cancel) setError(err instanceof Error ? err.message : 'Could not start Lettrix');
@@ -129,7 +147,9 @@ export const App: React.FC = () => {
       void setLastLanguage(next.code);
       publishLanguageUrl(next.code, favorites);
       setLanguage(next.code);
-      setLex(built);
+      setLex(built.lex);
+      setEndTitle(built.endTitle);
+      setEndEyebrow(built.endEyebrow);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load that language');
     }
@@ -145,6 +165,8 @@ export const App: React.FC = () => {
       onLanguageChange={(code) => { void changeLanguage(code); }}
       initialW={size.W}
       initialH={size.H}
+      endTitle={endTitle}
+      endEyebrow={endEyebrow}
     />
   );
 };

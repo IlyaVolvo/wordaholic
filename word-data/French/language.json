@@ -32,6 +32,9 @@
   "lostTitle": "Vous avez perdu",
   "wonEyebrow": "Félicitations",
   "lostEyebrow": "Désolé",
+  "overEyebrow": "C'est tout",
+  "overTitle": "Partie terminée",
+  "solvedTitle": "Résolu !",
   "helpTip": "Les détails arrivent...",
   "loseMessage": "La réponse était : {word}",
   "about": {

@@ -93,6 +93,8 @@ export const Game: React.FC<{
   onLanguageChange: (code: string) => void;
   initialW: number;
   initialH: number;
+  endTitle: string;
+  endEyebrow: string;
 }> = ({
   lex,
   language,
@@ -100,6 +102,8 @@ export const Game: React.FC<{
   onLanguageChange,
   initialW,
   initialH,
+  endTitle,
+  endEyebrow,
 }) => {
   const headerBarRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1157,8 +1161,8 @@ export const Game: React.FC<{
               <header className="game-end-header is-game-over">
                 <button type="button" className="game-modal-close game-end-close" onClick={() => { setShowEnd(false); resultButtonRef.current?.focus(); }} aria-label="Close" autoFocus />
                 <div className="game-end-heading">
-                  <span className="game-end-eyebrow">That's that</span>
-                  <h2 id="letterix-end-title" className="game-end-message">Game Over</h2>
+                  <span className="game-end-eyebrow" dir="auto">{endEyebrow}</span>
+                  <h2 id="letterix-end-title" className="game-end-message" dir="auto">{endTitle}</h2>
                 </div>
               </header>
               <div className="game-end-summary">

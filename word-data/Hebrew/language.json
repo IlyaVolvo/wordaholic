@@ -31,6 +31,9 @@
   "lostTitle": "הפסדת",
   "wonEyebrow": "מזל טוב",
   "lostEyebrow": "מצטערים",
+  "overEyebrow": "זהו זה",
+  "overTitle": "המשחק נגמר",
+  "solvedTitle": "נפתר!",
   "helpTip": "Words are entered right-to-left. Only valid Hebrew words are accepted.",
   "loseMessage": "התשובה הייתה: {word}",
   "about": {
