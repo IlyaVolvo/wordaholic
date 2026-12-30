@@ -1061,6 +1061,22 @@ test('marking adds, moves, and removes a word', () => {
   assert.deepEqual(toggleMark(moved, 'stone', 'questionable', (word) => word.toLowerCase()), []);
 });
 
+test('play time accumulates while the game is live and survives a save', () => {
+  const sim = board();
+  start(sim);
+  tick(sim, 400);
+  assert.ok(sim.playMs >= 400);
+  setPaused(sim, true);
+  const pausedAt = sim.playMs;
+  tick(sim, 400);
+  assert.equal(sim.playMs, pausedAt);
+  const saved = exportState(sim);
+  assert.equal(importState(saved, lex()).playMs, pausedAt);
+  const older = exportState(board());
+  delete older.playMs;
+  assert.equal(importState(older, lex()).playMs, 0);
+});
+
 test('marked words survive a saved run', () => {
   const sim = board();
   replaceMarks(sim, toggleMark(sim.marks, 'stone', 'missing'));

@@ -76,6 +76,9 @@ export type Sim = {
   written: (word: string) => string | null;
   spell: (word: string) => string;
   rtl: boolean;
+  /** Milliseconds of active play, excluding pause. */
+  playMs: number;
+  playTouchMs: number;
 };
 
 export type PersistedSim = {
@@ -109,6 +112,7 @@ export type PersistedSim = {
   aborted: boolean;
   flushQueue?: Match[];
   flushMsLeft?: number;
+  playMs?: number;
 };
 
 const EMPTY_LEX: Pick<Lexicon, 'dict' | 'values' | 'table' | 'total' | 'normalize' | 'written' | 'spell' | 'rtl'> = {
@@ -497,6 +501,8 @@ export function createSim(opts: {
     written: opts.lex.written ?? (() => null),
     spell: opts.lex.spell ?? ((word) => word),
     rtl: Boolean(opts.lex.rtl),
+    playMs: 0,
+    playTouchMs: 0,
   };
   return sim;
 }
@@ -509,6 +515,15 @@ export function start(sim: Sim) {
 }
 
 export function tick(sim: Sim, dtMs: number, opts?: { maxSteps?: number }) {
+  if (!sim.paused && sim.phase !== 'over' && sim.phase !== 'ready') {
+    const add = Math.min(Math.max(0, dtMs), 1000);
+    sim.playMs += add;
+    sim.playTouchMs += add;
+    if (sim.playTouchMs >= 5000) {
+      sim.playTouchMs = 0;
+      touch(sim);
+    }
+  }
   if (sim.paused || sim.phase === 'over' || sim.phase === 'ready') return;
   if (sim.phase === 'decide') {
     sim.choice = 'use';
@@ -951,6 +966,7 @@ export function exportState(sim: Sim): PersistedSim {
     aborted: sim.aborted,
     flushQueue: sim.flushQueue.map((m) => ({ ...m, cells: m.cells.map((c) => ({ ...c })) })),
     flushMsLeft: sim.flushMsLeft,
+    playMs: sim.playMs,
   };
 }
 
@@ -1000,6 +1016,8 @@ export function importState(data: PersistedSim, lex: Lexicon = EMPTY_LEX as Lexi
   sim.flushQueue = Array.isArray(data.flushQueue) ? data.flushQueue.map((m) => ({ ...m, cells: m.cells.map((c) => ({ ...c })) })) : [];
   sim.flushCells = new Set(sim.flushQueue.flatMap((m) => m.cells.map((c) => `${c.r},${c.c}`)));
   sim.flushMsLeft = typeof data.flushMsLeft === 'number' && data.flushMsLeft > 0 ? data.flushMsLeft : 0;
+  sim.playMs = typeof data.playMs === 'number' && data.playMs > 0 ? data.playMs : 0;
+  sim.playTouchMs = 0;
   return sim;
 }
 

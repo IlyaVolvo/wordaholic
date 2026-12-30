@@ -31,6 +31,8 @@
   "lostEyebrow": "Es tut uns leid",
   "overEyebrow": "Das war's",
   "overTitle": "Spiel vorbei",
+  "completed": "Beendet",
+  "played": "Gespielt",
   "solvedTitle": "Gelöst!",
   "helpTip": "Details kommen bald...",
   "loseMessage": "Die Antwort war: {word}",

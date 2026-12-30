@@ -26,6 +26,8 @@
   "lostEyebrow": "Terribly sorry",
   "overEyebrow": "That's that",
   "overTitle": "Game Over",
+  "completed": "Completed",
+  "played": "Played",
   "solvedTitle": "Solved!",
   "helpTip": "Frequently used in the language singular nouns, present form verbs, adjectives and adverbs are used for answers - much more could be used to guess a word",
   "loseMessage": "Answer was: {word}",

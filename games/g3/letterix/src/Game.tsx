@@ -11,6 +11,7 @@ import type { Lexicon } from './lexicon.ts';
 import { contiguousColumnWord, contiguousRowWord, marksColumn, missingUnselect } from './marks.ts';
 import { fitCell, localCalendarDate, PARAMS, percentFromUnit, speedFactor, speedUnit, wallThickness } from './params.ts';
 import { Calendar } from './Calendar.tsx';
+import { formatCompletedAt, formatMonthName, formatPlayDuration, formatRankDate, placeOf, rankedGames, scoreAverages } from './ranking.ts';
 import { drawField, drawReveal, pointerToCell, type RevealedLine } from './render.ts';
 import {
   dropBlocked,
@@ -40,6 +41,7 @@ import {
   loadRun,
   loadScores,
   storedScore,
+  storedPlayMs,
   storedWords,
   loadPrefs,
   savePrefs,
@@ -95,6 +97,8 @@ export const Game: React.FC<{
   initialH: number;
   endTitle: string;
   endEyebrow: string;
+  completedWord: string;
+  playedWord: string;
 }> = ({
   lex,
   language,
@@ -104,6 +108,8 @@ export const Game: React.FC<{
   initialH,
   endTitle,
   endEyebrow,
+  completedWord,
+  playedWord,
 }) => {
   const headerBarRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -146,6 +152,7 @@ export const Game: React.FC<{
   const anchorRef = useRef<{ r: number; c: number } | null>(null);
   const revealRef = useRef<RevealedLine | null>(null);
   const [showEnd, setShowEnd] = useState(false);
+  const [justFinished, setJustFinished] = useState(false);
   const resultButtonRef = useRef<HTMLButtonElement>(null);
   const tapRef = useRef<{
     row: number;
@@ -166,6 +173,7 @@ export const Game: React.FC<{
     revealRef.current = null;
     tapRef.current = null;
     setAnchor(null);
+    setJustFinished(false);
     void (async () => {
       const [saved, record, prefs] = await Promise.all([
         loadRun(language, W, H, date, lex),
@@ -284,6 +292,7 @@ export const Game: React.FC<{
         if (sim.phase === 'over' && liveRef.current) {
           liveRef.current = false;
           const finished = sim;
+          setJustFinished(true);
           void loadScores(finished.language, finished.W, finished.H, finished.date).then(async (existing) => {
             const record = await saveScores(finished, existing);
             scoresRef.current = record;
@@ -424,7 +433,7 @@ export const Game: React.FC<{
   const statHeights = useMemo(() => axisValues(PARAMS.Hmin, PARAMS.Hmax), []);
 
   useEffect(() => {
-    if (!showCalendar) return;
+    if (!showCalendar && hud?.phase !== 'over') return;
     let cancel = false;
     void Promise.all([listVariantScores(language, W, H), listVariantRuns(language, W, H)]).then(([rows, runs]) => {
       if (cancel) return;
@@ -434,7 +443,7 @@ export const Game: React.FC<{
     return () => {
       cancel = true;
     };
-  }, [showCalendar, language, W, H, scores]);
+  }, [showCalendar, hud?.phase, language, W, H, scores]);
 
   useEffect(() => {
     if (!showStats) return;
@@ -784,6 +793,36 @@ export const Game: React.FC<{
   const speedMultiplier = (percent: number) => String(Number(speedFactor(percent).toFixed(2)));
   const isToday = !date || date === localCalendarDate();
   const endWords = simRef.current?.phase === 'over' ? simRef.current.words : storedWords(scores);
+  const today = localCalendarDate();
+  const variantRows = history && history.language === language && history.W === W && history.H === H ? history.rows : [];
+  const rankingRows = (() => {
+    if (hud?.phase !== 'over') return variantRows;
+    if (variantRows.some((row) => row.game_date === date)) return variantRows;
+    return [
+      ...variantRows,
+      {
+        id: `pending:${date}`,
+        gameId: GAME_ID,
+        kind: 'game' as const,
+        language,
+        W,
+        H,
+        game_date: date,
+        score: hud.score,
+        is_complete: 1 as const,
+        updated_at: new Date().toISOString(),
+        completed_at: new Date().toISOString(),
+      },
+    ];
+  })();
+  const rankingReady = Boolean(history && history.language === language && history.W === W && history.H === H);
+  const ranked = rankedGames(rankingRows, today);
+  const endRank = rankingReady && hud?.phase === 'over' ? placeOf(ranked, date, hud.score) : null;
+  const endAverages = rankingReady ? scoreAverages(ranked, today) : null;
+  const bestThree = ranked.slice(0, 3);
+  const playMs = storedPlayMs(scores) ?? (simRef.current?.playMs && simRef.current.playMs > 0 ? simRef.current.playMs : null);
+  const completedLabel = formatCompletedAt(scores?.completed_at);
+  const showPastMeta = hud?.phase === 'over' && !justFinished && Boolean(completedLabel || playMs);
 
   return (
     <div className="letterix game-container" data-phase={hud?.phase || 'ready'} data-playing={playing || undefined}>
@@ -1163,6 +1202,13 @@ export const Game: React.FC<{
                 <div className="game-end-heading">
                   <span className="game-end-eyebrow" dir="auto">{endEyebrow}</span>
                   <h2 id="letterix-end-title" className="game-end-message" dir="auto">{endTitle}</h2>
+                  {showPastMeta && (
+                    <p className="letterix-end-meta" dir="auto">
+                      {completedLabel ? `${completedWord} ${completedLabel}` : ''}
+                      {completedLabel && playMs ? ' · ' : ''}
+                      {playMs ? `${playedWord} ${formatPlayDuration(playMs)}` : ''}
+                    </p>
+                  )}
                 </div>
               </header>
               <div className="game-end-summary">
@@ -1174,19 +1220,80 @@ export const Game: React.FC<{
                   <span className="game-end-stat-value">{endWords.length}</span>
                   <span className="game-end-stat-label">Words</span>
                 </div>
+                <div className="game-end-stat">
+                  <span className="game-end-stat-value">{endRank ?? '—'}</span>
+                  <span className="game-end-stat-label">Rank</span>
+                </div>
               </div>
               <section className="game-end-content">
                 <h3 className="game-end-section-title">Word list</h3>
                 {endWords.length > 0 ? (
-                  <ol className="game-end-words">
-                    {endWords.map((word, index) => (
-                      <li key={`${index}-${word}`}>
-                        <span className="game-end-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                        <span className="game-end-word" dir="auto">{word}</span>
-                      </li>
-                    ))}
-                  </ol>
+                  <div className="letterix-end-words-scroll">
+                    <ol className="game-end-words letterix-end-words" dir={lex.rtl ? 'rtl' : 'ltr'}>
+                      {endWords.map((word, index) => (
+                        <li key={`${index}-${word}`}>
+                          <span className="game-end-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                          <span className="game-end-word" dir="auto">{word}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 ) : <p className="game-end-feedback">No words recorded.</p>}
+              </section>
+              <section className="game-end-content letterix-end-ranks">
+                <div className="letterix-end-best">
+                  <h3 className="game-end-section-title">Best results</h3>
+                  <table className="letterix-end-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Place</th>
+                        <th scope="col">Score</th>
+                        <th scope="col">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(rankingReady ? bestThree : []).map((game) => {
+                        const place = placeOf(ranked, game.date, game.score);
+                        return (
+                          <tr key={game.date} className={game.date === date ? 'is-current' : undefined}>
+                            <td><PlaceMark place={place} cup={place <= 3} /></td>
+                            <td>{game.score}</td>
+                            <td>{formatRankDate(game.date)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="letterix-end-averages">
+                  <h3 className="game-end-section-title">Averages</h3>
+                  <table className="letterix-end-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Period</th>
+                        <th scope="col">Average</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">Life</th>
+                        <td>{endAverages?.life ?? '—'}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">2 weeks</th>
+                        <td>{endAverages?.twoWeeks ?? '—'}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">4 weeks</th>
+                        <td>{endAverages?.fourWeeks ?? '—'}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">This {formatMonthName(today)}</th>
+                        <td>{endAverages?.month ?? '—'}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </section>
             </div>
           </div>
@@ -1346,6 +1453,21 @@ function PickMenu({
         </ul>
       )}
     </div>
+  );
+}
+
+function PlaceMark({ place, cup }: { place: number; cup: boolean }) {
+  if (!place) return <>—</>;
+  const tone = place === 1 ? 'is-gold' : place === 2 ? 'is-silver' : place === 3 ? 'is-bronze' : '';
+  return (
+    <span className={`letterix-place${cup && tone ? ` ${tone}` : ''}`}>
+      {cup && tone ? (
+        <svg className="letterix-cup" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4 2h8v1.2c1.7.3 3 1.6 3 3.3 0 1.8-1.4 3.2-3.2 3.4C11.2 11.2 10 12 8.8 12.2V13H11v1.5H5V13h2.2v-.8C6 12 4.8 11.2 4.2 9.9 2.4 9.7 1 8.3 1 6.5c0-1.7 1.3-3 3-3.3V2zm0 2.6C3.2 4.9 2.5 5.6 2.5 6.5c0 .9.6 1.6 1.5 1.8V4.6zm8 3.7c.9-.2 1.5-.9 1.5-1.8 0-.9-.7-1.6-1.5-1.9v3.7z" />
+        </svg>
+      ) : null}
+      {place}
+    </span>
   );
 }
 

@@ -147,6 +147,11 @@ function letterixWords(row) {
   return Array.isArray(row?.words) ? row.words.map((word) => String(word)) : [];
 }
 
+function letterixPlayMs(row) {
+  const ms = Number(row?.play_ms ?? row?.playMs);
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
+
 function letterixFields(row) {
   return {
     language: String(row.language || '').trim(),
@@ -157,6 +162,7 @@ function letterixFields(row) {
     words: letterixWords(row),
     updated_at: row.updated_at || row.updatedAt || '',
     completed_at: row.completed_at || row.completedAt || '',
+    play_ms: letterixPlayMs(row),
   };
 }
 
@@ -165,10 +171,15 @@ function pickLetterix(local, incoming) {
   const incomingScore = letterixScore(incoming);
   const localN = localScore == null ? -1 : localScore;
   const incomingN = incomingScore == null ? -1 : incomingScore;
-  if (incomingN > localN) return incoming;
-  if (incomingN < localN) return local;
-  if (!letterixWords(local).length && letterixWords(incoming).length) return incoming;
-  return local;
+  let kept = local;
+  if (incomingN > localN) kept = incoming;
+  else if (incomingN < localN) kept = local;
+  else if (!letterixWords(local).length && letterixWords(incoming).length) kept = incoming;
+  const other = kept === local ? incoming : local;
+  if (!letterixPlayMs(kept) && letterixPlayMs(other)) {
+    return { ...kept, play_ms: letterixPlayMs(other) };
+  }
+  return kept;
 }
 
 export function isPracticeRecord(row) {
@@ -235,6 +246,7 @@ export function toExportRecord(row) {
     if (game.words.length) out.words = game.words;
     if (game.updated_at) out.updated_at = game.updated_at;
     if (game.completed_at) out.completed_at = game.completed_at;
+    if (game.play_ms) out.play_ms = game.play_ms;
     return out;
   }
   if (isTranswordRow(row)) return toTranswordExport(row);
@@ -305,6 +317,7 @@ export function toStoredRecord(gameId, row, numericId = 0) {
       is_complete: 1,
       updated_at: game.updated_at || new Date().toISOString(),
       completed_at: game.completed_at || game.updated_at || new Date().toISOString(),
+      play_ms: game.play_ms,
     };
   }
   if (gameId === 'transword') {

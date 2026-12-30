@@ -4,6 +4,7 @@
 @import "./styles/components/keyboard.css";
 @import "./styles/components/tooltips.css";
 @import "./styles/components/modals.css";
+@import "./styles/components/results.css";
 @import "./styles/components/statistics.css";
 
 .boot-error { padding: var(--space-2xl); }

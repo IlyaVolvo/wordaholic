@@ -22,6 +22,8 @@ export type ScoreRecord = {
   is_complete: 1;
   updated_at: string;
   completed_at: string | null;
+  /** Active play time in milliseconds. Absent on games finished before this field existed. */
+  play_ms?: number | null;
 };
 
 export function variantKey(language: string, W: number, H: number, date: string): string {
@@ -123,6 +125,12 @@ export function storedWords(row: Pick<ScoreRecord, 'words'> | null | undefined):
   return row.words.map((word) => String(word));
 }
 
+export function storedPlayMs(row: Pick<ScoreRecord, 'play_ms'> | null | undefined): number | null {
+  if (!row || row.play_ms == null) return null;
+  const ms = Number(row.play_ms);
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
+
 function normalizedScore(row: ScoreRecord, now = new Date().toISOString()): ScoreRecord {
   const score = storedScore(row);
   const record: ScoreRecord = {
@@ -138,6 +146,7 @@ function normalizedScore(row: ScoreRecord, now = new Date().toISOString()): Scor
     is_complete: 1,
     updated_at: row.updated_at || now,
     completed_at: row.completed_at || row.updated_at || now,
+    play_ms: storedPlayMs(row),
   };
   return record;
 }
@@ -146,7 +155,8 @@ function scoreShapeChanged(row: ScoreRecord, next: ScoreRecord): boolean {
   if (row.first_score != null || row.best_score != null || (row as { plays?: number }).plays != null) return true;
   if (row.score !== next.score) return true;
   const before = storedWords(row).join('\n');
-  return before !== next.words?.join('\n');
+  if (before !== next.words?.join('\n')) return true;
+  return storedPlayMs(row) !== storedPlayMs(next);
 }
 
 export async function saveScores(sim: Sim, previous: ScoreRecord | null): Promise<ScoreRecord> {
@@ -170,6 +180,7 @@ export async function saveScores(sim: Sim, previous: ScoreRecord | null): Promis
     is_complete: 1,
     updated_at: now,
     completed_at: now,
+    play_ms: sim.playMs > 0 ? Math.round(sim.playMs) : null,
   };
   await storage.putRecord(record);
   return record;

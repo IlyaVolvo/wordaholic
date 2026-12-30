@@ -1,0 +1,138 @@
+.letterix .game-modal-card.game-end-card {
+  width: min(34rem, 100%);
+}
+
+.letterix-end-meta {
+  margin: var(--space-s) 0 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-compact);
+  opacity: 0.9;
+}
+
+.letterix .game-end-stat-label {
+  max-width: none;
+}
+
+.letterix-end-words-scroll {
+  max-height: min(14rem, 32vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.letterix-end-words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-l);
+}
+
+.letterix-end-words li {
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-s) 0;
+}
+
+.letterix-end-words .game-end-word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-m);
+}
+
+.letterix-end-ranks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xl);
+  align-items: stretch;
+  padding-top: var(--space-2xl);
+  border-top: var(--border-width-thin) solid var(--color-separator-ink);
+}
+
+.letterix-end-best,
+.letterix-end-averages {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.letterix-end-best .letterix-end-table {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.letterix-end-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.letterix-end-table th,
+.letterix-end-table td {
+  padding: var(--space-xs) var(--space-s);
+  border-bottom: var(--border-width-thin) solid var(--color-separator-ink);
+  text-align: start;
+  font-size: var(--font-size-s);
+}
+
+.letterix-end-table th {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-gray-300);
+}
+
+.letterix-end-table tr.is-current td {
+  font-weight: var(--font-weight-bold);
+}
+
+.letterix-end-table tbody th {
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  color: var(--color-gray-500);
+  white-space: nowrap;
+}
+
+.letterix-place {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.letterix-cup {
+  width: 0.95em;
+  height: 0.95em;
+  fill: currentColor;
+}
+
+.letterix-place.is-gold { color: #c59212; }
+.letterix-place.is-silver { color: #8a8f98; }
+.letterix-place.is-bronze { color: #b06a32; }
+
+@media (max-width: 430px) {
+  .letterix .game-end-summary {
+    flex-wrap: nowrap;
+    gap: var(--space-m);
+    padding: var(--space-l);
+  }
+
+  .letterix .game-end-stat-value {
+    min-width: 3.25rem;
+    min-height: 3.25rem;
+    padding: var(--space-s);
+    font-size: var(--font-size-l);
+  }
+
+  .letterix-end-words {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .letterix-end-ranks {
+    grid-template-columns: 1fr;
+  }
+
+  .letterix-end-best .letterix-end-table {
+    height: auto;
+  }
+}

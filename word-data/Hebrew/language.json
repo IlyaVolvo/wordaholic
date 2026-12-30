@@ -33,6 +33,8 @@
   "lostEyebrow": "מצטערים",
   "overEyebrow": "זהו זה",
   "overTitle": "המשחק נגמר",
+  "completed": "הושלם",
+  "played": "שוחק",
   "solvedTitle": "נפתר!",
   "helpTip": "Words are entered right-to-left. Only valid Hebrew words are accepted.",
   "loseMessage": "התשובה הייתה: {word}",
