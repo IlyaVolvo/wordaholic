@@ -31,7 +31,7 @@ let mapTooltipPinned = false;
 /** Last pinned selector position in stage coordinates. */
 const mapTooltipPos = { left: /** @type {number | null} */ (null), top: /** @type {number | null} */ (null) };
 const MIN_SCALE = 1;
-const MAX_SCALE = 10;
+const MAX_SCALE = 20;
 const TOOLTIP_FOCUS_DELAY_MS = 1000;
 const TOUCH_LONG_PRESS_MS = 500;
 const TOUCH_LONG_PRESS_MOVE_PX = 10;
