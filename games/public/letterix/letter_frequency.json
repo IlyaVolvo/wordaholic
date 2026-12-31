@@ -6,13 +6,13 @@
       "code": "en",
       "source": "games/g3/data/languages/English/corpus.txt",
       "words": 31501,
-      "letters": 224042,
-      "distinct": 28,
+      "letters": 223965,
+      "distinct": 26,
       "byFrequency": [
         {
           "letter": "e",
-          "count": 27600,
-          "share": 12.32,
+          "count": 27579,
+          "share": 12.31,
           "value": 1
         },
         {
@@ -23,7 +23,7 @@
         },
         {
           "letter": "r",
-          "count": 16930,
+          "count": 16923,
           "share": 7.56,
           "value": 4.5
         },
@@ -35,146 +35,134 @@
         },
         {
           "letter": "t",
-          "count": 14957,
+          "count": 14950,
           "share": 6.68,
-          "value": 5.1
+          "value": 5.2
         },
         {
           "letter": "o",
           "count": 14391,
-          "share": 6.42,
-          "value": 5.3
+          "share": 6.43,
+          "value": 5.4
         },
         {
           "letter": "s",
-          "count": 13745,
-          "share": 6.14,
-          "value": 5.5
+          "count": 13738,
+          "share": 6.13,
+          "value": 5.6
         },
         {
           "letter": "n",
           "count": 13459,
           "share": 6.01,
-          "value": 5.6
+          "value": 5.7
         },
         {
           "letter": "l",
           "count": 12884,
           "share": 5.75,
-          "value": 5.8
+          "value": 5.9
         },
         {
           "letter": "d",
-          "count": 10524,
+          "count": 10517,
           "share": 4.7,
-          "value": 6.6
+          "value": 6.7
         },
         {
           "letter": "c",
           "count": 9445,
           "share": 4.22,
-          "value": 6.9
+          "value": 7
         },
         {
           "letter": "u",
-          "count": 8339,
+          "count": 8332,
           "share": 3.72,
-          "value": 7.3
+          "value": 7.4
         },
         {
           "letter": "p",
           "count": 6738,
           "share": 3.01,
-          "value": 7.8
+          "value": 7.9
         },
         {
           "letter": "m",
           "count": 6617,
           "share": 2.95,
-          "value": 7.8
+          "value": 7.9
         },
         {
           "letter": "h",
           "count": 5525,
           "share": 2.47,
-          "value": 8.2
+          "value": 8.3
         },
         {
           "letter": "g",
           "count": 4858,
           "share": 2.17,
-          "value": 8.4
+          "value": 8.5
         },
         {
           "letter": "b",
           "count": 4793,
           "share": 2.14,
-          "value": 8.4
+          "value": 8.6
         },
         {
           "letter": "y",
           "count": 4612,
           "share": 2.06,
-          "value": 8.5
+          "value": 8.6
         },
         {
           "letter": "f",
           "count": 3540,
           "share": 1.58,
-          "value": 8.8
+          "value": 9
         },
         {
           "letter": "v",
           "count": 2509,
           "share": 1.12,
-          "value": 9.2
+          "value": 9.3
         },
         {
           "letter": "k",
           "count": 2483,
           "share": 1.11,
-          "value": 9.2
+          "value": 9.3
         },
         {
           "letter": "w",
           "count": 2452,
           "share": 1.09,
-          "value": 9.2
+          "value": 9.3
         },
         {
           "letter": "x",
           "count": 767,
           "share": 0.34,
-          "value": 9.8
+          "value": 9.9
         },
         {
           "letter": "z",
           "count": 718,
           "share": 0.32,
-          "value": 9.8
+          "value": 9.9
         },
         {
           "letter": "j",
           "count": 476,
           "share": 0.21,
-          "value": 9.8
-        },
-        {
-          "letter": "q",
-          "count": 427,
-          "share": 0.19,
-          "value": 9.9
-        },
-        {
-          "letter": " ",
-          "count": 7,
-          "share": 0,
           "value": 10
         },
         {
-          "letter": "#",
-          "count": 7,
-          "share": 0,
+          "letter": "q",
+          "count": 420,
+          "share": 0.19,
           "value": 10
         }
       ]
@@ -519,6 +507,244 @@
           "letter": "ז",
           "count": 1175,
           "share": 1.28,
+          "value": 10
+        }
+      ]
+    },
+    "hy": {
+      "language": "Armenian",
+      "code": "hy",
+      "source": "games/g3/data/languages/Armenian/corpus.txt",
+      "words": 12056,
+      "letters": 73698,
+      "distinct": 38,
+      "byFrequency": [
+        {
+          "letter": "ա",
+          "count": 12069,
+          "share": 16.38,
+          "value": 1
+        },
+        {
+          "letter": "ո",
+          "count": 6314,
+          "share": 8.57,
+          "value": 5.3
+        },
+        {
+          "letter": "ն",
+          "count": 5268,
+          "share": 7.15,
+          "value": 6.1
+        },
+        {
+          "letter": "ր",
+          "count": 5101,
+          "share": 6.92,
+          "value": 6.2
+        },
+        {
+          "letter": "ի",
+          "count": 4632,
+          "share": 6.29,
+          "value": 6.6
+        },
+        {
+          "letter": "ե",
+          "count": 3804,
+          "share": 5.16,
+          "value": 7.2
+        },
+        {
+          "letter": "կ",
+          "count": 3562,
+          "share": 4.83,
+          "value": 7.4
+        },
+        {
+          "letter": "տ",
+          "count": 3183,
+          "share": 4.32,
+          "value": 7.7
+        },
+        {
+          "letter": "մ",
+          "count": 2864,
+          "share": 3.89,
+          "value": 7.9
+        },
+        {
+          "letter": "ւ",
+          "count": 2511,
+          "share": 3.41,
+          "value": 8.2
+        },
+        {
+          "letter": "ս",
+          "count": 2242,
+          "share": 3.04,
+          "value": 8.4
+        },
+        {
+          "letter": "լ",
+          "count": 1978,
+          "share": 2.68,
+          "value": 8.6
+        },
+        {
+          "letter": "գ",
+          "count": 1381,
+          "share": 1.87,
+          "value": 9
+        },
+        {
+          "letter": "դ",
+          "count": 1379,
+          "share": 1.87,
+          "value": 9
+        },
+        {
+          "letter": "վ",
+          "count": 1372,
+          "share": 1.86,
+          "value": 9
+        },
+        {
+          "letter": "պ",
+          "count": 1281,
+          "share": 1.74,
+          "value": 9.1
+        },
+        {
+          "letter": "բ",
+          "count": 1266,
+          "share": 1.72,
+          "value": 9.1
+        },
+        {
+          "letter": "հ",
+          "count": 1211,
+          "share": 1.64,
+          "value": 9.1
+        },
+        {
+          "letter": "յ",
+          "count": 1159,
+          "share": 1.57,
+          "value": 9.2
+        },
+        {
+          "letter": "ղ",
+          "count": 1075,
+          "share": 1.46,
+          "value": 9.2
+        },
+        {
+          "letter": "ք",
+          "count": 998,
+          "share": 1.35,
+          "value": 9.3
+        },
+        {
+          "letter": "զ",
+          "count": 961,
+          "share": 1.3,
+          "value": 9.3
+        },
+        {
+          "letter": "թ",
+          "count": 923,
+          "share": 1.25,
+          "value": 9.4
+        },
+        {
+          "letter": "խ",
+          "count": 923,
+          "share": 1.25,
+          "value": 9.4
+        },
+        {
+          "letter": "շ",
+          "count": 827,
+          "share": 1.12,
+          "value": 9.4
+        },
+        {
+          "letter": "ց",
+          "count": 823,
+          "share": 1.12,
+          "value": 9.4
+        },
+        {
+          "letter": "ռ",
+          "count": 783,
+          "share": 1.06,
+          "value": 9.5
+        },
+        {
+          "letter": "ծ",
+          "count": 669,
+          "share": 0.91,
+          "value": 9.6
+        },
+        {
+          "letter": "չ",
+          "count": 535,
+          "share": 0.73,
+          "value": 9.7
+        },
+        {
+          "letter": "փ",
+          "count": 490,
+          "share": 0.66,
+          "value": 9.7
+        },
+        {
+          "letter": "ջ",
+          "count": 412,
+          "share": 0.56,
+          "value": 9.7
+        },
+        {
+          "letter": "ֆ",
+          "count": 392,
+          "share": 0.53,
+          "value": 9.8
+        },
+        {
+          "letter": "ճ",
+          "count": 321,
+          "share": 0.44,
+          "value": 9.8
+        },
+        {
+          "letter": "ձ",
+          "count": 269,
+          "share": 0.37,
+          "value": 9.9
+        },
+        {
+          "letter": "ժ",
+          "count": 241,
+          "share": 0.33,
+          "value": 9.9
+        },
+        {
+          "letter": "օ",
+          "count": 219,
+          "share": 0.3,
+          "value": 9.9
+        },
+        {
+          "letter": "է",
+          "count": 190,
+          "share": 0.26,
+          "value": 9.9
+        },
+        {
+          "letter": "ը",
+          "count": 70,
+          "share": 0.09,
           "value": 10
         }
       ]

@@ -4,7 +4,7 @@ registerGame({
   id: 'transword',
   name: 'TransWord',
   storageSchema: 1,
-  languages: ['en', 'es', 'fr', 'ru', 'he'],
+  languages: ['en', 'ru', 'he', 'hy'],
   async initialize() {},
   start() {},
   saveState() { return null; },

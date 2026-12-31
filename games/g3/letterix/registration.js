@@ -4,7 +4,7 @@ registerGame({
   id: 'letterix',
   name: 'Lettrix',
   storageSchema: 1,
-  languages: ['en', 'ru','he'],
+  languages: ['en', 'ru', 'he', 'hy'],
   async initialize() {},
   start() {},
   saveState() { return null; },

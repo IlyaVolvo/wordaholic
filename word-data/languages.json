@@ -95,7 +95,9 @@
     "lon": 44.5,
     "games": [
       "polywordlot",
-      "polyhydra"
+      "polyhydra",
+      "transword",
+      "letterix"
     ],
     "polywordlotLengths": [
       5,
