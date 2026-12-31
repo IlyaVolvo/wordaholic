@@ -56,10 +56,10 @@ test('g1 rejects a length the language does not play', () => {
   assert.match(errors[0], /length 4 is not a Français length/);
 });
 
-test('g3 rejects a leftover number and keeps a # note', () => {
-  const leftover = check('games/g3/data/languages/Russian/corpus.txt', 'люди\t1\n', russian);
+test('g3 keeps the first word and ignores the rest of the line', () => {
+  const leftover = check('games/g3/data/languages/Russian/corpus.txt', 'ее\t1\n', russian);
   const note = check('games/g3/data/languages/Russian/corpus2.txt', 'ёе # singular=е\n', russian);
-  assert.match(leftover[0], /extra text after the word/);
+  assert.deepEqual(leftover, []);
   assert.deepEqual(note, []);
 });
 

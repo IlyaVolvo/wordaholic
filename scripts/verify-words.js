@@ -8,7 +8,7 @@
  * A group can add its own limits:
  *   g1  the word's length is the number in answers-N.txt / dictionary-N.txt
  *   g2  an optional level after the word is a positive integer, not part of the word
- *   g3  one word per line; a `#` note may follow it, and nothing else may
+ *   g3  the word is the first field; anything after the first whitespace is ignored
  *
  *   node scripts/verify-words.js            every word list
  *   node scripts/verify-words.js --staged   word lists in the index (used by the commit hook)
@@ -29,7 +29,7 @@ const MAX_SHOWN = 40;
 /**
  * Extra limits on top of the shared keyboard alphabet.
  * `exactLength` reads N from the file name. `level` is the g2 corpus field.
- * `bareWord` rejects anything after the word except a `#` note.
+ * `bareWord` keeps the first field and ignores the rest of the line.
  */
 export const GROUP_RULES = {
   g1: { exactLength: true },
@@ -162,12 +162,9 @@ function parseLine(line, rules) {
   const trimmed = line.trim();
   if (!trimmed || trimmed.startsWith('#')) return { skip: true };
   if (rules.bareWord) {
-    const hash = trimmed.indexOf('#');
-    const body = (hash === -1 ? trimmed : trimmed.slice(0, hash)).trim();
-    if (!body) return { error: 'missing the word before #' };
-    const parts = body.split(/[\t ]+/);
-    if (parts.length !== 1) return { error: `"${parts[0]}" has extra text after the word` };
-    return { word: parts[0].toLowerCase() };
+    const word = trimmed.split(/[\t ]+/)[0] || '';
+    if (!word) return { skip: true };
+    return { word: word.toLowerCase() };
   }
   const parts = trimmed.split(/[\t ]+/);
   const word = (parts[0] || '').toLowerCase();

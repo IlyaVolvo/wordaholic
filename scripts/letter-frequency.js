@@ -25,6 +25,7 @@ import { codeForLanguageName, languageDirForCode } from '../app/shell/locales.js
 import { languageHooks } from '../app/i18n/languages/index.js';
 import { normalizeWithMappings } from '../app/i18n/normalize.js';
 import { buildLexicon } from '../games/g3/letterix/src/lexicon.ts';
+import { wordLines } from '../games/g3/shared/wordset.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -38,7 +39,7 @@ const GAMES = {
     name: 'Lettrix',
     file: (languageName) => `games/${gameGroup('letterix')}/data/languages/${languageName}/corpus.txt`,
     /** Frequency is corpus.txt only. corpus2.txt words are playable and are not counted. */
-    words: (text) => text.split(/\n/).map((line) => line.trim()).filter(Boolean),
+    words: (text) => wordLines(text),
     /** Same options as loadLexicon: base letters and one-letter folds are what fall. */
     count(words, langJson, langCode) {
       const { baseLetter } = languageHooks(langCode);
