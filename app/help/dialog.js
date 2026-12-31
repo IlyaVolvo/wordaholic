@@ -1,5 +1,6 @@
 import { listGames, KNOWN_GAME_IDS, getGame, gameUrl } from '../games-contract.js';
 import { GAME_ICONS } from '../shell/game-icons.js';
+import { howToPlayLabel } from './how-to-play.js';
 
 const DIALOG_ID = 'wh-help-dialog';
 const STYLE_ID = 'wh-help-css';
@@ -260,7 +261,7 @@ function renderHelp() {
   const isMenu = Boolean(step?.menu);
   const bodyText = step?.text || '';
 
-  if (title) title.textContent = topic.tooltip || topic.title || 'Help';
+  if (title) title.textContent = howToPlayLabel(topic.id) || topic.tooltip || topic.title || 'Help';
 
   if (shot && shotImg && callouts) {
     if (image && !isMenu) {

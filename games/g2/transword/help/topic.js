@@ -9,8 +9,8 @@ const DISPLAY = `${SHOTS}/display.png`;
 const STATS = `${SHOTS}/stats.png`;
 
 export default {
+  id: 'transword',
   title: 'TransWord',
-  tooltip: 'How to play TransWord',
   steps: [
     {
       image: START,

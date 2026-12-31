@@ -24,6 +24,7 @@ import { languageMessages, localizedMessage } from '../../../app/i18n/messages.j
 import { languageGlobal } from '../../../app/i18n/language-config.js';
 import { languageHooks, spellInPlace } from '../../../app/i18n/languages/index.js';
 import { openHelp } from '../../../app/help/dialog.js';
+import { howToPlayLabel } from '../../../app/help/how-to-play.js';
 import helpTopic from './help/topic.js';
 import { mountPortraitGate } from '../../../app/play/portrait-gate.js';
 import { mountHeaderChrome } from '../../../app/play/header-chrome.js';
@@ -1659,7 +1660,14 @@ async function init() {
     e.stopPropagation();
     toggleDisplay();
   });
-  $('#btn-howto')?.addEventListener('click', () => openHelp(helpTopic));
+  const howto = $('#btn-howto');
+  if (howto) {
+    const label = howToPlayLabel(GAME_ID);
+    howto.setAttribute('aria-label', label);
+    const tip = howto.querySelector('.help-trigger-tip');
+    if (tip) tip.textContent = label;
+    howto.addEventListener('click', () => openHelp(helpTopic));
+  }
   $('#btn-questionable')?.addEventListener('click', () => {
     openMarkedWordReport({
       game: 'transword',

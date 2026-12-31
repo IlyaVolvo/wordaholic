@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
+import '../registration.js';
 import { setLanguageMessagesGame } from './data/languageLoader';
 import { mountPortraitGate } from '../../../../app/play/portrait-gate.js';
 import '../../../../app/play/portrait-gate.css';

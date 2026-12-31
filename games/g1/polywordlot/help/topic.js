@@ -11,8 +11,8 @@ const CALENDAR = `${SHOTS}/calendar.png`;
 const STATS = `${SHOTS}/stats.png`;
 
 export default {
+  id: 'polywordlot',
   title: 'PolyWordlot',
-  tooltip: 'How to play PolyWordlot',
   steps: [
     {
       image: START,

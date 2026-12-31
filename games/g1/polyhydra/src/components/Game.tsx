@@ -22,6 +22,7 @@ import {
   typedLetter,
 } from '@wordaholic/wordle-core';
 import { openHelp } from '@wordaholic/help';
+import { howToPlayLabel } from '../../../../../app/help/how-to-play.js';
 import { openMarkedWordReport, openMissingWordReport } from '../../../../../app/shell/word-report.js';
 import helpTopic from '../../help/topic.js';
 import { reportStats } from '@wordaholic/stats';
@@ -1340,7 +1341,7 @@ export const Game: React.FC<GameProps> = ({
                 <button
                   type="button"
                   className="help-trigger help-trigger--game"
-                  aria-label="How to play Hydra"
+                  aria-label={howToPlayLabel(GAME_ID)}
                   onClick={() => openHelp(helpTopic)}
                 >
                   <img src="/icons/help.svg" width={20} height={20} alt="" aria-hidden="true" />

@@ -14,8 +14,8 @@ const CALENDAR = `${SHOTS}/calendar.png`;
 const STATS = `${SHOTS}/stats.png`;
 
 export default {
+  id: 'letterix',
   title: 'Lettrix',
-  tooltip: 'How to play Lettrix',
   steps: [
     {
       image: START,

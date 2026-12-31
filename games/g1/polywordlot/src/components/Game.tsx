@@ -16,6 +16,7 @@ import { gameCacheUtils } from '../utils/gameCache';
 import { GAME_ID, refreshGamesFromIndexedDb, STORAGE_IMPORTED_EVENT } from '../storage/platform';
 import { calendarMonthForSelection, openVariant, selectVariantDate } from '../../../../../app/daily/variantVisit.js';
 import { openHelp, isHelpOpen } from '@wordaholic/help';
+import { howToPlayLabel } from '../../../../../app/help/how-to-play.js';
 import { openMarkedWordReport, openMissingWordReport } from '../../../../../app/shell/word-report.js';
 import { mountHeaderChrome } from '../../../../../app/play/header-chrome.js';
 import helpTopic from '../../help/topic.js';
@@ -1121,7 +1122,7 @@ export const Game: React.FC<GameProps> = ({
                 <button
                   type="button"
                   className="help-trigger help-trigger--game"
-                  aria-label="How to play PolyWordlot"
+                  aria-label={howToPlayLabel(GAME_ID)}
                   onClick={() => openHelp(helpTopic)}
                 >
                   <img src="/icons/help.svg" width={20} height={20} alt="" aria-hidden="true" />

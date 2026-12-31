@@ -9,8 +9,8 @@ const WON = `${SHOTS}/won.png`;
 const STATS_LANG = `${SHOTS}/stats-lang.png`;
 
 export default {
+  id: 'polyhydra',
   title: 'Hydra',
-  tooltip: 'How to play Hydra',
   steps: [
     {
       image: START,
