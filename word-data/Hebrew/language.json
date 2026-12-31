@@ -26,21 +26,38 @@
     "ף": "פ",
     "ך": "כ"
   },
-  "winMessage": "מזל טוב! ניצחת!",
-  "wonTitle": "ניצחת",
-  "lostTitle": "הפסדת",
-  "wonEyebrow": "מזל טוב",
-  "lostEyebrow": "מצטערים",
-  "overEyebrow": "זהו זה",
-  "overTitle": "המשחק נגמר",
-  "completed": "הושלם",
-  "duration": "משך",
-  "solvedTitle": "נפתר!",
-  "helpTip": "Words are entered right-to-left. Only valid Hebrew words are accepted.",
-  "loseMessage": "התשובה הייתה: {word}",
-  "about": {
-    "contributorLabel": "תורמים",
-    "rulesLabel": "חוקי המשחק",
-    "contributor": "Alex Kaplinsky"
+  "messages": {
+    "global": {
+      "about": {
+        "contributorLabel": "תורמים",
+        "rulesLabel": "חוקי המשחק",
+        "contributor": "Alex Kaplinsky"
+      }
+    },
+    "polywordlot": {
+      "winMessage": "מזל טוב! ניצחת!",
+      "wonTitle": "ניצחת",
+      "lostTitle": "הפסדת",
+      "wonEyebrow": "מזל טוב",
+      "lostEyebrow": "מצטערים",
+      "helpTip": "Words are entered right-to-left. Only valid Hebrew words are accepted.",
+      "loseMessage": "התשובה הייתה: {word}"
+    },
+    "polyhydra": {
+      "winMessage": "מזל טוב! ניצחת!",
+      "wonTitle": "ניצחת",
+      "lostTitle": "הפסדת",
+      "wonEyebrow": "מזל טוב",
+      "lostEyebrow": "מצטערים"
+    },
+    "transword": {
+      "solvedTitle": "נפתר!"
+    },
+    "letterix": {
+      "overTitle": "המשחק נגמר",
+      "overEyebrow": "זהו זה",
+      "completed": "הושלם",
+      "duration": "משך"
+    }
   }
 }

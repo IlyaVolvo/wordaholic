@@ -43,6 +43,8 @@ TransWord uses the shared styles in `public/styles/`; its game-specific styles a
 ## Word data
 
 - **Shared language definition (all games):** `word-data/<Language>/language.json`
+  - Keyboard, script, and normalization stay at the top level.
+  - Localized copy lives under `messages.global` (all games) and `messages.<game>` (`polywordlot`, `polyhydra`, `transword`, `letterix`). Game keys overlay `global`.
 - Group word sets: `games/<group>/data/languages/<Language>/…` (see the table above)
 
 Sibling repos required for `sync-dicts`:

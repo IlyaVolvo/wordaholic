@@ -27,21 +27,38 @@
     "ýÿ": "y",
     "ç": "c"
   },
-  "winMessage": "Félicitations ! Vous avez gagné !",
-  "wonTitle": "Vous avez gagné",
-  "lostTitle": "Vous avez perdu",
-  "wonEyebrow": "Félicitations",
-  "lostEyebrow": "Désolé",
-  "overEyebrow": "C'est tout",
-  "overTitle": "Partie terminée",
-  "completed": "Terminée",
-  "duration": "Durée",
-  "solvedTitle": "Résolu !",
-  "helpTip": "Les détails arrivent...",
-  "loseMessage": "La réponse était : {word}",
-  "about": {
-    "contributorLabel": "Contributeurs",
-    "rulesLabel": "Règles du jeu",
-    "contributor": "Tanya Levshina"
+  "messages": {
+    "global": {
+      "about": {
+        "contributorLabel": "Contributeurs",
+        "rulesLabel": "Règles du jeu",
+        "contributor": "Tanya Levshina"
+      }
+    },
+    "polywordlot": {
+      "winMessage": "Félicitations ! Vous avez gagné !",
+      "wonTitle": "Vous avez gagné",
+      "lostTitle": "Vous avez perdu",
+      "wonEyebrow": "Félicitations",
+      "lostEyebrow": "Désolé",
+      "helpTip": "Les détails arrivent...",
+      "loseMessage": "La réponse était : {word}"
+    },
+    "polyhydra": {
+      "winMessage": "Félicitations ! Vous avez gagné !",
+      "wonTitle": "Vous avez gagné",
+      "lostTitle": "Vous avez perdu",
+      "wonEyebrow": "Félicitations",
+      "lostEyebrow": "Désolé"
+    },
+    "transword": {
+      "solvedTitle": "Résolu !"
+    },
+    "letterix": {
+      "overTitle": "Partie terminée",
+      "overEyebrow": "C'est tout",
+      "completed": "Terminée",
+      "duration": "Durée"
+    }
   }
 }

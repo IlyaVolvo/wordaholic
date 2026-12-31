@@ -24,20 +24,37 @@
     "ü": "u",
     "ß": "ss"
   },
-  "winMessage": "Herzlichen Glückwunsch! Du hast gewonnen!",
-  "wonTitle": "Du hast gewonnen",
-  "lostTitle": "Du hast verloren",
-  "wonEyebrow": "Herzlichen Glückwunsch",
-  "lostEyebrow": "Es tut uns leid",
-  "overEyebrow": "Das war's",
-  "overTitle": "Spiel vorbei",
-  "completed": "Beendet",
-  "duration": "Dauer",
-  "solvedTitle": "Gelöst!",
-  "helpTip": "Details kommen bald...",
-  "loseMessage": "Die Antwort war: {word}",
-  "about": {
-    "contributorLabel": "Mitwirkende",
-    "rulesLabel": "Spielregeln"
+  "messages": {
+    "global": {
+      "about": {
+        "contributorLabel": "Mitwirkende",
+        "rulesLabel": "Spielregeln"
+      }
+    },
+    "polywordlot": {
+      "winMessage": "Herzlichen Glückwunsch! Du hast gewonnen!",
+      "wonTitle": "Du hast gewonnen",
+      "lostTitle": "Du hast verloren",
+      "wonEyebrow": "Herzlichen Glückwunsch",
+      "lostEyebrow": "Es tut uns leid",
+      "helpTip": "Details kommen bald...",
+      "loseMessage": "Die Antwort war: {word}"
+    },
+    "polyhydra": {
+      "winMessage": "Herzlichen Glückwunsch! Du hast gewonnen!",
+      "wonTitle": "Du hast gewonnen",
+      "lostTitle": "Du hast verloren",
+      "wonEyebrow": "Herzlichen Glückwunsch",
+      "lostEyebrow": "Es tut uns leid"
+    },
+    "transword": {
+      "solvedTitle": "Gelöst!"
+    },
+    "letterix": {
+      "overTitle": "Spiel vorbei",
+      "overEyebrow": "Das war's",
+      "completed": "Beendet",
+      "duration": "Dauer"
+    }
   }
 }

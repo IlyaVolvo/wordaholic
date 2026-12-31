@@ -17,6 +17,7 @@ export {
 export { typedLetter, letterInPlace } from './languageForms';
 export {
   getLanguageDir,
+  setLanguageMessagesGame,
   loadWinMessage,
   loadWonTitle,
   loadLostTitle,

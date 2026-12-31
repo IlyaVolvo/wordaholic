@@ -1,5 +1,6 @@
 import type { DictionaryEntry, LanguageConfig } from './types';
 import { languageDirForCode } from '@wordaholic/locales';
+import { languageMessages, localizedMessage } from '@wordaholic/messages';
 
 /** Group g1 word lists (PolyWordlot and Hydra): games/g1/data/languages/<Language>/. */
 const DICT_BASE = '/games/g1/data/languages/';
@@ -42,26 +43,52 @@ interface KeyboardConfig {
   flag?: string;
   /** Character normalization mappings (e.g. {"ä": "a", "ß": "ss"}). */
   normalization?: Record<string, string>;
-  /** Localized message shown on win. */
-  winMessage?: string;
-  /** Localized end-dialog title shown on win. */
-  wonTitle?: string;
-  /** Localized end-dialog title shown on loss. */
-  lostTitle?: string;
-  /** Localized end-dialog eyebrow shown on win. */
-  wonEyebrow?: string;
-  /** Localized end-dialog eyebrow shown on loss. */
-  lostEyebrow?: string;
-  /** Localized help tip text. */
-  helpTip?: string;
-  /** Localized lose message template, with {word} placeholder. */
-  loseMessage?: string;
-  /** About section with localized labels and contributor info. */
-  about?: {
-    contributorLabel?: string;
-    rulesLabel?: string;
-    contributor?: string;
+  /** Localized messages: `global` plus per-game sections. */
+  messages?: {
+    global?: Record<string, unknown>;
+    [gameId: string]: Record<string, unknown> | undefined;
   };
+}
+
+type AboutMessages = {
+  contributorLabel?: string;
+  rulesLabel?: string;
+  contributor?: string;
+};
+
+let languageMessagesGameId = '';
+
+/** Bind message lookup to the running game (`polywordlot` or `polyhydra`). */
+export function setLanguageMessagesGame(gameId: string) {
+  languageMessagesGameId = gameId;
+}
+
+function currentLanguageMessagesGameId(): string {
+  if (languageMessagesGameId) return languageMessagesGameId;
+  if (typeof window === 'undefined') return '';
+  const match = /\/games\/[^/]+\/([^/]+)/.exec(window.location.pathname);
+  return match ? match[1] : '';
+}
+
+function cacheLanguageMessages(language: string, config: KeyboardConfig) {
+  const messages = languageMessages(config, currentLanguageMessagesGameId());
+  const winMessage = localizedMessage(messages, 'winMessage');
+  const wonTitle = localizedMessage(messages, 'wonTitle');
+  const lostTitle = localizedMessage(messages, 'lostTitle');
+  const wonEyebrow = localizedMessage(messages, 'wonEyebrow');
+  const lostEyebrow = localizedMessage(messages, 'lostEyebrow');
+  const helpTip = localizedMessage(messages, 'helpTip');
+  const loseMessage = localizedMessage(messages, 'loseMessage');
+  if (winMessage) winMessageCache.set(language, winMessage);
+  if (wonTitle) wonTitleCache.set(language, wonTitle);
+  if (lostTitle) lostTitleCache.set(language, lostTitle);
+  if (wonEyebrow) wonEyebrowCache.set(language, wonEyebrow);
+  if (lostEyebrow) lostEyebrowCache.set(language, lostEyebrow);
+  if (helpTip) helpTipCache.set(language, helpTip);
+  if (loseMessage) loseMessageCache.set(language, loseMessage);
+  if (messages.about && typeof messages.about === 'object') {
+    aboutCache.set(language, messages.about as AboutMessages);
+  }
 }
 
 const keyboardActionsCache = new Map<string, KeyboardActions>();
@@ -75,7 +102,7 @@ const wonEyebrowCache = new Map<string, string>();
 const lostEyebrowCache = new Map<string, string>();
 const helpTipCache = new Map<string, string>();
 const loseMessageCache = new Map<string, string>();
-const aboutCache = new Map<string, { contributorLabel?: string; rulesLabel?: string; contributor?: string }>();
+const aboutCache = new Map<string, AboutMessages>();
 
 /**
  * Loads a dictionary file as text with support for comments (#) and empty lines
@@ -226,7 +253,7 @@ export async function loadLoseMessage(language: string, word: string): Promise<s
   return template.replace('{word}', word);
 }
 
-export async function loadAbout(language: string): Promise<{ contributorLabel?: string; rulesLabel?: string; contributor?: string } | null> {
+export async function loadAbout(language: string): Promise<AboutMessages | null> {
   if (aboutCache.has(language)) {
     return aboutCache.get(language)!;
   }
@@ -357,30 +384,7 @@ export async function loadKeyboard(language: string): Promise<string[][] | null>
         if (config.normalization && typeof config.normalization === 'object') {
           normalizationCache.set(language, config.normalization);
         }
-        if (typeof config.winMessage === 'string' && config.winMessage.trim()) {
-          winMessageCache.set(language, config.winMessage.trim());
-        }
-        if (typeof config.wonTitle === 'string' && config.wonTitle.trim()) {
-          wonTitleCache.set(language, config.wonTitle.trim());
-        }
-        if (typeof config.lostTitle === 'string' && config.lostTitle.trim()) {
-          lostTitleCache.set(language, config.lostTitle.trim());
-        }
-        if (typeof config.wonEyebrow === 'string' && config.wonEyebrow.trim()) {
-          wonEyebrowCache.set(language, config.wonEyebrow.trim());
-        }
-        if (typeof config.lostEyebrow === 'string' && config.lostEyebrow.trim()) {
-          lostEyebrowCache.set(language, config.lostEyebrow.trim());
-        }
-        if (typeof config.helpTip === 'string' && config.helpTip.trim()) {
-          helpTipCache.set(language, config.helpTip.trim());
-        }
-        if (typeof config.loseMessage === 'string' && config.loseMessage.trim()) {
-          loseMessageCache.set(language, config.loseMessage.trim());
-        }
-        if (config.about && typeof config.about === 'object') {
-          aboutCache.set(language, config.about);
-        }
+        cacheLanguageMessages(language, config);
         return config.layout;
       }
     }

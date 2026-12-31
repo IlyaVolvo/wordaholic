@@ -1,5 +1,6 @@
 export {
   getLanguageDir,
+  setLanguageMessagesGame,
   loadWinMessage,
   loadWonTitle,
   loadLostTitle,

@@ -20,6 +20,7 @@ import { languageDirForTranswordDir } from '../../../app/shell/locales.js';
 import { getGame } from '../../../app/games-contract.js';
 import './registration.js';
 import { normalizeWithMappings } from '../../../app/i18n/normalize.js';
+import { languageMessages, localizedMessage } from '../../../app/i18n/messages.js';
 import { languageHooks, spellInPlace } from '../../../app/i18n/languages/index.js';
 import { openHelp } from '../../../app/help/dialog.js';
 import helpTopic from './help/topic.js';
@@ -1324,8 +1325,7 @@ function showWin(freshSolve = true) {
 
   const winTitle = $('#win-title');
   if (winTitle) {
-    const solvedTitle = typeof languageConfig?.solvedTitle === 'string' ? languageConfig.solvedTitle.trim() : '';
-    winTitle.textContent = solvedTitle || 'Solved!';
+    winTitle.textContent = localizedMessage(languageMessages(languageConfig, 'transword'), 'solvedTitle', 'Solved!');
   }
 
   $('#win-overlay').classList.remove('hidden');

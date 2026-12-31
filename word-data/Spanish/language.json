@@ -26,21 +26,38 @@
     "úü": "u",
     "ñ": "n"
   },
-  "winMessage": "¡Felicitaciones! ¡Has ganado!",
-  "wonTitle": "Has ganado",
-  "lostTitle": "Has perdido",
-  "wonEyebrow": "Felicitaciones",
-  "lostEyebrow": "Lo sentimos",
-  "overEyebrow": "Eso es todo",
-  "overTitle": "Fin del juego",
-  "completed": "Completado",
-  "duration": "Duración",
-  "solvedTitle": "¡Resuelto!",
-  "helpTip": "Los detalles están llegando...",
-  "loseMessage": "La respuesta era: {word}",
-  "about": {
-    "contributorLabel": "Colaboradores",
-    "rulesLabel": "Reglas del juego",
-    "contributor": "Olga Lichten"
+  "messages": {
+    "global": {
+      "about": {
+        "contributorLabel": "Colaboradores",
+        "rulesLabel": "Reglas del juego",
+        "contributor": "Olga Lichten"
+      }
+    },
+    "polywordlot": {
+      "winMessage": "¡Felicitaciones! ¡Has ganado!",
+      "wonTitle": "Has ganado",
+      "lostTitle": "Has perdido",
+      "wonEyebrow": "Felicitaciones",
+      "lostEyebrow": "Lo sentimos",
+      "helpTip": "Los detalles están llegando...",
+      "loseMessage": "La respuesta era: {word}"
+    },
+    "polyhydra": {
+      "winMessage": "¡Felicitaciones! ¡Has ganado!",
+      "wonTitle": "Has ganado",
+      "lostTitle": "Has perdido",
+      "wonEyebrow": "Felicitaciones",
+      "lostEyebrow": "Lo sentimos"
+    },
+    "transword": {
+      "solvedTitle": "¡Resuelto!"
+    },
+    "letterix": {
+      "overTitle": "Fin del juego",
+      "overEyebrow": "Eso es todo",
+      "completed": "Completado",
+      "duration": "Duración"
+    }
   }
 }

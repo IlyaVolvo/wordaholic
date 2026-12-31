@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { normalizeWithMappings } from '@wordaholic/normalize';
+import { languageMessages, localizedMessage } from '@wordaholic/messages';
 import { languageHooks, spellInPlace } from '@wordaholic/languages';
 import { getPreferredLanguageCodes, pickActiveLanguage, setLastLanguage } from '@wordaholic/i18n-prefs';
 import { initFavorites } from '../../../../app/i18n-prefs/favorites.js';
@@ -62,10 +63,6 @@ async function loadPlayableLanguages(): Promise<LetterixLanguage[]> {
 
 const ENGLISH_END = { title: 'Game Over', eyebrow: "That's that", completed: 'Completed', duration: 'Duration' };
 
-function localizedLine(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
-}
-
 async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDir'>): Promise<{
   lex: Lexicon;
   endTitle: string;
@@ -79,6 +76,7 @@ async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDi
   ]);
   const config = langRes.ok ? await langRes.json() : {};
   const mappings = config.normalization && typeof config.normalization === 'object' ? config.normalization : {};
+  const messages = languageMessages(config, 'letterix');
   const hooks = languageHooks(lang.code);
   return {
     lex: buildLexicon(words, (word) => normalizeWithMappings(word, mappings), {
@@ -87,10 +85,10 @@ async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDi
       rtl: config.rtl === true,
       extraWords,
     }),
-    endTitle: localizedLine(config.overTitle, ENGLISH_END.title),
-    endEyebrow: localizedLine(config.overEyebrow, ENGLISH_END.eyebrow),
-    completedWord: localizedLine(config.completed, ENGLISH_END.completed),
-    durationWord: localizedLine(config.duration, localizedLine(config.played, ENGLISH_END.duration)),
+    endTitle: localizedMessage(messages, 'overTitle', ENGLISH_END.title),
+    endEyebrow: localizedMessage(messages, 'overEyebrow', ENGLISH_END.eyebrow),
+    completedWord: localizedMessage(messages, 'completed', ENGLISH_END.completed),
+    durationWord: localizedMessage(messages, 'duration', ENGLISH_END.duration),
   };
 }
 

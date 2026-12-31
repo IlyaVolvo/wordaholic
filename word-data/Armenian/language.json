@@ -21,21 +21,38 @@
     }
   },
   "normalization": {},
-  "winMessage": "Կեցցե՜ք: Դուք հաղթեցի՜ք:",
-  "wonTitle": "Դուք հաղթեցիք",
-  "lostTitle": "Դուք պարտվեցիք",
-  "wonEyebrow": "Կեցցե՜ք",
-  "lostEyebrow": "Ցավում ենք",
-  "overEyebrow": "Այսքանը",
-  "overTitle": "Խաղն ավարտված է",
-  "completed": "Ավարտված",
-  "duration": "Տևողություն",
-  "solvedTitle": "Լուծված է!",
-  "helpTip": "Բառարանի կազմում են ուղղական հոլովով գոյականներ, ածականներ. մակբայներ. անորոշ, անկատար, նախընթացական, համընթացական դերբայներ, ևն: Բարերի երկարությունը չափվում է ոչ թե տառերով, այլ նշաններով` 'Ու' եւ ՚Եւ' տառերը երկնշան են:",
-  "loseMessage": "Պատասխանը՝ {word}",
-  "about": {
-    "contributorLabel": "Մասնակիցներ",
-    "rulesLabel": "Խաղի կանոններ",
-    "contributor": "Aram Airapetian"
+  "messages": {
+    "global": {
+      "about": {
+        "contributorLabel": "Մասնակիցներ",
+        "rulesLabel": "Խաղի կանոններ",
+        "contributor": "Aram Airapetian"
+      }
+    },
+    "polywordlot": {
+      "winMessage": "Կեցցե՜ք: Դուք հաղթեցի՜ք:",
+      "wonTitle": "Դուք հաղթեցիք",
+      "lostTitle": "Դուք պարտվեցիք",
+      "wonEyebrow": "Կեցցե՜ք",
+      "lostEyebrow": "Ցավում ենք",
+      "helpTip": "Բառարանի կազմում են ուղղական հոլովով գոյականներ, ածականներ. մակբայներ. անորոշ, անկատար, նախընթացական, համընթացական դերբայներ, ևն: Բարերի երկարությունը չափվում է ոչ թե տառերով, այլ նշաններով` 'Ու' եւ ՚Եւ' տառերը երկնշան են:",
+      "loseMessage": "Պատասխանը՝ {word}"
+    },
+    "polyhydra": {
+      "winMessage": "Կեցցե՜ք: Դուք հաղթեցի՜ք:",
+      "wonTitle": "Դուք հաղթեցիք",
+      "lostTitle": "Դուք պարտվեցիք",
+      "wonEyebrow": "Կեցցե՜ք",
+      "lostEyebrow": "Ցավում ենք"
+    },
+    "transword": {
+      "solvedTitle": "Լուծված է!"
+    },
+    "letterix": {
+      "overTitle": "Խաղն ավարտված է",
+      "overEyebrow": "Այսքանը",
+      "completed": "Ավարտված",
+      "duration": "Տևողություն"
+    }
   }
 }
