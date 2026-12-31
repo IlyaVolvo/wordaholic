@@ -1,37 +1,39 @@
 {
-  "code": "de",
-  "menu": "Deutsch",
-  "flag": "🇩🇪",
-  "layout": [
-    ["q", "w", "e", "r", "t", "z", "u", "i", "o", "p"],
-    ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-    ["y", "x", "c", "v", "b", "n", "m"]
-  ],
-  "rtl": false,
-  "actions": {
-    "enter": {
-      "label": "ENTER",
-      "position": "start"
+  "global": {
+    "code": "de",
+    "menu": "Deutsch",
+    "flag": "🇩🇪",
+    "layout": [
+      ["q","w","e","r","t","z","u","i","o","p"],
+      ["a","s","d","f","g","h","j","k","l"],
+      ["y","x","c","v","b","n","m"]
+    ],
+    "rtl": false,
+    "actions": {
+      "enter": {
+        "label": "ENTER",
+        "position": "start"
+      },
+      "backspace": {
+        "label": "⌫",
+        "position": "end"
+      }
     },
-    "backspace": {
-      "label": "⌫",
-      "position": "end"
-    }
-  },
-  "normalization": {
-    "ä": "a",
-    "ö": "o",
-    "ü": "u",
-    "ß": "ss"
-  },
-  "messages": {
-    "global": {
+    "normalization": {
+      "ä": "a",
+      "ö": "o",
+      "ü": "u",
+      "ß": "ss"
+    },
+    "messages": {
       "about": {
         "contributorLabel": "Mitwirkende",
         "rulesLabel": "Spielregeln"
       }
-    },
-    "polywordlot": {
+    }
+  },
+  "polywordlot": {
+    "messages": {
       "winMessage": "Herzlichen Glückwunsch! Du hast gewonnen!",
       "wonTitle": "Du hast gewonnen",
       "lostTitle": "Du hast verloren",
@@ -39,22 +41,15 @@
       "lostEyebrow": "Es tut uns leid",
       "helpTip": "Details kommen bald...",
       "loseMessage": "Die Antwort war: {word}"
-    },
-    "polyhydra": {
+    }
+  },
+  "polyhydra": {
+    "messages": {
       "winMessage": "Herzlichen Glückwunsch! Du hast gewonnen!",
       "wonTitle": "Du hast gewonnen",
       "lostTitle": "Du hast verloren",
       "wonEyebrow": "Herzlichen Glückwunsch",
       "lostEyebrow": "Es tut uns leid"
-    },
-    "transword": {
-      "solvedTitle": "Gelöst!"
-    },
-    "letterix": {
-      "overTitle": "Spiel vorbei",
-      "overEyebrow": "Das war's",
-      "completed": "Beendet",
-      "duration": "Dauer"
     }
   }
 }

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   combineGameMatrix,
   combineTotals,
@@ -13,9 +16,18 @@ import {
   TREND_INTERVALS,
 } from './stats-combine.js';
 import { STATS_GAMES, STATS_GAME_IDS } from './stats-games.js';
-import languageCatalog from '../word-data/languages.json' with { type: 'json' };
 
-const LANGUAGE_MENU = new Map(languageCatalog.map((row) => [row.code, row.menu]));
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const LANGUAGE_MENU = new Map(
+  fs.readdirSync(path.join(ROOT, 'word-data'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => {
+      const file = path.join(ROOT, 'word-data', entry.name, 'language.json');
+      if (!fs.existsSync(file)) return [];
+      const meta = JSON.parse(fs.readFileSync(file, 'utf8')).global || {};
+      return meta.code ? [[meta.code, meta.menu]] : [];
+    }),
+);
 
 /**
  * @param {string} code

@@ -1,35 +1,40 @@
 {
-  "code": "ru",
-  "menu": "Русский",
-  "flag": "🇷🇺",
-  "layout": [
-    ["й", "ц", "у", "к", "е", "н", "г", "ш", "щ", "з", "х", "ъ"],
-    ["ф", "ы", "в", "а", "п", "р", "о", "л", "д", "ж", "э"],
-    ["я", "ч", "с", "м", "и", "т", "ь", "б", "ю"]
-  ],
-  "rtl": false,
-  "actions": {
-    "enter": {
-      "label": "Ввод",
-      "position": "end"
+  "global": {
+    "code": "ru",
+    "menu": "Русский",
+    "flag": "🇷🇺",
+    "lat": 55.7,
+    "lon": 37.6,
+    "layout": [
+      ["й","ц","у","к","е","н","г","ш","щ","з","х","ъ"],
+      ["ф","ы","в","а","п","р","о","л","д","ж","э"],
+      ["я","ч","с","м","и","т","ь","б","ю"]
+    ],
+    "rtl": false,
+    "actions": {
+      "enter": {
+        "label": "Ввод",
+        "position": "end"
+      },
+      "backspace": {
+        "label": "⌫",
+        "position": "start"
+      }
     },
-    "backspace": {
-      "label": "⌫",
-      "position": "start"
-    }
-  },
-  "normalization": {
-    "ё": "е"
-  },
-  "messages": {
-    "global": {
+    "normalization": {
+      "ё": "е"
+    },
+    "messages": {
       "about": {
         "contributorLabel": "Участники",
         "rulesLabel": "Правила игры",
         "contributor": "Ilya Volvovski, Alexey Demidov"
       }
-    },
-    "polywordlot": {
+    }
+  },
+  "polywordlot": {
+    "lengths": [4,5,6,7],
+    "messages": {
       "winMessage": "Поздравляем! Вы выиграли!",
       "wonTitle": "Вы выиграли",
       "lostTitle": "Вы проиграли",
@@ -37,18 +42,25 @@
       "lostEyebrow": "Очень жаль",
       "helpTip": "В качестве загаданных слов могут быть только существительные в единственном числе. Для отгадывания - намного больше :)",
       "loseMessage": "Ответ: {word}"
-    },
-    "polyhydra": {
+    }
+  },
+  "polyhydra": {
+    "lengths": [4,5,6,7],
+    "messages": {
       "winMessage": "Поздравляем! Вы выиграли!",
       "wonTitle": "Вы выиграли",
       "lostTitle": "Вы проиграли",
       "wonEyebrow": "Поздравляем",
       "lostEyebrow": "Очень жаль"
-    },
-    "transword": {
+    }
+  },
+  "transword": {
+    "messages": {
       "solvedTitle": "Решено!"
-    },
-    "letterix": {
+    }
+  },
+  "letterix": {
+    "messages": {
       "overTitle": "Игра окончена",
       "overEyebrow": "Вот и всё",
       "completed": "Сыграно",

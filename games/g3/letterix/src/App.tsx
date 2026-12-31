@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { normalizeWithMappings } from '@wordaholic/normalize';
 import { languageMessages, localizedMessage } from '@wordaholic/messages';
+import { languageGlobal } from '../../../../app/i18n/language-config.js';
 import { languageHooks, spellInPlace } from '@wordaholic/languages';
 import { getPreferredLanguageCodes, pickActiveLanguage, setLastLanguage } from '@wordaholic/i18n-prefs';
 import { initFavorites } from '../../../../app/i18n-prefs/favorites.js';
@@ -75,14 +76,15 @@ async function loadLexicon(lang: Pick<LetterixLanguage, 'code' | 'dir' | 'wordDi
     fetch(`/word-data/${lang.wordDir}/language.json`),
   ]);
   const config = langRes.ok ? await langRes.json() : {};
-  const mappings = config.normalization && typeof config.normalization === 'object' ? config.normalization : {};
+  const global = languageGlobal(config);
+  const mappings = global.normalization && typeof global.normalization === 'object' ? global.normalization : {};
   const messages = languageMessages(config, 'letterix');
   const hooks = languageHooks(lang.code);
   return {
     lex: buildLexicon(words, (word) => normalizeWithMappings(word, mappings), {
       baseLetter: hooks.baseLetter,
       spell: (word) => spellInPlace(word, hooks),
-      rtl: config.rtl === true,
+      rtl: global.rtl === true,
       extraWords,
     }),
     endTitle: localizedMessage(messages, 'overTitle', ENGLISH_END.title),

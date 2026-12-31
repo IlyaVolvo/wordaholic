@@ -19,7 +19,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { normalizeWithMappings } from '../app/i18n/normalize.js';
-import { codeForLanguageName } from '../app/shell/locales.js';
+import { languageGlobal, polyhydraLengths, polywordlotLengths } from '../app/i18n/language-config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORD_FILE = /^games\/(g\d+)\/data\/languages\/([^/]+)\/([^/]+\.txt)$/;
@@ -40,7 +40,7 @@ export const GROUP_RULES = {
 /** @param {object} language */
 export function keyboardLetters(language) {
   const letters = new Set();
-  for (const row of language?.layout || []) {
+  for (const row of languageGlobal(language).layout || []) {
     if (!Array.isArray(row)) continue;
     for (const key of row) {
       for (const ch of Array.from(String(key || '').toLowerCase())) {
@@ -58,7 +58,7 @@ export function keyboardLetters(language) {
 export function acceptedLetters(language) {
   const letters = keyboardLetters(language);
   const accepted = new Set(letters);
-  const mappings = language?.normalization || {};
+  const mappings = languageGlobal(language).normalization || {};
   for (const [variant, base] of Object.entries(mappings)) {
     if (typeof variant !== 'string' || typeof base !== 'string' || !variant) continue;
     const folded = Array.from(normalizeWithMappings(base.toLowerCase(), mappings).toLowerCase());
@@ -94,7 +94,7 @@ export function verifyWordText(relPath, text, options = {}) {
     : readLanguage(languageDir);
   if (!language) return [`${normalized}: no keyboard for ${languageDir}`];
   const { letters, accepted } = acceptedLetters(language);
-  const menu = language.menu || languageDir;
+  const menu = languageGlobal(language).menu || languageDir;
 
   /** @type {string[]} */
   const errors = [];
@@ -126,7 +126,7 @@ export function verifyWordText(relPath, text, options = {}) {
       errors.push(`${where}: "${word}" uses letters that are not on the ${menu} keyboard: ${unique(foreign).join(' ')}`);
       return;
     }
-    const folded = Array.from(normalizeWithMappings(word, language.normalization).toLowerCase());
+    const folded = Array.from(normalizeWithMappings(word, languageGlobal(language).normalization).toLowerCase());
     const unfolded = folded.filter((ch) => !letters.has(ch));
     if (unfolded.length) {
       errors.push(`${where}: "${word}" does not fold onto the ${menu} keyboard: ${unique(unfolded).join(' ')}`);
@@ -148,10 +148,10 @@ function g1Length(fileName, errors, normalized) {
 }
 
 function lengthsFor(languageDir, languages) {
-  const code = codeForLanguageName(languageDir);
   const list = languages || loadLanguages();
-  const entry = list.find((lang) => lang.code === code);
-  return Array.isArray(entry?.polywordlotLengths) ? entry.polywordlotLengths : null;
+  const entry = list.find((lang) => lang.dir === languageDir);
+  const lengths = [...new Set([...(polywordlotLengths(entry) || []), ...(polyhydraLengths(entry) || [])])];
+  return lengths.length ? lengths : null;
 }
 
 /**
@@ -187,8 +187,15 @@ function readLanguage(languageDir) {
 }
 
 function loadLanguages() {
-  const file = path.join(ROOT, 'word-data', 'languages.json');
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const root = path.join(ROOT, 'word-data');
+  return fs.readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => {
+      const file = path.join(root, entry.name, 'language.json');
+      if (!fs.existsSync(file)) return null;
+      return { dir: entry.name, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+    })
+    .filter(Boolean);
 }
 
 /** @returns {string[]} repo-relative word-list paths */

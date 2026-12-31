@@ -1,33 +1,38 @@
 {
-  "code": "en",
-  "menu": "English",
-  "flag": "🇺🇸",
-  "layout": [
-    ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-    ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-    ["z", "x", "c", "v", "b", "n", "m"]
-  ],
-  "rtl": false,
-  "actions": {
-    "enter": {
-      "label": "ENTER",
-      "position": "start"
+  "global": {
+    "code": "en",
+    "menu": "English",
+    "flag": "🇺🇸",
+    "lat": 39,
+    "lon": -98,
+    "layout": [
+      ["q","w","e","r","t","y","u","i","o","p"],
+      ["a","s","d","f","g","h","j","k","l"],
+      ["z","x","c","v","b","n","m"]
+    ],
+    "rtl": false,
+    "actions": {
+      "enter": {
+        "label": "ENTER",
+        "position": "start"
+      },
+      "backspace": {
+        "label": "⌫",
+        "position": "end"
+      }
     },
-    "backspace": {
-      "label": "⌫",
-      "position": "end"
-    }
-  },
-  "normalization": {},
-  "messages": {
-    "global": {
+    "normalization": {},
+    "messages": {
       "about": {
         "contributorLabel": "Contributors",
         "contributor": "Ilya Volvovski",
         "rulesLabel": "Game Rules"
       }
-    },
-    "polywordlot": {
+    }
+  },
+  "polywordlot": {
+    "lengths": [4,5,6,7],
+    "messages": {
       "winMessage": "Congratulations! You won!",
       "wonTitle": "You Won",
       "lostTitle": "You Lost",
@@ -35,18 +40,25 @@
       "lostEyebrow": "Terribly sorry",
       "helpTip": "Frequently used in the language singular nouns, present form verbs, adjectives and adverbs are used for answers - much more could be used to guess a word",
       "loseMessage": "Answer was: {word}"
-    },
-    "polyhydra": {
+    }
+  },
+  "polyhydra": {
+    "lengths": [4,5,6,7],
+    "messages": {
       "winMessage": "Congratulations! You won!",
       "wonTitle": "You Won",
       "lostTitle": "You Lost",
       "wonEyebrow": "Congratulations",
       "lostEyebrow": "Terribly sorry"
-    },
-    "transword": {
+    }
+  },
+  "transword": {
+    "messages": {
       "solvedTitle": "Solved!"
-    },
-    "letterix": {
+    }
+  },
+  "letterix": {
+    "messages": {
       "overTitle": "Game Over",
       "overEyebrow": "That's that",
       "completed": "Completed",

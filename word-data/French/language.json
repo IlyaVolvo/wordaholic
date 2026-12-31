@@ -1,41 +1,46 @@
 {
-  "code": "fr",
-  "menu": "Français",
-  "flag": "🇫🇷",
-  "layout": [
-    ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
-    ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"],
-    ["w", "x", "c", "v", "b", "n"]
-  ],
-  "rtl": false,
-  "actions": {
-    "enter": {
-      "label": "ENTER",
-      "position": "start"
+  "global": {
+    "code": "fr",
+    "menu": "Français",
+    "flag": "🇫🇷",
+    "lat": 46.5,
+    "lon": 2.5,
+    "layout": [
+      ["a","z","e","r","t","y","u","i","o","p"],
+      ["q","s","d","f","g","h","j","k","l","m"],
+      ["w","x","c","v","b","n"]
+    ],
+    "rtl": false,
+    "actions": {
+      "enter": {
+        "label": "ENTER",
+        "position": "start"
+      },
+      "backspace": {
+        "label": "⌫",
+        "position": "end"
+      }
     },
-    "backspace": {
-      "label": "⌫",
-      "position": "end"
-    }
-  },
-  "normalization": {
-    "àáâä": "a",
-    "èéêë": "e",
-    "ìíîï": "i",
-    "òóôöœ": "o",
-    "ùúûü": "u",
-    "ýÿ": "y",
-    "ç": "c"
-  },
-  "messages": {
-    "global": {
+    "normalization": {
+      "àáâä": "a",
+      "èéêë": "e",
+      "ìíîï": "i",
+      "òóôöœ": "o",
+      "ùúûü": "u",
+      "ýÿ": "y",
+      "ç": "c"
+    },
+    "messages": {
       "about": {
         "contributorLabel": "Contributeurs",
         "rulesLabel": "Règles du jeu",
         "contributor": "Tanya Levshina"
       }
-    },
-    "polywordlot": {
+    }
+  },
+  "polywordlot": {
+    "lengths": [5,6,7],
+    "messages": {
       "winMessage": "Félicitations ! Vous avez gagné !",
       "wonTitle": "Vous avez gagné",
       "lostTitle": "Vous avez perdu",
@@ -43,22 +48,16 @@
       "lostEyebrow": "Désolé",
       "helpTip": "Les détails arrivent...",
       "loseMessage": "La réponse était : {word}"
-    },
-    "polyhydra": {
+    }
+  },
+  "polyhydra": {
+    "lengths": [5,6,7],
+    "messages": {
       "winMessage": "Félicitations ! Vous avez gagné !",
       "wonTitle": "Vous avez gagné",
       "lostTitle": "Vous avez perdu",
       "wonEyebrow": "Félicitations",
       "lostEyebrow": "Désolé"
-    },
-    "transword": {
-      "solvedTitle": "Résolu !"
-    },
-    "letterix": {
-      "overTitle": "Partie terminée",
-      "overEyebrow": "C'est tout",
-      "completed": "Terminée",
-      "duration": "Durée"
     }
   }
 }

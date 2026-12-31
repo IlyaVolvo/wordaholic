@@ -3,6 +3,7 @@ import { analyseGraph, generatePuzzles, shortestPath } from '../solver.js';
 import { loadCorpus, loadLanguageIndex } from '../../shared/wordset.js';
 import { languageJsonUrl } from '../../../../app/shell/locales.js';
 import { normalizeWithMappings } from '../../../../app/i18n/normalize.js';
+import { languageGlobal } from '../../../../app/i18n/language-config.js';
 import { getGame } from '../../../../app/games-contract.js';
 import '../registration.js';
 
@@ -49,7 +50,7 @@ async function loadLanguageRtl(dir) {
     try {
       const res = await fetch(url);
       if (res.ok) {
-        const cfg = await res.json();
+        const cfg = languageGlobal(await res.json());
         languageRtl = cfg.rtl === true;
         languageNormalization = cfg.normalization || null;
       }

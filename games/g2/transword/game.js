@@ -21,6 +21,7 @@ import { getGame } from '../../../app/games-contract.js';
 import './registration.js';
 import { normalizeWithMappings } from '../../../app/i18n/normalize.js';
 import { languageMessages, localizedMessage } from '../../../app/i18n/messages.js';
+import { languageGlobal } from '../../../app/i18n/language-config.js';
 import { languageHooks, spellInPlace } from '../../../app/i18n/languages/index.js';
 import { openHelp } from '../../../app/help/dialog.js';
 import helpTopic from './help/topic.js';
@@ -217,7 +218,7 @@ let languageOptions = [];
 const WORD_DATA_BASE = '/word-data';
 
 function normalizeForLanguage(word) {
-  return normalizeWithMappings(word, languageConfig?.normalization);
+  return normalizeWithMappings(word, languageGlobal(languageConfig).normalization);
 }
 
 /** Dictionary key. Case and language normalizations are folded; positional forms are not reapplied. */
@@ -378,7 +379,7 @@ function adoptBrowserEdit() {
 }
 
 function wordDir() {
-  return languageConfig?.rtl ? 'rtl' : 'ltr';
+  return languageGlobal(languageConfig).rtl ? 'rtl' : 'ltr';
 }
 
 function applyWordDir(el) {
@@ -595,7 +596,7 @@ async function loadLanguagesCatalog() {
   for (const entry of list) {
     if (!entry?.dir || !(Number(entry.words || 0) > 0)) continue;
     try {
-      const cfg = await loadLanguageConfig(entry.dir);
+      const cfg = languageGlobal(await loadLanguageConfig(entry.dir));
       const code = entry.code || cfg.code || entry.dir.slice(0, 2).toLowerCase();
       if (!isRegisteredLanguage(code)) continue;
       const text = await loadCorpusText(entry.dir);
@@ -1239,8 +1240,9 @@ function syncQuestionableReport() {
 function renderKeyboard() {
   const root = $('#keyboard');
   root.innerHTML = '';
-  const layout = Array.isArray(languageConfig?.layout) ? languageConfig.layout : DEFAULT_LAYOUT;
-  const actions = languageConfig?.actions || DEFAULT_ACTIONS;
+  const global = languageGlobal(languageConfig);
+  const layout = Array.isArray(global.layout) ? global.layout : DEFAULT_LAYOUT;
+  const actions = global.actions || DEFAULT_ACTIONS;
   const lastRow = Math.max(layout.length - 1, 0);
   const enterCfg = {
     label: actions?.enter?.label || 'ENTER',

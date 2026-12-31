@@ -1,6 +1,7 @@
 import type { DictionaryEntry, LanguageConfig } from './types';
 import { languageDirForCode } from '@wordaholic/locales';
 import { languageMessages, localizedMessage } from '@wordaholic/messages';
+import { languageGlobal } from '../../../app/i18n/language-config.js';
 
 /** Group g1 word lists (PolyWordlot and Hydra): games/g1/data/languages/<Language>/. */
 const DICT_BASE = '/games/g1/data/languages/';
@@ -174,10 +175,12 @@ async function loadLanguageCatalog(): Promise<LanguageConfig[]> {
     throw new Error('Languages catalog is invalid');
   }
 
+  const gameId = currentLanguageMessagesGameId() === 'polyhydra' ? 'polyhydra' : 'polywordlot';
+  const lengthsKey = gameId === 'polyhydra' ? 'polyhydraLengths' : 'polywordlotLengths';
   for (const lang of catalog) {
-    const lengths = Array.isArray(lang.polywordlotLengths) ? lang.polywordlotLengths : [];
+    const lengths = Array.isArray(lang[lengthsKey]) ? lang[lengthsKey] : [];
     const games = lang.games || [];
-    if (!lengths.length || (!games.includes('polywordlot') && !games.includes('polyhydra'))) continue;
+    if (!lengths.length || !games.includes(gameId)) continue;
     const config: LanguageConfig = {
       code: lang.code,
       name: typeof lang.menu === 'string' && lang.menu.trim() ? lang.menu.trim() : lang.code,
@@ -368,25 +371,23 @@ export async function loadKeyboard(language: string): Promise<string[][] | null>
     }
 
     const keyboardData = await response.json();
+    const config = languageGlobal(keyboardData) as KeyboardConfig;
 
-    // Handle object format: { layout: [...], actions?, rtl?, menu? }
-    if (keyboardData && typeof keyboardData === 'object' && 'layout' in keyboardData) {
-      const config = keyboardData as KeyboardConfig;
-      if (Array.isArray(config.layout) && config.layout.every(row => Array.isArray(row))) {
-        keyboardCache.set(language, config.layout);
-        if (config.actions) {
-          keyboardActionsCache.set(language, config.actions);
-        }
-        keyboardRtlCache.set(language, config.rtl === true);
-        if (typeof config.menu === 'string' && config.menu.trim()) {
-          keyboardMenuCache.set(language, config.menu.trim());
-        }
-        if (config.normalization && typeof config.normalization === 'object') {
-          normalizationCache.set(language, config.normalization);
-        }
-        cacheLanguageMessages(language, config);
-        return config.layout;
+    // Handle object format: { global: { layout: [...], actions?, rtl?, menu? } }
+    if (Array.isArray(config.layout) && config.layout.every(row => Array.isArray(row))) {
+      keyboardCache.set(language, config.layout);
+      if (config.actions) {
+        keyboardActionsCache.set(language, config.actions);
       }
+      keyboardRtlCache.set(language, config.rtl === true);
+      if (typeof config.menu === 'string' && config.menu.trim()) {
+        keyboardMenuCache.set(language, config.menu.trim());
+      }
+      if (config.normalization && typeof config.normalization === 'object') {
+        normalizationCache.set(language, config.normalization);
+      }
+      cacheLanguageMessages(language, keyboardData);
+      return config.layout;
     }
 
     // Handle legacy format: 2D array only (default LTR, no menu)

@@ -101,7 +101,8 @@ export async function prepareOffline(onProgress) {
     if ((lang.games || []).includes('polywordlot') || (lang.games || []).includes('polyhydra')) {
       if (lang.polyDir) {
         const dir = lang.polyDir;
-        for (const len of lang.polywordlotLengths || []) {
+        const lengths = new Set([...(lang.polywordlotLengths || []), ...(lang.polyhydraLengths || [])]);
+        for (const len of lengths) {
           wordUrls.push(`${gameLanguagesUrl('polywordlot')}${dir}/answers-${len}.txt`);
           wordUrls.push(`${gameLanguagesUrl('polywordlot')}${dir}/dictionary-${len}.txt`);
         }

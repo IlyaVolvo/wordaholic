@@ -3,23 +3,29 @@ import test from 'node:test';
 import { verifyWordText } from './verify-words.js';
 
 const english = {
-  menu: 'English',
-  layout: [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-  ],
-  normalization: {},
+  global: {
+    menu: 'English',
+    layout: [
+      ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+      ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+      ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+    ],
+    normalization: {},
+  },
 };
 const russian = {
-  menu: 'Русский',
-  layout: [['й', 'е', 'а']],
-  normalization: { ё: 'е' },
+  global: {
+    menu: 'Русский',
+    layout: [['й', 'е', 'а']],
+    normalization: { ё: 'е' },
+  },
 };
 const french = {
-  menu: 'Français',
-  layout: [['a', 'e']],
-  normalization: { 'èé': 'e' },
+  global: {
+    menu: 'Français',
+    layout: [['a', 'e']],
+    normalization: { 'èé': 'e' },
+  },
 };
 
 function check(relPath, text, language, languages = []) {
@@ -43,7 +49,7 @@ test('folded letters such as ё and é are allowed', () => {
 });
 
 test('g1 requires the length named by the file', () => {
-  const languages = [{ code: 'en', polywordlotLengths: [5] }];
+  const languages = [{ dir: 'English', polywordlot: { lengths: [5] } }];
   const ok = check('games/g1/data/languages/English/answers-5.txt', 'apple 10,NOUN\n', english, languages);
   const bad = check('games/g1/data/languages/English/answers-5.txt', 'app 10,NOUN\n', english, languages);
   assert.deepEqual(ok, []);
@@ -51,9 +57,19 @@ test('g1 requires the length named by the file', () => {
 });
 
 test('g1 rejects a length the language does not play', () => {
-  const languages = [{ code: 'fr', polywordlotLengths: [5, 6, 7] }];
+  const languages = [{ dir: 'French', polywordlot: { lengths: [5, 6, 7] } }];
   const errors = check('games/g1/data/languages/French/answers-4.txt', 'étée\n', french, languages);
   assert.match(errors[0], /length 4 is not a Français length/);
+});
+
+test('g1 allows a length listed by either PolyWordlot or Hydra', () => {
+  const languages = [{
+    dir: 'English',
+    polywordlot: { lengths: [5] },
+    polyhydra: { lengths: [4, 5] },
+  }];
+  const ok = check('games/g1/data/languages/English/answers-4.txt', 'able 10,NOUN\n', english, languages);
+  assert.deepEqual(ok, []);
 });
 
 test('g3 keeps the first word and ignores the rest of the line', () => {

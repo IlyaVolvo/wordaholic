@@ -1,18 +1,20 @@
 /**
- * Resolve language.json `messages` for a game.
- * Game-specific keys overlay `messages.global`.
- *
+ * Resolve language.json messages for a game.
+ * Game-specific keys overlay `global.messages`.
+ */
+import { languageGame, languageGlobal } from './language-config.js';
+
+/**
  * @param {unknown} config
  * @param {string} gameId
  * @returns {Record<string, unknown>}
  */
 export function languageMessages(config, gameId) {
-  const root = config && typeof config === 'object' ? config : {};
-  const messages = root.messages && typeof root.messages === 'object' ? root.messages : {};
-  const global = messages.global && typeof messages.global === 'object' ? messages.global : {};
-  const game =
-    gameId && messages[gameId] && typeof messages[gameId] === 'object' ? messages[gameId] : {};
-  return { ...global, ...game };
+  const global = languageGlobal(config).messages;
+  const game = languageGame(config, gameId).messages;
+  const globalMessages = global && typeof global === 'object' ? global : {};
+  const gameMessages = game && typeof game === 'object' ? game : {};
+  return { ...globalMessages, ...gameMessages };
 }
 
 /**

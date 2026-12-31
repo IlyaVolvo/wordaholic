@@ -24,6 +24,7 @@ import '../app/game-registry.js';
 import { codeForLanguageName, languageDirForCode } from '../app/shell/locales.js';
 import { languageHooks } from '../app/i18n/languages/index.js';
 import { normalizeWithMappings } from '../app/i18n/normalize.js';
+import { languageGlobal } from '../app/i18n/language-config.js';
 import { buildLexicon } from '../games/g3/letterix/src/lexicon.ts';
 import { wordLines } from '../games/g3/shared/wordset.ts';
 
@@ -43,8 +44,9 @@ const GAMES = {
     /** Same options as loadLexicon: base letters and one-letter folds are what fall. */
     count(words, langJson, langCode) {
       const { baseLetter } = languageHooks(langCode);
-      const mappings = langJson.normalization && typeof langJson.normalization === 'object' ? langJson.normalization : {};
-      const lex = buildLexicon(words, (word) => normalizeWithMappings(word, mappings), { baseLetter, rtl: langJson.rtl === true });
+      const global = languageGlobal(langJson);
+      const mappings = global.normalization && typeof global.normalization === 'object' ? global.normalization : {};
+      const lex = buildLexicon(words, (word) => normalizeWithMappings(word, mappings), { baseLetter, rtl: global.rtl === true });
       return {
         counts: new Map(lex.table.map((row) => [row.letter, row.freq])),
         values: lex.values,
@@ -86,13 +88,14 @@ function analyzeText(langCode, text, relFile) {
 
   const langJsonPath = path.join(ROOT, 'word-data', languageName, 'language.json');
   const langJson = fs.existsSync(langJsonPath) ? JSON.parse(fs.readFileSync(langJsonPath, 'utf8')) : {};
+  const global = languageGlobal(langJson);
   const { counts, values } = GAMES.letterix.count(words, langJson, langCode);
   const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
   const rows = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const strays = rows.filter(([ch]) => !/\p{L}/u.test(ch));
 
   const merged = new Map();
-  for (const [from, to] of Object.entries(langJson.normalization || {})) {
+  for (const [from, to] of Object.entries(global.normalization || {})) {
     if (from === to || !counts.has(from)) continue;
     const group = merged.get(to) || [to];
     group.push(from);

@@ -18,7 +18,7 @@
  * @property {string} id
  * @property {string} name
  * @property {number} storageSchema
- * @property {string[]} languages
+ * @property {string[]} [languages]
  * @property {(ctx: GameContext) => Promise<void>|void} initialize
  * @property {() => Promise<void>|void} start
  * @property {() => unknown} saveState
@@ -29,6 +29,16 @@
  */
 
 import { GAME_GROUPS } from './games-layout.js';
+import english from '../word-data/English/language.json' with { type: 'json' };
+import russian from '../word-data/Russian/language.json' with { type: 'json' };
+import french from '../word-data/French/language.json' with { type: 'json' };
+import spanish from '../word-data/Spanish/language.json' with { type: 'json' };
+import hebrew from '../word-data/Hebrew/language.json' with { type: 'json' };
+import armenian from '../word-data/Armenian/language.json' with { type: 'json' };
+import german from '../word-data/German/language.json' with { type: 'json' };
+import { languageGames, languageGlobal } from './i18n/language-config.js';
+
+const LANGUAGE_DEFS = [english, russian, french, spanish, hebrew, armenian, german];
 
 /** Stable ids even when the plugin registry has not been populated (game pages). */
 export const KNOWN_GAME_IDS = Object.values(GAME_GROUPS).flat();
@@ -61,11 +71,23 @@ export function gameLanguagesUrl(id) {
 const registry = new Map();
 
 /**
+ * Languages whose language.json has a section for this game.
+ * @param {string} gameId
+ * @returns {string[]}
+ */
+export function languagesForGame(gameId) {
+  return LANGUAGE_DEFS
+    .filter((row) => languageGames(row).includes(gameId))
+    .map((row) => languageGlobal(row).code)
+    .filter(Boolean);
+}
+
+/**
  * @param {GamePlugin} plugin
  */
 export function registerGame(plugin) {
   if (!plugin?.id) throw new Error('Game plugin requires a stable id');
-  registry.set(plugin.id, plugin);
+  registry.set(plugin.id, { ...plugin, languages: languagesForGame(plugin.id) });
 }
 
 /** @returns {GamePlugin[]} */

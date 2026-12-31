@@ -4,9 +4,11 @@ import { languageMessages, localizedMessage } from './messages.js';
 
 test('overlays game messages on global messages', () => {
   const config = {
-    messages: {
-      global: { about: { contributorLabel: 'Contributors' }, completed: 'Completed' },
-      letterix: { completed: 'Done', overTitle: 'Game Over' },
+    global: {
+      messages: { about: { contributorLabel: 'Contributors' }, completed: 'Completed' },
+    },
+    letterix: {
+      messages: { completed: 'Done', overTitle: 'Game Over' },
     },
   };
 
