@@ -18,6 +18,7 @@ import {
   paintGeoBubbles,
 } from './map-geo.js';
 import { GAME_ICONS } from './game-icons.js';
+import { landForPlace } from './map-project.js';
 
 const SKIP_IDS = new Set(['ocean', 'svg2', 'wh-map-style', 'false']);
 
@@ -32,6 +33,8 @@ const mapTooltipPos = { left: /** @type {number | null} */ (null), top: /** @typ
 const MIN_SCALE = 1;
 const MAX_SCALE = 10;
 const TOOLTIP_FOCUS_DELAY_MS = 1000;
+const TOUCH_LONG_PRESS_MS = 500;
+const TOUCH_LONG_PRESS_MOVE_PX = 10;
 const GEO_PANEL_KEY = 'wordaholic.mapActivityPanel';
 
 /** @typedef {'open' | 'panel' | 'off'} GeoPanelMode */
@@ -247,6 +250,7 @@ export async function renderWorldMap(container, opts = {}) {
   let geoByKey = new Map();
   /** @type {ReturnType<typeof mergeByCoords>} */
   let lastGeoMerged = [];
+  let lastPaintedGeoScale = 1;
   let geoFetchGen = 0;
   /** @type {GeoPanelMode} */
   let geoPanelMode = readGeoPanelMode();
@@ -273,6 +277,10 @@ export async function renderWorldMap(container, opts = {}) {
       svgEl.setAttribute('viewBox', `${vx} ${vy} ${baseVw / s} ${baseVh / s}`);
     }
     stage.classList.toggle('map-stage--zoomed', s > 1.01);
+    if (s !== lastPaintedGeoScale && lastGeoMerged.length) {
+      lastPaintedGeoScale = s;
+      renderGeoBubbles(lastGeoMerged);
+    }
   }
 
   /**
@@ -403,6 +411,11 @@ export async function renderWorldMap(container, opts = {}) {
     stage?.classList.remove('map-stage--panning');
   }
   let suppressClickAfterPan = false;
+  let suppressClickAfterLongPress = false;
+  let lastPointerType = 'mouse';
+  let geoTooltipPinned = false;
+  /** @type {{ x: number, y: number, timer: number, longPressed: boolean } | null} */
+  let touchPress = null;
   stage?.addEventListener('pointerup', endPan);
   stage?.addEventListener('pointercancel', endPan);
 
@@ -470,6 +483,112 @@ export async function renderWorldMap(container, opts = {}) {
     { passive: true }
   );
 
+  function clearTouchPress() {
+    if (!touchPress) return;
+    window.clearTimeout(touchPress.timer);
+    touchPress = null;
+  }
+
+  /**
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {SVGElement | null}
+   */
+  function geoBubbleAtPoint(clientX, clientY) {
+    for (const el of document.elementsFromPoint(clientX, clientY)) {
+      if (!(el instanceof Element)) continue;
+      const bubble = el.closest('.map-geo-bubble');
+      if (bubble instanceof SVGElement) return bubble;
+    }
+    return null;
+  }
+
+  /**
+   * Coastal place dots can sit just off the country fill; use the place land.
+   * @param {SVGElement} bubble
+   * @returns {SVGElement | null}
+   */
+  function countryShapeForBubble(bubble) {
+    const key = decodeURIComponent(bubble.getAttribute('data-geo-key') || '');
+    const loc = geoByKey.get(key);
+    if (!loc) return null;
+    const land = landForPlace(loc.country, loc.region, loc.lon, loc.lat);
+    if (!land?.path) return null;
+    const shape = svgEl.getElementById(land.path);
+    return shape instanceof SVGElement ? shape : null;
+  }
+
+  function openTouchLanguageSelector(clientX, clientY) {
+    let hit = countryAtPoint(clientX, clientY);
+    if (!hit || hit === 'tooltip') {
+      const bubble = geoBubbleAtPoint(clientX, clientY);
+      hit = bubble ? countryShapeForBubble(bubble) : null;
+    }
+    if (!hit || hit === 'tooltip') return;
+    hideGeoTooltip();
+    clearHoverTooltipTimer();
+    setHoverShape(hit);
+    setSelectedShape(hit);
+    openLanguageSelector({ clientX, clientY }, hit, { pin: true, reposition: true });
+  }
+
+  function handleTouchLongPress() {
+    if (!touchPress || touchPress.longPressed) return;
+    touchPress.longPressed = true;
+    const bubble = geoBubbleAtPoint(touchPress.x, touchPress.y);
+    if (bubble) {
+      const key = decodeURIComponent(bubble.getAttribute('data-geo-key') || '');
+      const loc = geoByKey.get(key);
+      if (loc) {
+        hideLanguageSelector();
+        showGeoTooltip(loc, touchPress.x, touchPress.y);
+        geoTooltipPinned = true;
+        return;
+      }
+    }
+    openTouchLanguageSelector(touchPress.x, touchPress.y);
+  }
+
+  stage?.addEventListener('pointerdown', (e) => {
+    lastPointerType = e.pointerType || lastPointerType;
+    if (e.pointerType !== 'touch') return;
+    if (e.target instanceof Element && e.target.closest('.map-chrome, .map-lang-tooltip, .map-geo-expand')) return;
+    if (touchPress) {
+      clearTouchPress();
+      return;
+    }
+    const x = e.clientX;
+    const y = e.clientY;
+    touchPress = {
+      x,
+      y,
+      longPressed: false,
+      timer: window.setTimeout(() => handleTouchLongPress(), TOUCH_LONG_PRESS_MS),
+    };
+  });
+
+  stage?.addEventListener('pointermove', (e) => {
+    if (!touchPress || e.pointerType !== 'touch') return;
+    const dx = e.clientX - touchPress.x;
+    const dy = e.clientY - touchPress.y;
+    if (dx * dx + dy * dy > TOUCH_LONG_PRESS_MOVE_PX * TOUCH_LONG_PRESS_MOVE_PX) {
+      if (touchPress.longPressed) suppressClickAfterLongPress = true;
+      clearTouchPress();
+    }
+  });
+
+  function endTouchPress(e) {
+    if (e.pointerType !== 'touch') return;
+    if (touchPress?.longPressed) suppressClickAfterLongPress = true;
+    clearTouchPress();
+  }
+  stage?.addEventListener('pointerup', endTouchPress);
+  stage?.addEventListener('pointercancel', endTouchPress);
+
+  stage?.addEventListener('contextmenu', (e) => {
+    if (lastPointerType === 'touch') e.preventDefault();
+  });
+
   /** @param {string} message */
   function showToast(message) {
     if (!toast) return;
@@ -482,6 +601,7 @@ export async function renderWorldMap(container, opts = {}) {
   }
 
   function hideGeoTooltip() {
+    geoTooltipPinned = false;
     if (!geoTooltip) return;
     geoTooltip.hidden = true;
     geoTooltip.innerHTML = '';
@@ -510,10 +630,12 @@ export async function renderWorldMap(container, opts = {}) {
    */
   function renderGeoBubbles(merged) {
     lastGeoMerged = merged;
+    lastPaintedGeoScale = mapView.scale;
     geoByKey = new Map(merged.map((loc) => [loc.key, loc]));
     const group = paintGeoBubbles(svgEl, merged, { zoomScale: mapView.scale });
     group?.querySelectorAll('.map-geo-bubble').forEach((el) => {
       el.addEventListener('pointerenter', (e) => {
+        if (e instanceof PointerEvent && e.pointerType === 'touch') return;
         const key = decodeURIComponent(el.getAttribute('data-geo-key') || '');
         const loc = geoByKey.get(key);
         if (!loc || !(e instanceof PointerEvent)) return;
@@ -521,20 +643,30 @@ export async function renderWorldMap(container, opts = {}) {
         showGeoTooltip(loc, e.clientX, e.clientY);
       });
       el.addEventListener('pointermove', (e) => {
+        if (e instanceof PointerEvent && e.pointerType === 'touch') return;
         const key = decodeURIComponent(el.getAttribute('data-geo-key') || '');
         const loc = geoByKey.get(key);
         if (!loc || !(e instanceof PointerEvent) || geoTooltip?.hidden) return;
         showGeoTooltip(loc, e.clientX, e.clientY);
       });
-      el.addEventListener('pointerleave', () => hideGeoTooltip());
+      el.addEventListener('pointerleave', (e) => {
+        if (e instanceof PointerEvent && e.pointerType === 'touch') return;
+        if (geoTooltipPinned) return;
+        hideGeoTooltip();
+      });
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         if (suppressClickAfterPan) {
           suppressClickAfterPan = false;
           return;
         }
+        if (suppressClickAfterLongPress) {
+          suppressClickAfterLongPress = false;
+          return;
+        }
         if (!(e instanceof MouseEvent) && !(e instanceof PointerEvent)) return;
-        const hit = countryAtPoint(e.clientX, e.clientY);
+        let hit = countryAtPoint(e.clientX, e.clientY);
+        if (!hit || hit === 'tooltip') hit = countryShapeForBubble(el);
         if (!hit || hit === 'tooltip') return;
         clearHoverTooltipTimer();
         setHoverShape(hit);
@@ -939,6 +1071,7 @@ export async function renderWorldMap(container, opts = {}) {
   }
 
   stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     if (pan?.moved) return;
     if (e.target instanceof Element && e.target.closest('.map-chrome')) return;
 
@@ -976,12 +1109,17 @@ export async function renderWorldMap(container, opts = {}) {
       suppressClickAfterPan = false;
       return;
     }
+    if (suppressClickAfterLongPress) {
+      suppressClickAfterLongPress = false;
+      return;
+    }
     if (e.target instanceof Element && e.target.closest('.map-chrome')) return;
     if (tooltip?.contains(/** @type {Node} */ (e.target))) return;
 
     const hit = countryAtPoint(e.clientX, e.clientY);
     if (!hit || hit === 'tooltip') {
       hideLanguageSelector();
+      hideGeoTooltip();
       return;
     }
     clearHoverTooltipTimer();

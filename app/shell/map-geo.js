@@ -55,22 +55,22 @@ export function mixLocalityColor(byGame) {
 }
 
 /**
- * Screen-pixel radii at zoom 1: min stays readable without zooming;
- * max keeps the largest place from covering a country.
+ * Screen-pixel radii: min stays readable; max keeps the largest place
+ * from covering a country. Size stays constant while zooming so extra
+ * map space can separate crowded dots.
  * (SVG user units are derived from the live map CTM.)
  */
 export const GEO_BUBBLE_MIN_PX = 5;
 export const GEO_BUBBLE_MAX_PX = 11;
 
 /**
- * SVG user-units per CSS pixel at zoom 1 (pan/zoom CSS scale factored out).
+ * SVG user-units per CSS pixel at the current map zoom.
  * @param {SVGSVGElement} svgEl
- * @param {number} [zoomScale]
  */
-export function svgUserUnitsPerCssPixel(svgEl, zoomScale = 1) {
+export function svgUserUnitsPerCssPixel(svgEl) {
   const ctm = svgEl.getScreenCTM?.();
   if (!ctm) return 1;
-  const pxPerUnit = Math.hypot(ctm.a, ctm.b) / Math.max(0.001, Number(zoomScale) || 1);
+  const pxPerUnit = Math.hypot(ctm.a, ctm.b);
   if (!Number.isFinite(pxPerUnit) || pxPerUnit <= 0) return 1;
   return 1 / pxPerUnit;
 }
@@ -201,7 +201,7 @@ export function paintGeoBubbles(svgEl, merged, opts = {}) {
   group.replaceChildren();
   if (!merged.length) return group;
 
-  const unitsPerPx = svgUserUnitsPerCssPixel(svgEl, opts.zoomScale ?? 1);
+  const unitsPerPx = svgUserUnitsPerCssPixel(svgEl);
   const maxTotal = merged.reduce((m, loc) => Math.max(m, loc.total), 0);
   // Draw largest first so smaller localities stay hoverable on top.
   const ordered = [...merged].sort((a, b) => b.total - a.total);

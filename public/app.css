@@ -616,6 +616,7 @@ main {
   overflow: hidden;
   border-radius: 0 12px 12px 0;
   touch-action: none;
+  -webkit-touch-callout: none;
 }
 .map-root--geo-collapsed .map-stage {
   border-radius: 12px;
