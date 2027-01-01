@@ -1281,6 +1281,13 @@ export const Game: React.FC<GameProps> = ({
   let resultLosses = priorResults.filter((game) => !isHydraWon(game)).length;
   if (isWon) resultAttempts.push(attemptsLeft);
   else if (isComplete) resultLosses += 1;
+  const attemptsLeftScores = priorResults.map((game) =>
+    isHydraWon(game) ? Math.max(0, maxGuesses - game.guesses.length) : -1
+  );
+  if (isComplete) attemptsLeftScores.push(isWon ? attemptsLeft : -1);
+  const averageLeft = attemptsLeftScores.length
+    ? attemptsLeftScores.reduce((sum, score) => sum + score, 0) / attemptsLeftScores.length
+    : null;
 
   return (
     <div className="game-container hydra-container">
@@ -1618,6 +1625,10 @@ export const Game: React.FC<GameProps> = ({
               <div className="game-end-stat">
                 <span className="game-end-stat-value">{attemptsLeft}</span>
                 <span className="game-end-stat-label">Attempts left</span>
+              </div>
+              <div className="game-end-stat">
+                <span className="game-end-stat-value">{averageLeft == null ? '—' : averageLeft.toFixed(2)}</span>
+                <span className="game-end-stat-label">Average left</span>
               </div>
             </div>
             {lossPrompt ? (

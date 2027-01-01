@@ -24,16 +24,24 @@ import { reportStats } from '@wordaholic/stats';
 
 const MAX_GUESSES = 6;
 
-type ResultHistoryGame = { gameDate: string; isWon: boolean; guessesCount: number };
+type ResultHistoryGame = { gameDate: string; isWon: boolean; guessesCount: number; isComplete: boolean };
 
 function resultHistoryGame(game: unknown): ResultHistoryGame {
   if (
     typeof game !== 'object' || game === null ||
     !('gameDate' in game) || typeof game.gameDate !== 'string' ||
     !('isWon' in game) || typeof game.isWon !== 'boolean' ||
-    !('guessesCount' in game) || typeof game.guessesCount !== 'number'
+    !('guessesCount' in game) || typeof game.guessesCount !== 'number' ||
+    !('isComplete' in game) || typeof game.isComplete !== 'boolean'
   ) throw new Error('Invalid game in result history');
-  return { gameDate: game.gameDate, isWon: game.isWon, guessesCount: game.guessesCount };
+  return { gameDate: game.gameDate, isWon: game.isWon, guessesCount: game.guessesCount, isComplete: game.isComplete };
+}
+
+/** Lifetime average attempts: wins count as their guess total, losses as 7. */
+function lifetimeGuessAverage(games: ResultHistoryGame[]): number | null {
+  if (games.length === 0) return null;
+  const total = games.reduce((sum, game) => sum + (game.isWon ? game.guessesCount : 7), 0);
+  return total / games.length;
 }
 
 function guessWord(g: { word?: string } | string | null | undefined): string {
@@ -1076,6 +1084,16 @@ export const Game: React.FC<GameProps> = ({
   let resultLosses = priorResults.filter((game) => !game.isWon).length;
   if (gameState?.isWon) resultGuesses.push(gameState.guesses.length);
   else if (gameState?.isComplete) resultLosses += 1;
+  const lifetimeGames = priorResults.filter((game) => game.isComplete);
+  if (gameState?.isComplete && gameState.date) {
+    lifetimeGames.push({
+      gameDate: gameState.date,
+      isWon: gameState.isWon,
+      guessesCount: gameState.guesses.length,
+      isComplete: true,
+    });
+  }
+  const lifetimeAverage = resultHistory ? lifetimeGuessAverage(lifetimeGames) : null;
 
   return (
     <div 
@@ -1297,10 +1315,16 @@ export const Game: React.FC<GameProps> = ({
             </header>
             <div className="game-end-summary">
               {gameState.isWon ? (
-                <div className="game-end-stat">
-                  <span className="game-end-stat-value">{gameState.guesses.length}</span>
-                  <span className="game-end-stat-label">Guesses</span>
-                </div>
+                <>
+                  <div className="game-end-stat">
+                    <span className="game-end-stat-value">{gameState.guesses.length}</span>
+                    <span className="game-end-stat-label">Guesses</span>
+                  </div>
+                  <div className="game-end-stat">
+                    <span className="game-end-stat-value">{lifetimeAverage == null ? '—' : lifetimeAverage.toFixed(2)}</span>
+                    <span className="game-end-stat-label">Average</span>
+                  </div>
+                </>
               ) : (
                 <div className="game-end-answer" aria-label={`Answer: ${targetWord}`} dir={keyboardRtl ? 'rtl' : 'ltr'}>
                   {Array.from(targetWord).map((letter, index) => (

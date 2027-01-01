@@ -8,6 +8,25 @@
   color: var(--color-red);
 }
 
+.hydra-container .game-end-summary {
+  flex-wrap: nowrap;
+  gap: var(--space-l);
+  padding: var(--space-xl) var(--space-l);
+}
+
+.hydra-container .game-end-stat {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hydra-container .game-end-stat-value {
+  min-width: 4.75rem;
+  min-height: 3.25rem;
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-l);
+}
+
 .hydra-loss-prompt p {
   margin: 0 0 var(--space-2xl);
   line-height: var(--line-height-body);
